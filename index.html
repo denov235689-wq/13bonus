@@ -240,9 +240,7 @@ adsgram-task{display:block;--adsgram-task-font-size:15px;--adsgram-task-icon-siz
 .game-entry b{display:block;font:900 18px 'Montserrat',sans-serif;font-style:italic;letter-spacing:1px}
 .game-entry small{color:#e9d5ff;font-size:12px}.ge-ico{font-size:34px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
 body.ingame .nav{display:none}body.ingame .app{padding-bottom:24px}
-body.gmode::before{display:none}
-body.gmode{background-size:cover!important;background-position:center top!important;background-attachment:fixed!important}
-body.gmode:after{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(10,16,48,.15),rgba(10,16,48,.55));pointer-events:none;z-index:-1}
+body.skinmode::before{display:none}
 .g-top{display:flex;margin:-2px 0 8px}
 .g-back{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:12px;padding:7px 12px;font-weight:800;cursor:pointer;backdrop-filter:blur(6px)}
 .g-banner{display:block;width:100%;border-radius:20px;margin-bottom:10px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
@@ -259,6 +257,33 @@ body.gmode:after{content:"";position:fixed;inset:0;background:linear-gradient(18
 .gsnow{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
 .gsnow i{position:absolute;top:-10px;color:#fff;opacity:.85;animation:snowf linear infinite;text-shadow:0 0 4px rgba(186,230,253,.9)}
 @keyframes snowf{to{transform:translate(var(--dx),105vh) rotate(360deg)}}
+</style>
+<style>
+/* O'yin «skin»: orqa fon rasmida chizilgan ramka ichiga maydon joylanadi (rasm 720×1280, ramka ichi: 7.8–92.2% / 31.4–69.9%) */
+body.ingame .top{display:none}
+body.skinmode{background:linear-gradient(#a78bdf,#f1eaf8 35%)}
+body.skinmode #p-game{position:relative;margin:-12px -14px 0;overflow:hidden}
+body.skinmode .g-top{position:absolute;top:10px;left:10px;z-index:4;margin:0}
+body.skinmode .g-banner{display:none!important}
+#p-game .uspin.skin{width:min(calc(100vw / .87),calc(100dvh * .5625));max-width:none;aspect-ratio:720/1280;margin:0;left:50%;transform:translateX(-50%);padding:0;border:0;border-radius:0;box-shadow:none;
+  background:center/100% 100% no-repeat;backdrop-filter:none}
+#p-game .uspin.skin:before,#p-game .uspin.skin .us-title,#p-game .uspin.skin .us-sub,#p-game .uspin.skin .us-info{display:none}
+#p-game .uspin.skin .us-frame{position:absolute;left:8.4%;width:83.2%;top:31.9%;height:37.4%;padding:0;background:none;box-shadow:none;border-radius:0}
+#p-game .uspin.skin .us-frame:before{display:none}
+#p-game .uspin.skin .us-grid{height:100%;padding:0;gap:0;background:none;border-radius:0}
+#p-game .uspin.skin .us-c{aspect-ratio:auto;background:none;box-shadow:none;border-radius:12px;font-size:clamp(20px,7vw,32px)}
+#p-game .uspin.skin .us-c.win{background:radial-gradient(circle,rgba(255,255,255,.85),rgba(253,224,71,.35) 70%,transparent);box-shadow:0 0 0 2px #fde047}
+#p-game .uspin.skin .us-msg{position:absolute;left:0;right:0;top:71.2%;margin:0;font-size:clamp(16px,5.4vw,24px);color:#fff;text-shadow:0 2px 0 #9d174d,0 0 12px rgba(190,24,93,.8)}
+#p-game .uspin.skin .us-ctrl{position:absolute;left:10%;right:10%;top:75.5%;padding:0}
+#p-game .uspin.skin .us-cnt{background:rgba(255,255,255,.8);border:2px solid #fff;box-shadow:0 4px 12px rgba(157,23,77,.3)}
+#p-game .uspin.skin .us-cnt b{color:#be123c}#p-game .uspin.skin .us-cnt small{color:#9d174d}
+#p-game .uspin.skin .us-btn{width:clamp(70px,22vw,92px);height:clamp(70px,22vw,92px);border-color:#fff;
+  background:radial-gradient(circle at 35% 30%,#fda4af,#e11d48 55%,#9f1239);box-shadow:0 6px 0 #881337,0 10px 24px rgba(225,29,72,.55)}
+#p-game .uspin.skin .us-pays{position:absolute;top:10px;right:calc(6.5% + 10px);margin:0;z-index:4}
+#p-game .uspin.skin .us-pays summary{list-style:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.4);font-size:0}
+#p-game .uspin.skin .us-pays summary:before{content:"ℹ";font-size:20px;color:#fff}
+#p-game .uspin.skin .us-pays[open] > div{position:absolute;right:0;top:44px;width:min(320px,80vw);padding:8px;border-radius:14px;background:rgba(30,27,75,.92);backdrop-filter:blur(6px)}
+#p-game .uspin.skin .us-burst{color:#fff;text-shadow:0 3px 0 #be123c,0 0 22px rgba(255,255,255,.9)}
 </style>
 </head>
 <body>
@@ -954,10 +979,11 @@ function renderAdWatch() {
     <div class="grow"><h4>${L('ad_title')}</h4><div class="t-meta">+${fmt(m.reward)} <i class="coin sm"></i> · ${L('ad_left')}: ${m.left}</div></div>
     ${m.left > 0 ? `<button class="btn sm" id="adWatchBtn" onclick="watchAd()">${L('ad_watch')}</button>` : '<button class="btn sm done">✓</button>'}</div>`;
 }
-function gameMode(on) {   // O'yin sahifasi: orqa fon rasmi + qor + Telegram «Orqaga» tugmasi
+function gameMode(on) {   // O'yin sahifasi: orqa fon rasmi (ramkali skin) + qor + Telegram «Orqaga» tugmasi
   const bg = S?.game_ui?.bg;
-  document.body.classList.toggle('gmode', on && !!bg); document.body.classList.toggle('ingame', on);
-  document.body.style.backgroundImage = on && bg ? `url("${asset(bg)}")` : '';
+  document.body.classList.toggle('skinmode', on && !!bg); document.body.classList.toggle('ingame', on);
+  $('spinCard').classList.toggle('skin', !!bg);
+  $('spinCard').style.backgroundImage = bg ? `url("${asset(bg)}")` : '';
   document.querySelector('.gsnow')?.remove();
   if (on) {
     const sn = document.createElement('div'); sn.className = 'gsnow';

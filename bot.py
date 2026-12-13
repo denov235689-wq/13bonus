@@ -62,7 +62,7 @@ DEFAULT_CONFIG = {
     "ref2_bonus": 500,     # do'stingizning do'sti qo'shilsa (2-daraja)
     "ref_percent": 10,     # do'stlar topgan tanganing necha foizi sizga
     "game_banner": "",     # O'yin bo'limi tepasidagi rasm (admin yuklaydi)
-    "game_bg": "",         # O'yin bo'limi orqa fon rasmi
+    "game_bg": "assets/game_bg.jpg",  # O'yin orqa foni: ramka ichiga belgilar maydoni joylanadi
     "spin_daily": 1,       # kuniga bepul aylantirish
     "spin_friend": 1,      # har bir taklif qilingan do'st uchun qo'shimcha aylantirish
     # Ultra Spin (6×5): belgi, ehtimol og'irligi, yutuq [8-9 ta, 10-11 ta, 12+ ta bir xil]
@@ -1174,7 +1174,7 @@ async def api_admin_save(request):
     for k in ("game_banner", "game_bg"):
         if k in b:
             v = str(b[k] or "").strip()
-            if v and not (v.startswith("assets/items/") and ".." not in v):
+            if v and v != "assets/game_bg.jpg" and not (v.startswith("assets/items/") and ".." not in v):
                 raise ApiError("Rasm yo'li noto'g'ri")
             c[k] = v
     for k in ("spin_daily", "spin_friend"):
