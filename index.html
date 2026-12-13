@@ -436,7 +436,8 @@ textarea.inp{min-height:110px;resize:vertical;font-weight:500}
    API manzili. index.html bot.py bilan bir serverda tursa — bo'sh qoldiring.
    Boshqa joyda (masalan GitHub Pages) tursa: 'https://sizning-server.uz'
    ========================================================= */
-const API_URL = '';
+// Ilova qaysi yo'lda ochilgan bo'lsa (masalan /p/3006/), API ham o'sha yo'l ostida chaqiriladi
+const API_URL = location.pathname.replace(/\/[^/]*$/, '');
 
 const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#07060f'); tg.setBackgroundColor('#07060f'); } catch (e) {} }
