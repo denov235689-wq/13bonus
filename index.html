@@ -281,6 +281,7 @@ adsgram-task{display:block;--adsgram-task-font-size:15px;--adsgram-task-icon-siz
   <section class="page" id="p-tasks">
     <div class="sec" style="margin-top:2px"><span data-i="tasks"></span></div>
     <div class="card hidden" id="adTask" style="margin-bottom:10px"></div>
+    <div class="card hidden" id="adWatch" style="margin-bottom:10px"></div>
     <div class="card" id="taskList"></div>
     <div class="sec"><span data-i="invite_sec"></span></div>
     <div class="card"><div class="task" style="padding:0">
@@ -450,7 +451,11 @@ adsgram-task{display:block;--adsgram-task-font-size:15px;--adsgram-task-icon-siz
       </div>
       <label class="fld"><span>🏆 Turnir tugash sanasi (bo'sh — haftalik turnir)</span><div class="row"><input class="inp" type="date" id="gTour"><button class="mini red" onclick="$('gTour').value=''">✕</button></div></label>
       <div class="card" style="background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.35);margin-bottom:12px">
-        <div style="font-weight:800;font-size:14px;margin-bottom:8px">💰 Adsgram reklama (vazifalar sahifasida)</div>
+        <div style="font-weight:800;font-size:14px;margin-bottom:8px">📺 Monetag reklama (vazifalar sahifasida)</div>
+        <label class="fld"><span>Monetag SDK kodi (dashboarddagi &lt;script ...&gt; ni to'liq qo'ying, bo'sh — o'chiq)</span><textarea class="inp" id="gMtTag" rows="3" placeholder='<script src="https://.../sdk.js" data-zone="1234567" data-sdk="show_1234567"></script>'></textarea></label>
+        <div class="g2"><label class="fld"><span>Mukofot (UltraCoin)</span><input class="inp" type="number" id="gMtRew"></label>
+        <label class="fld"><span>Kunlik limit (1 kishiga)</span><input class="inp" type="number" id="gMtDay"></label></div>
+        <div style="font-weight:800;font-size:14px;margin:14px 0 8px">💰 Adsgram reklama</div>
         <label class="fld"><span>Task blok ID (partner.adsgram.ai dan, bo'sh — o'chiq)</span><input class="inp" id="gAdBlock" placeholder="task-1234"></label>
         <div class="g2"><label class="fld"><span>Mukofot (UltraCoin)</span><input class="inp" type="number" id="gAdRew"></label>
         <label class="fld"><span>Kunlik limit (1 kishiga)</span><input class="inp" type="number" id="gAdDay"></label></div>
@@ -543,7 +548,7 @@ uz: {check:'Tekshirish', subs_title:"Kanallarga obuna bo'ling", subs_desc:"Botda
  inv_empty:"🎒 Inventar bo'sh.<br>Top-10 ga kiring yoki auksionda yuting!", claim_confirm:"Bu sovg'ani Telegram hisobingizga chiqarish so'rovini yuborasizmi?",
  claim_sent:"So'rov yuborildi — admin tez orada beradi", not_subbed:"❌ Hali hamma kanalga obuna bo'lmadingiz", day:'{n}-kun', tomorrow:'Ertaga qaytib keling ✓',
  get_bonus:'Bonusni olish', bad_server:"Server javobi noto'g'ri", cap_title:"Siz robot emasmisiz?", cap_desc:"Javobni tanlang", cap_wrong:"❌ Noto'g'ri, qayta urining",
- maint_title:'Texnik ishlar olib borilmoqda', maint_desc:"Ilova tez orada yana ishlaydi. Biroz kuting 🙏", maint_retry:'Qayta tekshirish', dev_title:'Boshqa hisob aniqlandi', dev_desc:"Bu qurilmadan boshqa Telegram hisob allaqachon foydalangan. 1 qurilma — 1 hisob.", loading:'Yuklanmoqda...'},
+ ad_title:'Reklama ko\'ring', ad_left:'Bugun qoldi', ad_watch:'Ko\'rish', ad_none:'Hozircha reklama yo\'q, keyinroq urinib ko\'ring', maint_title:'Texnik ishlar olib borilmoqda', maint_desc:"Ilova tez orada yana ishlaydi. Biroz kuting 🙏", maint_retry:'Qayta tekshirish', dev_title:'Boshqa hisob aniqlandi', dev_desc:"Bu qurilmadan boshqa Telegram hisob allaqachon foydalangan. 1 qurilma — 1 hisob.", loading:'Yuklanmoqda...'},
 ru: {check:'Проверить', subs_title:'Подпишитесь на каналы', subs_desc:'Чтобы пользоваться ботом, подпишитесь на каналы ниже и нажмите «Проверить».',
  tour_badge:'НЕДЕЛЬНЫЙ ТУРНИР', tour_badge2:'БОЛЬШОЙ ТУРНИР', week_refs2:'Друзей в турнире', this_week2:'Текущий', last_week2:'Прошлый', hero_desc2:'До {d} 23:59 топ-10 по приглашённым друзьям получат подарки.', months:'января,февраля,марта,апреля,мая,июня,июля,августа,сентября,октября,ноября,декабря', hero_title:'Приглашай друзей — получай подарки', hero_desc:'Каждый понедельник в 00:00 топ-10 по приглашённым друзьям получают подарки.',
  t_d:'дн', t_h:'ч', t_m:'мин', t_s:'сек', week_refs:'Друзья за неделю', your_rank:'Ваше место', invite_btn:'Пригласить друга',
@@ -561,7 +566,7 @@ ru: {check:'Проверить', subs_title:'Подпишитесь на кан�
  inv_empty:'🎒 Инвентарь пуст.<br>Попадите в топ-10 или выиграйте аукцион!', claim_confirm:'Отправить запрос на вывод подарка в Telegram?',
  claim_sent:'Запрос отправлен — админ скоро выдаст', not_subbed:'❌ Вы подписались не на все каналы', day:'{n} день', tomorrow:'Возвращайтесь завтра ✓',
  get_bonus:'Забрать бонус', bad_server:'Неверный ответ сервера', cap_title:'Вы не робот?', cap_desc:'Выберите ответ', cap_wrong:'❌ Неверно, попробуйте ещё',
- maint_title:'Идут технические работы', maint_desc:'Приложение скоро снова заработает. Немного подождите 🙏', maint_retry:'Проверить снова', dev_title:'Обнаружен другой аккаунт', dev_desc:'С этого устройства уже использовался другой Telegram-аккаунт. 1 устройство — 1 аккаунт.', loading:'Загрузка...'},
+ ad_title:'Посмотрите рекламу', ad_left:'Осталось сегодня', ad_watch:'Смотреть', ad_none:'Сейчас нет рекламы, попробуйте позже', maint_title:'Идут технические работы', maint_desc:'Приложение скоро снова заработает. Немного подождите 🙏', maint_retry:'Проверить снова', dev_title:'Обнаружен другой аккаунт', dev_desc:'С этого устройства уже использовался другой Telegram-аккаунт. 1 устройство — 1 аккаунт.', loading:'Загрузка...'},
 en: {check:'Check', subs_title:'Join the channels', subs_desc:'To use the bot, join the channels below and tap «Check».',
  tour_badge:'WEEKLY CONTEST', tour_badge2:'BIG CONTEST', week_refs2:'Friends in contest', this_week2:'Current', last_week2:'Previous', hero_desc2:'Until {d} 23:59 the top-10 inviters win gifts.', months:'January,February,March,April,May,June,July,August,September,October,November,December', hero_title:'Invite friends — win gifts', hero_desc:'Every Monday at 00:00 the top-10 inviters win gifts.',
  t_d:'d', t_h:'h', t_m:'min', t_s:'sec', week_refs:'Friends this week', your_rank:'Your rank', invite_btn:'Invite a friend',
@@ -579,7 +584,7 @@ en: {check:'Check', subs_title:'Join the channels', subs_desc:'To use the bot, j
  inv_empty:'🎒 Inventory is empty.<br>Get into the top-10 or win an auction!', claim_confirm:'Send a request to withdraw this gift to Telegram?',
  claim_sent:'Request sent — an admin will deliver it soon', not_subbed:"❌ You haven't joined all channels yet", day:'Day {n}', tomorrow:'Come back tomorrow ✓',
  get_bonus:'Claim bonus', bad_server:'Bad server response', cap_title:'Are you human?', cap_desc:'Pick the answer', cap_wrong:'❌ Wrong, try again',
- maint_title:'Maintenance in progress', maint_desc:'The app will be back soon. Please wait 🙏', maint_retry:'Check again', dev_title:'Another account detected', dev_desc:'Another Telegram account has already used this device. 1 device — 1 account.', loading:'Loading...'},
+ ad_title:'Watch an ad', ad_left:'Left today', ad_watch:'Watch', ad_none:'No ads right now, try later', maint_title:'Maintenance in progress', maint_desc:'The app will be back soon. Please wait 🙏', maint_retry:'Check again', dev_title:'Another account detected', dev_desc:'Another Telegram account has already used this device. 1 device — 1 account.', loading:'Loading...'},
 };
 const ERRS = {"Avval kanalga obuna bo'ling": {ru: 'Сначала подпишитесь на канал', en: 'Join the channel first'},
   "Bugungi bonus olingan": {ru: 'Бонус уже получен сегодня', en: 'Bonus already claimed today'},
@@ -750,8 +755,36 @@ function renderAdTask() {
     sc.onload = draw; sc.onerror = () => { adBlock = ''; }; document.head.appendChild(sc);
   }
 }
+/* ---------- Monetag reklama (to'liq ekran, mukofotli) ---------- */
+let mtLoaded = '', mtBusy = false;
+function renderAdWatch() {
+  const m = S.monetag, box = $('adWatch');
+  if (!m) { box.classList.add('hidden'); return; }
+  if (mtLoaded !== m.src + m.zone && page === 'tasks') {   // SDK faqat Vazifalar ochilganda yuklanadi
+    mtLoaded = m.src + m.zone;
+    const sc = document.createElement('script'); sc.src = m.src; sc.dataset.zone = m.zone; sc.dataset.sdk = m.fn;
+    sc.onload = () => { try { window[m.fn]?.({type: 'preload', ymid: String(S.user.id)}).catch(() => {}); } catch (e) {} };
+    document.head.appendChild(sc);
+  }
+  box.classList.remove('hidden');
+  box.innerHTML = `<div class="task" style="padding:0"><div class="t-ico">📺</div>
+    <div class="grow"><h4>${L('ad_title')}</h4><div class="t-meta">+${fmt(m.reward)} <i class="coin sm"></i> · ${L('ad_left')}: ${m.left}</div></div>
+    ${m.left > 0 ? `<button class="btn sm" id="adWatchBtn" onclick="watchAd()">${L('ad_watch')}</button>` : '<button class="btn sm done">✓</button>'}</div>`;
+}
+async function watchAd() {
+  const m = S.monetag, f = window[m?.fn];
+  if (mtBusy) return;
+  if (typeof f !== 'function') return toast(L('ad_none'));
+  mtBusy = true; $('adWatchBtn')?.setAttribute('disabled', '');
+  try {
+    await f({ymid: String(S.user.id)});
+    const r = await api('/api/adwatch', {}); setState(r.state); toast(`+${fmt(r.reward)} UltraCoin`); haptic('medium');
+    f({type: 'preload', ymid: String(S.user.id)}).catch(() => {});
+  } catch (e) { toast(e?.message || L('ad_none')); }
+  mtBusy = false; $('adWatchBtn')?.removeAttribute('disabled');
+}
 function renderTasks() {
-  renderAdTask();
+  renderAdTask(); renderAdWatch();
   $('taskList').innerHTML = S.tasks.map(t => {
     const auto = ['taps', 'streak', 'invite'].includes(t.type), ready = auto && t.prog >= t.goal && !t.done;
     const label = {channel: L('subscribe'), timer: L('open'), share: L('share_btn')}[t.type];
@@ -906,7 +939,7 @@ function go(p, anchor) {
   document.querySelectorAll('.page').forEach(x => x.classList.toggle('on', x.id === 'p-' + p));
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.p === (p === 'admin' ? 'profile' : p)));
   if (p === 'home') renderLB();
-  if (p === 'tasks' && S) renderAdTask();
+  if (p === 'tasks' && S) { renderAdTask(); renderAdWatch(); }
   if (p === 'auction') loadAuctions();
   if (p === 'profile') loadInv();
   if (p === 'admin') loadAdmin();
@@ -973,7 +1006,7 @@ async function loadAdmin() {
   rAdmins(); rSubs(); rTasks(); rItems(); rAuctions(); rPrizes(); rShop(); rShare(); rTgs();
   $('wText').value = c.welcome_text; $('wBtn').value = c.welcome_button; $('wStyle').value = c.button_style || ''; $('wEmoji').value = c.button_emoji_id || '';
   $('wInfo').textContent = c.welcome_photo ? '✓ Rasm o\'rnatilgan' : 'assets/welcome.jpg';
-  $('gEn').value = c.energy_max; $('gRe').value = c.regen; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gAdBlock').value = c.adsgram_task || ''; $('gAdRew').value = c.adsgram_reward ?? 500; $('gAdDay').value = c.adsgram_daily ?? 10; $('gMaint').checked = !!c.maintenance; $('gMaintTxt').value = c.maint_text || ''; $('gDev').checked = !!c.device_limit;
+  $('gEn').value = c.energy_max; $('gRe').value = c.regen; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gAdBlock').value = c.adsgram_task || ''; $('gMtTag').value = c.monetag_tag || ''; $('gMtRew').value = c.monetag_reward ?? 300; $('gMtDay').value = c.monetag_daily ?? 10; $('gAdRew').value = c.adsgram_reward ?? 500; $('gAdDay').value = c.adsgram_daily ?? 10; $('gMaint').checked = !!c.maintenance; $('gMaintTxt').value = c.maint_text || ''; $('gDev').checked = !!c.device_limit;
   $('gDaily').innerHTML = c.daily.map(v => `<input class="inp" type="number" value="${v}">`).join('');
   const opts = A.items.map(i => `<option value="${i.id}">${i.kind === 'nft' ? '💎' : '🎁'} ${esc(i.title)}${i.rarity ? ' ' + esc(i.rarity) : ''}</option>`).join('');
   $('auItem').innerHTML = opts || '<option value="">Avval Gift/NFT qo\'shing</option>';
@@ -1119,7 +1152,7 @@ function readShop() { document.querySelectorAll('[data-sp]').forEach(el => A.con
 function rShare() { const s = A.config.share; $('shText').value = s.text; $('shBtn').value = s.button; $('shInfo').textContent = s.photo ? '✓ Rasm bor' : 'Rasmsiz'; }
 function saveShare() { saveCfg({share: {photo: A.config.share.photo, text: $('shText').value, button: $('shBtn').value}}); }
 function saveWelcome() { saveCfg({welcome_text: $('wText').value, welcome_button: $('wBtn').value, button_style: $('wStyle').value, button_emoji_id: $('wEmoji').value}); }
-function saveGame() { saveCfg({energy_max: $('gEn').value, regen: $('gRe').value, per_tap: $('gTap').value, ref_bonus: $('gRef').value, intro_seconds: $('gIntro').value, tour_end: $('gTour').value, captcha: $('gCap').checked, adsgram_task: $('gAdBlock').value.trim(), adsgram_reward: $('gAdRew').value, adsgram_daily: $('gAdDay').value, maintenance: $('gMaint').checked, maint_text: $('gMaintTxt').value, device_limit: $('gDev').checked, daily: [...$('gDaily').children].map(x => x.value)}); }
+function saveGame() { saveCfg({energy_max: $('gEn').value, regen: $('gRe').value, per_tap: $('gTap').value, ref_bonus: $('gRef').value, intro_seconds: $('gIntro').value, tour_end: $('gTour').value, captcha: $('gCap').checked, adsgram_task: $('gAdBlock').value.trim(), monetag_tag: $('gMtTag').value.trim(), monetag_reward: $('gMtRew').value, monetag_daily: $('gMtDay').value, adsgram_reward: $('gAdRew').value, adsgram_daily: $('gAdDay').value, maintenance: $('gMaint').checked, maint_text: $('gMaintTxt').value, device_limit: $('gDev').checked, daily: [...$('gDaily').children].map(x => x.value)}); }
 /* tgs */
 function rTgs() {
   $('aTgs').innerHTML = Object.entries(SLOTS).map(([k, l]) => `<div class="urow"><div class="media" style="width:54px;height:54px;font-size:22px">${media(A.config.tgs[k], '—', TGSD[k])}</div>
