@@ -188,6 +188,10 @@ select.inp{appearance:auto}
 .urow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.urow:first-child{border-top:0}
 .file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 </style>
+<style>
+adsgram-task{display:block;--adsgram-task-font-size:15px;--adsgram-task-icon-size:42px;--adsgram-task-icon-title-gap:12px;--adsgram-task-icon-border-radius:12px;--adsgram-task-button-width:86px;color:var(--txt,#fff)}
+.adr{display:inline-flex;align-items:center;gap:4px;font-weight:800;color:var(--gold,#fbbf24);font-size:13px}
+</style>
 </head>
 <body>
 <div class="snow"></div>
@@ -276,6 +280,7 @@ select.inp{appearance:auto}
   <!-- VAZIFALAR -->
   <section class="page" id="p-tasks">
     <div class="sec" style="margin-top:2px"><span data-i="tasks"></span></div>
+    <div class="card hidden" id="adTask" style="margin-bottom:10px"></div>
     <div class="card" id="taskList"></div>
     <div class="sec"><span data-i="invite_sec"></span></div>
     <div class="card"><div class="task" style="padding:0">
@@ -444,6 +449,12 @@ select.inp{appearance:auto}
         <label class="fld"><span>Kirish ekrani (soniya)</span><input class="inp" type="number" id="gIntro"></label>
       </div>
       <label class="fld"><span>🏆 Turnir tugash sanasi (bo'sh — haftalik turnir)</span><div class="row"><input class="inp" type="date" id="gTour"><button class="mini red" onclick="$('gTour').value=''">✕</button></div></label>
+      <div class="card" style="background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.35);margin-bottom:12px">
+        <div style="font-weight:800;font-size:14px;margin-bottom:8px">💰 Adsgram reklama (vazifalar sahifasida)</div>
+        <label class="fld"><span>Task blok ID (partner.adsgram.ai dan, bo'sh — o'chiq)</span><input class="inp" id="gAdBlock" placeholder="task-1234"></label>
+        <div class="g2"><label class="fld"><span>Mukofot (UltraCoin)</span><input class="inp" type="number" id="gAdRew"></label>
+        <label class="fld"><span>Kunlik limit (1 kishiga)</span><input class="inp" type="number" id="gAdDay"></label></div>
+      </div>
       <div class="card" style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.35);margin-bottom:12px">
         <label class="row" style="margin-bottom:8px;font-weight:800;font-size:14px"><input type="checkbox" id="gMaint"> 🛠 Texnik ishlar rejimi</label>
         <label class="fld" style="margin:0"><span>Foydalanuvchilarga xabar (ixtiyoriy)</span><textarea class="inp" id="gMaintTxt" rows="2" placeholder="Masalan: 15:00 gacha yangilanish"></textarea></label>
@@ -696,7 +707,36 @@ function renderStreak() {
   $('dailyBtn').disabled = S.daily_claimed;
   $('dailyBtn').textContent = S.daily_claimed ? L('tomorrow') : `${L('get_bonus')} · +${fmt(G.daily[S.daily_filled % 7])}`;
 }
+/* ---------- Adsgram Task reklamasi ---------- */
+let adBlock = '';
+function renderAdTask() {
+  const a = S.ads, box = $('adTask');
+  if (!a || !a.task || a.left <= 0) { box.classList.add('hidden'); box.innerHTML = ''; adBlock = ''; return; }
+  if (adBlock === a.task) return;   // allaqachon chizilgan
+  adBlock = a.task;
+  const draw = () => {
+    box.innerHTML = `<adsgram-task data-block-id="${esc(a.task)}">
+      <span slot="reward" class="adr">+${fmt(a.reward)} <i class="coin sm"></i></span>
+      <button slot="button" class="btn sm">${L('go')}</button>
+      <button slot="claim" class="btn sm">${L('claim')}</button>
+      <button slot="done" class="btn sm done">✓</button></adsgram-task>`;
+    box.classList.remove('hidden');
+    const el = box.firstElementChild;
+    el.addEventListener('reward', async () => {
+      try { const r = await api('/api/adtask', {}); setState(r.state); toast(`+${fmt(r.reward)} UltraCoin`); haptic('medium'); }
+      catch (e) { toast(e.message); }
+      adBlock = ''; setTimeout(renderAdTask, 1500);   // keyingi reklama
+    });
+    ['onBannerNotFound', 'onError', 'onTooLongSession'].forEach(ev => el.addEventListener(ev, () => box.classList.add('hidden')));
+  };
+  if (window.customElements?.get('adsgram-task')) return draw();
+  if (!document.getElementById('adsgramSdk')) {
+    const sc = document.createElement('script'); sc.id = 'adsgramSdk'; sc.src = 'https://sad.adsgram.ai/js/sad.min.js';
+    sc.onload = draw; sc.onerror = () => { adBlock = ''; }; document.head.appendChild(sc);
+  }
+}
 function renderTasks() {
+  renderAdTask();
   $('taskList').innerHTML = S.tasks.map(t => {
     const auto = ['taps', 'streak', 'invite'].includes(t.type), ready = auto && t.prog >= t.goal && !t.done;
     const label = {channel: L('subscribe'), timer: L('open'), share: L('share_btn')}[t.type];
@@ -917,7 +957,7 @@ async function loadAdmin() {
   rAdmins(); rSubs(); rTasks(); rItems(); rAuctions(); rPrizes(); rShop(); rShare(); rTgs();
   $('wText').value = c.welcome_text; $('wBtn').value = c.welcome_button; $('wStyle').value = c.button_style || ''; $('wEmoji').value = c.button_emoji_id || '';
   $('wInfo').textContent = c.welcome_photo ? '✓ Rasm o\'rnatilgan' : 'assets/welcome.jpg';
-  $('gEn').value = c.energy_max; $('gRe').value = c.regen; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gMaint').checked = !!c.maintenance; $('gMaintTxt').value = c.maint_text || ''; $('gDev').checked = !!c.device_limit;
+  $('gEn').value = c.energy_max; $('gRe').value = c.regen; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gAdBlock').value = c.adsgram_task || ''; $('gAdRew').value = c.adsgram_reward ?? 500; $('gAdDay').value = c.adsgram_daily ?? 10; $('gMaint').checked = !!c.maintenance; $('gMaintTxt').value = c.maint_text || ''; $('gDev').checked = !!c.device_limit;
   $('gDaily').innerHTML = c.daily.map(v => `<input class="inp" type="number" value="${v}">`).join('');
   const opts = A.items.map(i => `<option value="${i.id}">${i.kind === 'nft' ? '💎' : '🎁'} ${esc(i.title)}${i.rarity ? ' ' + esc(i.rarity) : ''}</option>`).join('');
   $('auItem').innerHTML = opts || '<option value="">Avval Gift/NFT qo\'shing</option>';
@@ -1063,7 +1103,7 @@ function readShop() { document.querySelectorAll('[data-sp]').forEach(el => A.con
 function rShare() { const s = A.config.share; $('shText').value = s.text; $('shBtn').value = s.button; $('shInfo').textContent = s.photo ? '✓ Rasm bor' : 'Rasmsiz'; }
 function saveShare() { saveCfg({share: {photo: A.config.share.photo, text: $('shText').value, button: $('shBtn').value}}); }
 function saveWelcome() { saveCfg({welcome_text: $('wText').value, welcome_button: $('wBtn').value, button_style: $('wStyle').value, button_emoji_id: $('wEmoji').value}); }
-function saveGame() { saveCfg({energy_max: $('gEn').value, regen: $('gRe').value, per_tap: $('gTap').value, ref_bonus: $('gRef').value, intro_seconds: $('gIntro').value, tour_end: $('gTour').value, captcha: $('gCap').checked, maintenance: $('gMaint').checked, maint_text: $('gMaintTxt').value, device_limit: $('gDev').checked, daily: [...$('gDaily').children].map(x => x.value)}); }
+function saveGame() { saveCfg({energy_max: $('gEn').value, regen: $('gRe').value, per_tap: $('gTap').value, ref_bonus: $('gRef').value, intro_seconds: $('gIntro').value, tour_end: $('gTour').value, captcha: $('gCap').checked, adsgram_task: $('gAdBlock').value.trim(), adsgram_reward: $('gAdRew').value, adsgram_daily: $('gAdDay').value, maintenance: $('gMaint').checked, maint_text: $('gMaintTxt').value, device_limit: $('gDev').checked, daily: [...$('gDaily').children].map(x => x.value)}); }
 /* tgs */
 function rTgs() {
   $('aTgs').innerHTML = Object.entries(SLOTS).map(([k, l]) => `<div class="urow"><div class="media" style="width:54px;height:54px;font-size:22px">${media(A.config.tgs[k], '—', TGSD[k])}</div>

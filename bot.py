@@ -100,6 +100,9 @@ DEFAULT_CONFIG = {
         "button": "🎁 Sovg'ani olish",
     },
     "tgs": {k: f"assets/tgs/{k}.tgs" for k in ("intro", "trophy", "auction", "premium", "stars", "navcoin", "daily", "nav_auction", "tapfx", "nav_tasks", "share", "rating")},  # index.html ichida tayyor
+    "adsgram_task": "",    # Adsgram Task blok ID (task-123), bo'sh — reklama o'chiq
+    "adsgram_reward": 500, # har bir reklama vazifasi uchun UltraCoin
+    "adsgram_daily": 10,   # kuniga bitta foydalanuvchiga maksimal
     "maintenance": False,  # texnik ishlar rejimi
     "maint_text": "",      # foydalanuvchilarga qo'shimcha xabar
     "captcha": True,       # birinchi kirishda kapcha
@@ -179,6 +182,7 @@ CREATE TABLE IF NOT EXISTS tasks(user_id INTEGER, task TEXT, day INTEGER, count 
   PRIMARY KEY(user_id, task, day));
 CREATE TABLE IF NOT EXISTS ref_log(user_id INTEGER PRIMARY KEY, ref_id INTEGER, day INTEGER, week INTEGER, ts REAL);
 CREATE INDEX IF NOT EXISTS ref_week ON ref_log(week, ref_id);
+CREATE TABLE IF NOT EXISTS ad_rewards(user_id INTEGER, day INTEGER, n INTEGER, PRIMARY KEY(user_id, day));
 CREATE TABLE IF NOT EXISTS winners(week INTEGER, pos INTEGER, user_id INTEGER, pts INTEGER, prize TEXT, PRIMARY KEY(week, pos));
 CREATE TABLE IF NOT EXISTS items(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, kind TEXT, media TEXT, rarity TEXT, created REAL);
 CREATE TABLE IF NOT EXISTS inventory(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, item_id INTEGER, source TEXT,
@@ -444,6 +448,8 @@ def state(uid, missing=None):
         "required": [{"title": ch.get("title") or str(ch["channel"]), "url": channel_link(ch)} for ch in (missing or [])],
         "game": {k: c[k] for k in ("energy_max", "regen", "per_tap", "daily", "ref_bonus", "prizes", "stars_packs",
                                     "tgs", "intro_seconds")},
+        "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
+                "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
     }
 
 # ============================================================
@@ -572,6 +578,22 @@ async def api_tap(request):
                (n, energy - n * c["per_tap"], time.time(), tt, today, n * c["per_tap"], uid))
     db.commit()
     return J(accepted=n, state=state(uid))
+
+def ad_today(uid):
+    r = q1("SELECT n FROM ad_rewards WHERE user_id=? AND day=?", uid, day_id())
+    return r["n"] if r else 0
+
+async def api_adtask(request):
+    """Adsgram Task reklamasi bajarildi — mukofot (kunlik limit bilan)"""
+    uid = await auth(request)
+    c = cfg()
+    if not c.get("adsgram_task"):
+        raise ApiError("Reklama o'chirilgan")
+    if ad_today(uid) >= c.get("adsgram_daily", 0):
+        raise ApiError("Bugungi limit tugadi")
+    db.execute("INSERT INTO ad_rewards(user_id,day,n) VALUES(?,?,1) ON CONFLICT(user_id,day) DO UPDATE SET n=n+1", (uid, day_id()))
+    earn(uid, int(c.get("adsgram_reward", 0)))
+    return J(reward=int(c.get("adsgram_reward", 0)), state=state(uid))
 
 async def api_daily(request):
     uid = await auth(request)
@@ -833,6 +855,14 @@ async def api_admin_save(request):
             except ValueError:
                 raise ApiError("Sana noto'g'ri")
         c["tour_end"] = t
+    if "adsgram_task" in b:
+        t = str(b["adsgram_task"] or "").strip()
+        if t and not (t.startswith("task-") and t[5:].isdigit()):
+            raise ApiError("Adsgram blok ID task-123 ko'rinishida bo'lishi kerak")
+        c["adsgram_task"] = t
+    for k in ("adsgram_reward", "adsgram_daily"):
+        if k in b:
+            c[k] = _int(b[k], 0)
     if "maint_text" in b:
         c["maint_text"] = str(b["maint_text"] or "").strip()[:500]
     for k in ("captcha", "device_limit", "maintenance"):
@@ -1151,7 +1181,7 @@ def make_app():
     r = app.router
     r.add_get("/", index)
     r.add_get("/api/me", api_me)
-    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/claim", api_claim),
+    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/claim", api_claim),
                     ("/api/bid", api_bid), ("/api/captcha", api_captcha), ("/api/buy", api_buy), ("/api/share", api_share),
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),
