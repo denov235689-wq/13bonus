@@ -232,6 +232,32 @@ adsgram-task{display:block;--adsgram-task-font-size:15px;--adsgram-task-icon-siz
 .us-pays{position:relative;margin-top:8px;font-size:12px;color:#e9d5ff}.us-pays summary{text-align:center;cursor:pointer;font-weight:800}
 .us-pays table{width:100%;margin-top:6px;border-collapse:collapse}.us-pays td{padding:3px 4px;text-align:center;border-top:1px solid rgba(255,255,255,.08)}
 </style>
+<style>
+.game-entry{display:flex;align-items:center;gap:12px;margin:22px 0 6px;padding:14px;border-radius:20px;cursor:pointer;
+  background:linear-gradient(120deg,#1e3a8a,#6d28d9 55%,#be185d);border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 26px rgba(109,40,217,.45)}
+.game-entry b{display:block;font:900 18px 'Montserrat',sans-serif;font-style:italic;letter-spacing:1px}
+.game-entry small{color:#e9d5ff;font-size:12px}.ge-ico{font-size:34px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+body.ingame .nav{display:none}body.ingame .app{padding-bottom:24px}
+body.gmode::before{display:none}
+body.gmode{background-size:cover!important;background-position:center top!important;background-attachment:fixed!important}
+body.gmode:after{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(10,16,48,.15),rgba(10,16,48,.55));pointer-events:none;z-index:-1}
+.g-top{display:flex;margin:-2px 0 8px}
+.g-back{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:12px;padding:7px 12px;font-weight:800;cursor:pointer;backdrop-filter:blur(6px)}
+.g-banner{display:block;width:100%;border-radius:20px;margin-bottom:10px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#p-game .uspin{margin-top:0;background:radial-gradient(120% 70% at 50% 0%,rgba(147,197,253,.55) 0%,rgba(99,102,241,.55) 40%,rgba(30,27,75,.82) 80%);
+  border:1px solid rgba(224,242,254,.5);backdrop-filter:blur(3px);box-shadow:0 10px 40px rgba(30,64,175,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+#p-game .us-title{text-shadow:0 3px 0 #1d4ed8,0 6px 18px rgba(186,230,253,.9)}
+#p-game .us-frame{background:linear-gradient(135deg,#fff,#bae6fd 25%,#f9a8d4 50%,#e0f2fe 75%,#fff);box-shadow:0 0 24px rgba(186,230,253,.6)}
+#p-game .us-frame:before{content:"";position:absolute;left:-4px;right:-4px;top:-12px;height:22px;z-index:2;pointer-events:none;
+  background:radial-gradient(circle at 8% 100%,#fff 11px,transparent 12px),radial-gradient(circle at 22% 100%,#fff 15px,transparent 16px),radial-gradient(circle at 38% 100%,#fff 10px,transparent 11px),
+  radial-gradient(circle at 52% 100%,#fff 16px,transparent 17px),radial-gradient(circle at 68% 100%,#fff 11px,transparent 12px),radial-gradient(circle at 82% 100%,#fff 15px,transparent 16px),radial-gradient(circle at 95% 100%,#fff 10px,transparent 11px);
+  filter:drop-shadow(0 2px 2px rgba(30,64,175,.35))}
+#p-game .us-grid{background:linear-gradient(180deg,rgba(240,249,255,.92),rgba(224,231,255,.88))}
+#p-game .us-c{background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(219,234,254,.7));box-shadow:inset 0 -2px 0 rgba(147,197,253,.5)}
+.gsnow{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.gsnow i{position:absolute;top:-10px;color:#fff;opacity:.85;animation:snowf linear infinite;text-shadow:0 0 4px rgba(186,230,253,.9)}
+@keyframes snowf{to{transform:translate(var(--dx),105vh) rotate(360deg)}}
+</style>
 </head>
 <body>
 <div class="snow"></div>
@@ -316,6 +342,17 @@ adsgram-task{display:block;--adsgram-task-font-size:15px;--adsgram-task-icon-siz
       <button class="btn wide" id="dailyBtn" onclick="claimDaily()">Bonusni olish</button>
     </div>
 
+    <div class="game-entry" onclick="go('game')">
+      <div class="ge-ico">🎰</div>
+      <div class="grow"><b>ULTRA SPIN</b><small id="geInfo"></small></div>
+      <span class="btn sm"><span data-i="play"></span></span>
+    </div>
+  </section>
+
+  <!-- O'YIN -->
+  <section class="page" id="p-game">
+    <div class="g-top"><button class="g-back" onclick="go('home')">‹ <span data-i="back"></span></button></div>
+    <img class="g-banner hidden" id="gBanner" alt="">
     <div class="uspin" id="spinCard">
       <div class="us-title">ULTRA <span>SPIN</span></div>
       <div class="us-sub" data-i="spin_rule"></div>
@@ -411,7 +448,7 @@ adsgram-task{display:block;--adsgram-task-font-size:15px;--adsgram-task-icon-siz
       <button class="on" data-t="stat">📊 Statistika</button><button data-t="post">📨 Post</button><button data-t="subs">📢 Majburiy obuna</button>
       <button data-t="tasks">📋 Vazifalar</button><button data-t="items">🎁 Gift/NFT</button><button data-t="auction">🔨 Auksion</button>
       <button data-t="prizes">🏆 Sovg'alar</button><button data-t="req">📦 So'rovlar</button><button data-t="shopa">⭐ Do'kon</button>
-      <button data-t="share">📤 Ulashish</button><button data-t="promo">🎟 Promo</button><button data-t="bugs">🐞 Bugs</button><button data-t="welcome">👋 /start</button><button data-t="tgsa">✨ TGS</button>
+      <button data-t="share">📤 Ulashish</button><button data-t="promo">🎟 Promo</button><button data-t="bugs">🐞 Bugs</button><button data-t="gamea">🎮 O'yin</button><button data-t="welcome">👋 /start</button><button data-t="tgsa">✨ TGS</button>
       <button data-t="game">🎮 O'yin</button><button data-t="users">👥 Foydalanuvchilar</button><button data-t="admins">👮 Adminlar</button>
     </div>
 
@@ -493,6 +530,17 @@ adsgram-task{display:block;--adsgram-task-font-size:15px;--adsgram-task-icon-siz
       <label class="fld"><span>Matn</span><textarea class="inp" id="shText" style="min-height:170px"></textarea></label>
       <label class="fld"><span>Tugma yozuvi (taklif havolasini ochadi)</span><input class="inp" id="shBtn"></label>
       <button class="btn wide" onclick="saveShare()">💾 Saqlash</button>
+    </div></div>
+
+    <div class="adm" id="a-gamea"><div class="card">
+      <h4 style="margin-bottom:10px">🎮 O'yin bo'limi rasmlari</h4>
+      <div class="fld"><span>Tepadagi rasm (banner) — eni keng rasm, masalan 1200×500</span>
+        <div class="row"><label class="btn ghost sm file">📎 Tanlash<input type="file" accept="image/*" onchange="upGameImg(this,'game_banner')"></label>
+        <span class="dim grow" id="gaBan" style="font-size:12px"></span><button class="mini red" onclick="saveCfg({game_banner:''})">✕</button></div></div>
+      <div class="fld"><span>Orqa fon rasmi (qishki) — tik rasm, masalan 1080×1920</span>
+        <div class="row"><label class="btn ghost sm file">📎 Tanlash<input type="file" accept="image/*" onchange="upGameImg(this,'game_bg')"></label>
+        <span class="dim grow" id="gaBg" style="font-size:12px"></span><button class="mini red" onclick="saveCfg({game_bg:''})">✕</button></div></div>
+      <div class="hint">Rasm yuklangach darhol saqlanadi. Tekshirish: Bosh sahifa → ULTRA SPIN.</div>
     </div></div>
 
     <div class="adm" id="a-bugs">
@@ -647,7 +695,7 @@ uz: {check:'Tekshirish', subs_title:"Kanallarga obuna bo'ling", subs_desc:"Botda
  inv_empty:"🎒 Inventar bo'sh.<br>Top-10 ga kiring yoki auksionda yuting!", claim_confirm:"Bu sovg'ani Telegram hisobingizga chiqarish so'rovini yuborasizmi?",
  claim_sent:"So'rov yuborildi — admin tez orada beradi", not_subbed:"❌ Hali hamma kanalga obuna bo'lmadingiz", day:'{n}-kun', tomorrow:'Ertaga qaytib keling ✓',
  get_bonus:'Bonusni olish', bad_server:"Server javobi noto'g'ri", cap_title:"Siz robot emasmisiz?", cap_desc:"Javobni tanlang", cap_wrong:"❌ Noto'g'ri, qayta urining",
- spin_rule:'8+ bir xil belgi — yutuq!', spin_go:'Aylantiring!', spin_luck:'Omad!', spin_none:'Ertaga keling yoki do\'st taklif qiling', spin_free:'bepul', spin_bonus:'do\'stlardan', spin_per:'Har bir do\'st = +{n} aylantirish', spin_win:'Yutuq', spin_lose:'Keyingi safar!', spin_table:'Yutuqlar jadvali', bug_sec:'Xatolik topdingizmi?', bug_desc:"Nima ishlamadi? Qayerda va qanday bo'ldi — batafsil yozing. Tuzatilsa, sizga mukofot beriladi 🎁", bug_photo:'Skrinshot', bug_send:'Yuborish', bug_ok:'Rahmat! Xabaringiz yuborildi 🙏', promo:'Promokod', activate:'Faollashtirish', lvl2:'2-daraja do\'st:', of_friends:'do\'stlar topganidan', lvl2_cnt:'2-daraja do\'stlar', from_friends:'Do\'stlardan tushgan', ad_title:'Reklama ko\'ring', ad_left:'Bugun qoldi', ad_watch:'Ko\'rish', ad_none:'Hozircha reklama yo\'q, keyinroq urinib ko\'ring', maint_title:'Texnik ishlar olib borilmoqda', maint_desc:"Ilova tez orada yana ishlaydi. Biroz kuting 🙏", maint_retry:'Qayta tekshirish', dev_title:'Boshqa hisob aniqlandi', dev_desc:"Bu qurilmadan boshqa Telegram hisob allaqachon foydalangan. 1 qurilma — 1 hisob.", loading:'Yuklanmoqda...'},
+ play:'O\'ynash', back:'Orqaga', game_info:'Bepul aylantirish: {n}', spin_rule:'8+ bir xil belgi — yutuq!', spin_go:'Aylantiring!', spin_luck:'Omad!', spin_none:'Ertaga keling yoki do\'st taklif qiling', spin_free:'bepul', spin_bonus:'do\'stlardan', spin_per:'Har bir do\'st = +{n} aylantirish', spin_win:'Yutuq', spin_lose:'Keyingi safar!', spin_table:'Yutuqlar jadvali', bug_sec:'Xatolik topdingizmi?', bug_desc:"Nima ishlamadi? Qayerda va qanday bo'ldi — batafsil yozing. Tuzatilsa, sizga mukofot beriladi 🎁", bug_photo:'Skrinshot', bug_send:'Yuborish', bug_ok:'Rahmat! Xabaringiz yuborildi 🙏', promo:'Promokod', activate:'Faollashtirish', lvl2:'2-daraja do\'st:', of_friends:'do\'stlar topganidan', lvl2_cnt:'2-daraja do\'stlar', from_friends:'Do\'stlardan tushgan', ad_title:'Reklama ko\'ring', ad_left:'Bugun qoldi', ad_watch:'Ko\'rish', ad_none:'Hozircha reklama yo\'q, keyinroq urinib ko\'ring', maint_title:'Texnik ishlar olib borilmoqda', maint_desc:"Ilova tez orada yana ishlaydi. Biroz kuting 🙏", maint_retry:'Qayta tekshirish', dev_title:'Boshqa hisob aniqlandi', dev_desc:"Bu qurilmadan boshqa Telegram hisob allaqachon foydalangan. 1 qurilma — 1 hisob.", loading:'Yuklanmoqda...'},
 ru: {check:'Проверить', subs_title:'Подпишитесь на каналы', subs_desc:'Чтобы пользоваться ботом, подпишитесь на каналы ниже и нажмите «Проверить».',
  tour_badge:'НЕДЕЛЬНЫЙ ТУРНИР', tour_badge2:'БОЛЬШОЙ ТУРНИР', week_refs2:'Друзей в турнире', this_week2:'Текущий', last_week2:'Прошлый', hero_desc2:'До {d} 23:59 топ-10 по приглашённым друзьям получат подарки.', months:'января,февраля,марта,апреля,мая,июня,июля,августа,сентября,октября,ноября,декабря', hero_title:'Приглашай друзей — получай подарки', hero_desc:'Каждый понедельник в 00:00 топ-10 по приглашённым друзьям получают подарки.',
  t_d:'дн', t_h:'ч', t_m:'мин', t_s:'сек', week_refs:'Друзья за неделю', your_rank:'Ваше место', invite_btn:'Пригласить друга',
@@ -665,7 +713,7 @@ ru: {check:'Проверить', subs_title:'Подпишитесь на кан�
  inv_empty:'🎒 Инвентарь пуст.<br>Попадите в топ-10 или выиграйте аукцион!', claim_confirm:'Отправить запрос на вывод подарка в Telegram?',
  claim_sent:'Запрос отправлен — админ скоро выдаст', not_subbed:'❌ Вы подписались не на все каналы', day:'{n} день', tomorrow:'Возвращайтесь завтра ✓',
  get_bonus:'Забрать бонус', bad_server:'Неверный ответ сервера', cap_title:'Вы не робот?', cap_desc:'Выберите ответ', cap_wrong:'❌ Неверно, попробуйте ещё',
- spin_rule:'8+ одинаковых символов — выигрыш!', spin_go:'Крутите!', spin_luck:'Удачи!', spin_none:'Приходите завтра или пригласите друга', spin_free:'бесплатно', spin_bonus:'от друзей', spin_per:'Каждый друг = +{n} вращение', spin_win:'Выигрыш', spin_lose:'В следующий раз!', spin_table:'Таблица выигрышей', bug_sec:'Нашли ошибку?', bug_desc:'Что не работает? Где и как это случилось — опишите подробно. Если исправим, вы получите награду 🎁', bug_photo:'Скриншот', bug_send:'Отправить', bug_ok:'Спасибо! Сообщение отправлено 🙏', promo:'Промокод', activate:'Активировать', lvl2:'Друг 2-го уровня:', of_friends:'от заработка друзей', lvl2_cnt:'Друзья 2-го уровня', from_friends:'Получено от друзей', ad_title:'Посмотрите рекламу', ad_left:'Осталось сегодня', ad_watch:'Смотреть', ad_none:'Сейчас нет рекламы, попробуйте позже', maint_title:'Идут технические работы', maint_desc:'Приложение скоро снова заработает. Немного подождите 🙏', maint_retry:'Проверить снова', dev_title:'Обнаружен другой аккаунт', dev_desc:'С этого устройства уже использовался другой Telegram-аккаунт. 1 устройство — 1 аккаунт.', loading:'Загрузка...'},
+ play:'Играть', back:'Назад', game_info:'Бесплатных вращений: {n}', spin_rule:'8+ одинаковых символов — выигрыш!', spin_go:'Крутите!', spin_luck:'Удачи!', spin_none:'Приходите завтра или пригласите друга', spin_free:'бесплатно', spin_bonus:'от друзей', spin_per:'Каждый друг = +{n} вращение', spin_win:'Выигрыш', spin_lose:'В следующий раз!', spin_table:'Таблица выигрышей', bug_sec:'Нашли ошибку?', bug_desc:'Что не работает? Где и как это случилось — опишите подробно. Если исправим, вы получите награду 🎁', bug_photo:'Скриншот', bug_send:'Отправить', bug_ok:'Спасибо! Сообщение отправлено 🙏', promo:'Промокод', activate:'Активировать', lvl2:'Друг 2-го уровня:', of_friends:'от заработка друзей', lvl2_cnt:'Друзья 2-го уровня', from_friends:'Получено от друзей', ad_title:'Посмотрите рекламу', ad_left:'Осталось сегодня', ad_watch:'Смотреть', ad_none:'Сейчас нет рекламы, попробуйте позже', maint_title:'Идут технические работы', maint_desc:'Приложение скоро снова заработает. Немного подождите 🙏', maint_retry:'Проверить снова', dev_title:'Обнаружен другой аккаунт', dev_desc:'С этого устройства уже использовался другой Telegram-аккаунт. 1 устройство — 1 аккаунт.', loading:'Загрузка...'},
 en: {check:'Check', subs_title:'Join the channels', subs_desc:'To use the bot, join the channels below and tap «Check».',
  tour_badge:'WEEKLY CONTEST', tour_badge2:'BIG CONTEST', week_refs2:'Friends in contest', this_week2:'Current', last_week2:'Previous', hero_desc2:'Until {d} 23:59 the top-10 inviters win gifts.', months:'January,February,March,April,May,June,July,August,September,October,November,December', hero_title:'Invite friends — win gifts', hero_desc:'Every Monday at 00:00 the top-10 inviters win gifts.',
  t_d:'d', t_h:'h', t_m:'min', t_s:'sec', week_refs:'Friends this week', your_rank:'Your rank', invite_btn:'Invite a friend',
@@ -683,7 +731,7 @@ en: {check:'Check', subs_title:'Join the channels', subs_desc:'To use the bot, j
  inv_empty:'🎒 Inventory is empty.<br>Get into the top-10 or win an auction!', claim_confirm:'Send a request to withdraw this gift to Telegram?',
  claim_sent:'Request sent — an admin will deliver it soon', not_subbed:"❌ You haven't joined all channels yet", day:'Day {n}', tomorrow:'Come back tomorrow ✓',
  get_bonus:'Claim bonus', bad_server:'Bad server response', cap_title:'Are you human?', cap_desc:'Pick the answer', cap_wrong:'❌ Wrong, try again',
- spin_rule:'8+ matching symbols — win!', spin_go:'Spin it!', spin_luck:'Good luck!', spin_none:'Come back tomorrow or invite a friend', spin_free:'free', spin_bonus:'from friends', spin_per:'Each friend = +{n} spin', spin_win:'Win', spin_lose:'Next time!', spin_table:'Paytable', bug_sec:'Found a bug?', bug_desc:'What went wrong? Where and how did it happen — describe in detail. If we fix it, you get a reward 🎁', bug_photo:'Screenshot', bug_send:'Send', bug_ok:'Thanks! Your report was sent 🙏', promo:'Promo code', activate:'Activate', lvl2:'Level-2 friend:', of_friends:'of friends\' earnings', lvl2_cnt:'Level-2 friends', from_friends:'Earned from friends', ad_title:'Watch an ad', ad_left:'Left today', ad_watch:'Watch', ad_none:'No ads right now, try later', maint_title:'Maintenance in progress', maint_desc:'The app will be back soon. Please wait 🙏', maint_retry:'Check again', dev_title:'Another account detected', dev_desc:'Another Telegram account has already used this device. 1 device — 1 account.', loading:'Loading...'},
+ play:'Play', back:'Back', game_info:'Free spins: {n}', spin_rule:'8+ matching symbols — win!', spin_go:'Spin it!', spin_luck:'Good luck!', spin_none:'Come back tomorrow or invite a friend', spin_free:'free', spin_bonus:'from friends', spin_per:'Each friend = +{n} spin', spin_win:'Win', spin_lose:'Next time!', spin_table:'Paytable', bug_sec:'Found a bug?', bug_desc:'What went wrong? Where and how did it happen — describe in detail. If we fix it, you get a reward 🎁', bug_photo:'Screenshot', bug_send:'Send', bug_ok:'Thanks! Your report was sent 🙏', promo:'Promo code', activate:'Activate', lvl2:'Level-2 friend:', of_friends:'of friends\' earnings', lvl2_cnt:'Level-2 friends', from_friends:'Earned from friends', ad_title:'Watch an ad', ad_left:'Left today', ad_watch:'Watch', ad_none:'No ads right now, try later', maint_title:'Maintenance in progress', maint_desc:'The app will be back soon. Please wait 🙏', maint_retry:'Check again', dev_title:'Another account detected', dev_desc:'Another Telegram account has already used this device. 1 device — 1 account.', loading:'Loading...'},
 };
 const ERRS = {"Avval kanalga obuna bo'ling": {ru: 'Сначала подпишитесь на канал', en: 'Join the channel first'},
   "Bugungi bonus olingan": {ru: 'Бонус уже получен сегодня', en: 'Bonus already claimed today'},
@@ -904,6 +952,19 @@ function renderAdWatch() {
     <div class="grow"><h4>${L('ad_title')}</h4><div class="t-meta">+${fmt(m.reward)} <i class="coin sm"></i> · ${L('ad_left')}: ${m.left}</div></div>
     ${m.left > 0 ? `<button class="btn sm" id="adWatchBtn" onclick="watchAd()">${L('ad_watch')}</button>` : '<button class="btn sm done">✓</button>'}</div>`;
 }
+function gameMode(on) {   // O'yin sahifasi: orqa fon rasmi + qor + Telegram «Orqaga» tugmasi
+  const bg = S?.game_ui?.bg;
+  document.body.classList.toggle('gmode', on && !!bg); document.body.classList.toggle('ingame', on);
+  document.body.style.backgroundImage = on && bg ? `url("${asset(bg)}")` : '';
+  document.querySelector('.gsnow')?.remove();
+  if (on) {
+    const sn = document.createElement('div'); sn.className = 'gsnow';
+    sn.innerHTML = Array.from({length: 26}, () => `<i style="left:${Math.random() * 100}%;font-size:${8 + Math.random() * 12}px;--dx:${(Math.random() * 60 - 30) | 0}px;animation-duration:${6 + Math.random() * 8}s;animation-delay:${-Math.random() * 12}s">❄</i>`).join('');
+    document.body.appendChild(sn);
+  }
+  try { if (on) { tg.BackButton.show(); tg.BackButton.onClick(backHome); } else { tg.BackButton.hide(); tg.BackButton.offClick(backHome); } } catch (e) {}
+}
+function backHome() { go('home'); }
 /* ---------- Ultra Spin (6×5, 8+ bir xil — yutuq, yutganlar yorilib yangisi tushadi) ---------- */
 let spinning = false, usDrawn = false;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -917,6 +978,9 @@ function usDraw(g, fresh = [], win = []) {
 function renderSpin() {
   const sp = S.spin; if (!sp) return;
   if (!usDrawn) { usDrawn = true; usDraw(Array.from({length: 30}, () => Math.random() * sp.symbols.length | 0)); $('spinRes').textContent = L('spin_go'); }
+  $('geInfo').textContent = L('game_info').replace('{n}', sp.free + sp.bonus);
+  const gu = S.game_ui || {};
+  if (gu.banner) { $('gBanner').src = asset(gu.banner); $('gBanner').classList.remove('hidden'); } else $('gBanner').classList.add('hidden');
   if (spinning) return;
   const n = sp.free + sp.bonus;
   $('usFree').textContent = sp.free; $('usBonus').textContent = sp.bonus;
@@ -1136,6 +1200,7 @@ function go(p, anchor) {
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.p === (p === 'admin' ? 'profile' : p)));
   if (p === 'home') renderLB();
   if (p === 'tasks' && S) { renderAdTask(); renderAdWatch(); }
+  gameMode(p === 'game');
   if (p === 'auction') loadAuctions();
   if (p === 'profile') loadInv();
   if (p === 'admin') loadAdmin();
@@ -1172,7 +1237,7 @@ async function load(manual) {
   await new Promise(r => setTimeout(r, Math.max(0, sec * 1000 - (Date.now() - t0))));
   $('intro').classList.add('hidden'); booted = true;
   const h = location.hash.slice(1);
-  go(['top', 'home'].includes(h) ? 'home' : (h === 'admin' && S.is_admin) ? 'admin' : ['auction', 'profile', 'tasks', 'tap'].includes(h) ? h : 'home');
+  go(['top', 'home'].includes(h) ? 'home' : (h === 'admin' && S.is_admin) ? 'admin' : ['auction', 'profile', 'tasks', 'tap', 'game'].includes(h) ? h : 'home');
 })();
 setInterval(tick, 1000);
 setInterval(flushTaps, 2000);
@@ -1199,7 +1264,7 @@ async function loadAdmin() {
     ['⭐ Stars tushum', s.stars], ['🪙 Jami UltraCoin', fmt(s.total_uc)], ['📦 So\'rovlar', s.requests], ['⛔ Bloklangan', s.banned]]
     .map(([l, v]) => `<div class="stat"><small>${l}</small><b>${v}</b></div>`).join('');
   $('pTpl').innerHTML = '<option value="">— tanlang —</option>' + c.post_templates.map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('');
-  rPromos(); rBugs(); rAdmins(); rSubs(); rTasks(); rItems(); rAuctions(); rPrizes(); rShop(); rShare(); rTgs();
+  rPromos(); rBugs(); $('gaBan').textContent = c.game_banner ? '✓ Yuklangan' : '— yo\'q'; $('gaBg').textContent = c.game_bg ? '✓ Yuklangan' : '— yo\'q'; rAdmins(); rSubs(); rTasks(); rItems(); rAuctions(); rPrizes(); rShop(); rShare(); rTgs();
   $('wText').value = c.welcome_text; $('wBtn').value = c.welcome_button; $('wStyle').value = c.button_style || ''; $('wEmoji').value = c.button_emoji_id || '';
   $('wInfo').textContent = c.welcome_photo ? '✓ Rasm o\'rnatilgan' : 'assets/welcome.jpg';
   $('gEn').value = c.energy_max; $('gRe').value = c.regen; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gRef2').value = c.ref2_bonus ?? 500; $('gSpinD').value = c.spin_daily ?? 1; $('gSpinF').value = c.spin_friend ?? 1; $('gRefPct').value = c.ref_percent ?? 10; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gAdBlock').value = c.adsgram_task || ''; $('gMtTag').value = c.monetag_tag || ''; $('gRaPub').value = c.richads_pub || ''; $('gTdApp').value = c.tads_app || ''; $('gTdWid').value = c.tads_widget || ''; $('gRaApp').value = c.richads_app || ''; $('gMtRew').value = c.monetag_reward ?? 300; $('gMtDay').value = c.monetag_daily ?? 10; $('gAdRew').value = c.adsgram_reward ?? 500; $('gAdDay').value = c.adsgram_daily ?? 10; $('gMaint').checked = !!c.maintenance; $('gMaintTxt').value = c.maint_text || ''; $('gDev').checked = !!c.device_limit;
@@ -1305,6 +1370,13 @@ async function addNft(btn) {
   try { const r = await api('/api/admin/nft', {link}); $('nftLink').value = ''; toast(`✓ ${r.title}${r.model ? ' · ' + r.model : ''}`); loadAdmin(); }
   catch (e) { toast(e.message); }
   btn.disabled = false;
+}
+async function upGameImg(inp, key) {
+  const f = inp.files[0]; if (!f) return;
+  if (f.size > 8 * 1024 * 1024) return toast('Rasm 8 MB dan kichik bo\'lsin');
+  toast('Yuklanmoqda…');
+  try { const r = await upload(f, 'item'); await saveCfg({[key]: r.media}); } catch (e) { toast(e.message); }
+  inp.value = '';
 }
 function rBugs() {
   $('bugRew').value = A.config.bug_reward ?? 500;

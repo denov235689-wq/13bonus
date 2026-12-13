@@ -61,6 +61,8 @@ DEFAULT_CONFIG = {
     "ref_bonus": 2000,
     "ref2_bonus": 500,     # do'stingizning do'sti qo'shilsa (2-daraja)
     "ref_percent": 10,     # do'stlar topgan tanganing necha foizi sizga
+    "game_banner": "",     # O'yin bo'limi tepasidagi rasm (admin yuklaydi)
+    "game_bg": "",         # O'yin bo'limi orqa fon rasmi
     "spin_daily": 1,       # kuniga bepul aylantirish
     "spin_friend": 1,      # har bir taklif qilingan do'st uchun qo'shimcha aylantirish
     # Ultra Spin (6×5): belgi, ehtimol og'irligi, yutuq [8-9 ta, 10-11 ta, 12+ ta bir xil]
@@ -515,7 +517,7 @@ def state(uid, missing=None):
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
         "tads_app": c.get("tads_app", ""),
-        "spin": spin_info(u),
+        "spin": spin_info(u), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
         "refs2": u["refs2"] or 0, "ref_cash": int(u["ref_cash"] or 0),
         "ref2_bonus": c.get("ref2_bonus", 0), "ref_percent": c.get("ref_percent", 0),
         "monetag": {**ad_net(c), "reward": c.get("monetag_reward", 0),
@@ -1166,6 +1168,12 @@ async def api_admin_save(request):
             v = str(b[k] or "").strip()
             if v and not v.isdigit():
                 raise ApiError("RichAds pubId va appId faqat raqam bo'ladi")
+            c[k] = v
+    for k in ("game_banner", "game_bg"):
+        if k in b:
+            v = str(b[k] or "").strip()
+            if v and not (v.startswith("assets/items/") and ".." not in v):
+                raise ApiError("Rasm yo'li noto'g'ri")
             c[k] = v
     for k in ("spin_daily", "spin_friend"):
         if k in b:
