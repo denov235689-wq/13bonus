@@ -497,7 +497,7 @@ if (tg) ['showPopup', 'showAlert'].forEach(fn => {
   const orig = tg[fn]?.bind(tg); if (!orig) return;
   tg[fn] = (p, ...rest) => {
     const t = typeof p === 'string' ? p : `${p?.title || ''} ${p?.message || ''}`;
-    if (/adsgram/i.test(t)) { console.warn(t); return; }
+    if (/adsgram/i.test(t)) { console.warn(t); if (S?.is_admin) adsLog(t); return; }
     return orig(p, ...rest);
   };
 });
@@ -718,17 +718,22 @@ function renderStreak() {
 }
 /* ---------- Adsgram Task reklamasi ---------- */
 let adBlock = '';
+function adsLog(m) {   // faqat adminlar ko'radi — reklama nega chiqmayotganini bilish uchun
+  if (!S?.is_admin) return;
+  let el = $('adLog'); if (!el) { $('adTask').insertAdjacentHTML('afterend', '<div id="adLog" class="hint" style="margin:-4px 4px 10px;word-break:break-all"></div>'); el = $('adLog'); }
+  el.textContent = '🛠 Adsgram: ' + m;
+}
 function renderAdTask() {
   const a = S.ads, box = $('adTask');
   if (!a || !a.task || a.left <= 0) { box.classList.add('hidden'); box.innerHTML = ''; adBlock = ''; return; }
-  if (adBlock === a.task) return;   // allaqachon chizilgan
+  if (page !== 'tasks' || adBlock === a.task) return;   // faqat Vazifalar sahifasi ochiq bo'lganda yuklanadi
   adBlock = a.task;
   const draw = () => {
     box.innerHTML = `<adsgram-task data-block-id="${esc(a.task)}">
       <span slot="reward" class="adr">+${fmt(a.reward)} <i class="coin sm"></i></span>
-      <button slot="button" class="btn sm">${L('go')}</button>
-      <button slot="claim" class="btn sm">${L('claim')}</button>
-      <button slot="done" class="btn sm done">✓</button></adsgram-task>`;
+      <div slot="button" class="btn sm">${L('go')}</div>
+      <div slot="claim" class="btn sm">${L('claim')}</div>
+      <div slot="done" class="btn sm done">✓</div></adsgram-task>`;
     box.classList.remove('hidden');
     const el = box.firstElementChild;
     el.addEventListener('reward', async () => {
@@ -736,7 +741,8 @@ function renderAdTask() {
       catch (e) { toast(e.message); }
       adBlock = ''; setTimeout(renderAdTask, 1500);   // keyingi reklama
     });
-    ['onBannerNotFound', 'onError', 'onTooLongSession'].forEach(ev => el.addEventListener(ev, () => box.classList.add('hidden')));
+    ['onBannerNotFound', 'onError', 'onTooLongSession'].forEach(ev => el.addEventListener(ev, e => { box.classList.add('hidden'); adsLog(ev + (e.detail ? ' (' + e.detail + ')' : '')); }));
+    adsLog('blok ulandi (' + a.task + '), reklama kutilmoqda');
   };
   if (window.customElements?.get('adsgram-task')) return draw();
   if (!document.getElementById('adsgramSdk')) {
@@ -900,6 +906,7 @@ function go(p, anchor) {
   document.querySelectorAll('.page').forEach(x => x.classList.toggle('on', x.id === 'p-' + p));
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.p === (p === 'admin' ? 'profile' : p)));
   if (p === 'home') renderLB();
+  if (p === 'tasks' && S) renderAdTask();
   if (p === 'auction') loadAuctions();
   if (p === 'profile') loadInv();
   if (p === 'admin') loadAdmin();
