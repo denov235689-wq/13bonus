@@ -58,6 +58,7 @@ DEFAULT_CONFIG = {
     "daily": [100, 200, 300, 500, 800, 1200, 2000],
     "ref_bonus": 2000,
     "intro_seconds": 3,
+    "tour_end": "2026-12-31",   # turnir shu kun 23:59 gacha; "" — haftalik turnir
     "admins": [],          # paneldan qo'shilgan adminlar (.env dagilar — asosiy egalar)
     # 1..10-o'rin. item_id — inventarga avtomatik beriladigan gift/NFT (ixtiyoriy)
     "prizes": [{"ico": i, "name": n, "item_id": None} for i, n in [
@@ -135,6 +136,32 @@ def week_end_ms():
     monday = datetime(d.year, d.month, d.day, tzinfo=TZ) - timedelta(days=d.weekday())
     return int((monday + timedelta(days=7)).timestamp() * 1000)
 
+# Turnir: admin sana qo'ysa (tour_end) — shu sanagacha bitta katta turnir, aks holda haftalik
+def tour_end_dt():
+    try:
+        d = datetime.strptime(str(cfg().get("tour_end") or ""), "%Y-%m-%d")
+    except ValueError:
+        return None
+    return datetime(d.year, d.month, d.day, tzinfo=TZ) + timedelta(days=1)
+
+def tour_pid(e): return 1_000_000 + (e - timedelta(days=1)).date().toordinal()
+
+def tour_active():
+    e = tour_end_dt()
+    return e if e and now_local() < e else None
+
+def period_id():
+    e = tour_active()
+    return tour_pid(e) if e else week_id()
+
+def period_end_ms():
+    e = tour_active()
+    return int(e.timestamp() * 1000) if e else week_end_ms()
+
+def prev_period():
+    v = meta_get("last_closed")
+    return int(v) if v is not None else week_id() - 1
+
 # ============================================================
 # BAZA
 # ============================================================
@@ -179,6 +206,18 @@ def seed_items():
                        (title, "gift", f"assets/gifts/{f}.tgs", "", time.time()))
     meta_set("seeded", 1)
 
+def seed_items_v2():
+    """Yangi giftlar (tort, sovg'a qutisi) — bir marta qo'shiladi."""
+    if meta_get("seeded_v2"):
+        return
+    have = {r[0] for r in db.execute("SELECT media FROM items")}
+    for title, f in (("Teddy Bear", "teddy"), ("Rocket", "rocket"), ("Tort", "cake"), ("Sovg'a qutisi", "giftbox")):
+        if f"assets/gifts/{f}.tgs" not in have:
+            db.execute("INSERT INTO items(title,kind,media,rarity,created) VALUES(?,?,?,?,?)",
+                       (title, "gift", f"assets/gifts/{f}.tgs", "", time.time()))
+    db.commit()
+    meta_set("seeded_v2", 1)
+
 def q1(sql, *a): return db.execute(sql, a).fetchone()
 def qa(sql, *a): return db.execute(sql, a).fetchall()
 
@@ -215,6 +254,7 @@ def update_cfg(**kw):
     c = deepcopy(cfg()); c.update(kw); save_cfg(c)
 
 seed_items()
+seed_items_v2()
 
 # ---------- Foydalanuvchilar ----------
 def get_user(uid): return q1("SELECT * FROM users WHERE id=?", uid)
@@ -265,13 +305,13 @@ async def credit_ref(uid):
         return
     ref, b = u["ref_by"], cfg()["ref_bonus"]
     db.execute("UPDATE users SET ref_paid=1 WHERE id=?", (uid,))
-    db.execute("INSERT OR IGNORE INTO ref_log(user_id,ref_id,day,week,ts) VALUES(?,?,?,?,?)", (uid, ref, day_id(), week_id(), time.time()))
+    db.execute("INSERT OR IGNORE INTO ref_log(user_id,ref_id,day,week,ts) VALUES(?,?,?,?,?)", (uid, ref, day_id(), period_id(), time.time()))
     db.execute("UPDATE users SET refs=refs+1 WHERE id=?", (ref,))
     db.commit()
     earn(ref, b); earn(uid, b)
     try:
         await bot.send_message(ref, tr(get_user(ref)["lang"], "ref_joined", name=html.escape(u["name"] or ""), b=fmt(b),
-                                       n=week_refs(ref, week_id())))
+                                       n=week_refs(ref, period_id())))
     except Exception:
         pass
 
@@ -387,13 +427,13 @@ def state(uid, missing=None):
         else:
             g, prog, done = 1, min(cnt, 1), cnt > 0
         tasks.append({**t, "url": task_url(t), "prog": prog, "goal": g, "done": done})
-    w = week_id()
+    w = period_id()
     return {
         "user": {"id": uid, "name": u["name"], "username": u["username"], "photo": u["photo"]},
         "is_admin": is_admin(uid), "is_owner": uid in ADMIN_IDS, "bot": BOT_USERNAME,
         "bal": u["bal"], "taps": u["taps"], "energy": current_energy(u),
         "week_refs": week_refs(uid, w), "rank": rank_of(uid, w), "best": u["best"], "refs": u["refs"],
-        "week_ends": week_end_ms(), "streak": streak, "daily_claimed": claimed, "daily_filled": filled,
+        "week_ends": period_end_ms(), "tour_end": cfg().get("tour_end", "") if tour_active() else "", "streak": streak, "daily_claimed": claimed, "daily_filled": filled,
         "today_taps": today_taps, "ref_link": ref_link(uid), "tasks": tasks,
         "inv_count": q1("SELECT COUNT(*) c FROM inventory WHERE user_id=?", uid)["c"],
         "required": [{"title": ch.get("title") or str(ch["channel"]), "url": channel_link(ch)} for ch in (missing or [])],
@@ -570,7 +610,7 @@ async def api_task(request):
 
 async def api_top(request):
     uid = await auth(request, subs=False)
-    w = week_id() - (1 if request.query.get("w") == "prev" else 0)
+    w = prev_period() if request.query.get("w") == "prev" else period_id()
     rows = qa(TOP_SQL, w, 10)
     top = [{"pos": i + 1, "id": r["user_id"], "name": r["name"], "photo": r["photo"], "pts": r["pts"],
             "me": r["user_id"] == uid} for i, r in enumerate(rows)]
@@ -726,7 +766,7 @@ def stats():
     return {
         "users": one("SELECT COUNT(*) FROM users"),
         "new_today": one("SELECT COUNT(*) FROM users WHERE created>?", time.time() - 86400),
-        "refs_week": one("SELECT COUNT(*) FROM ref_log WHERE week=?", week_id()),
+        "refs_week": one("SELECT COUNT(*) FROM ref_log WHERE week=?", period_id()),
         "banned": one("SELECT COUNT(*) FROM users WHERE banned=1"),
         "total_uc": one("SELECT COALESCE(SUM(bal),0) FROM users"),
         "stars": one("SELECT COALESCE(SUM(stars),0) FROM payments"),
@@ -773,6 +813,14 @@ async def api_admin_save(request):
     for k in ("energy_max", "per_tap", "ref_bonus", "intro_seconds"):
         if k in b:
             c[k] = _int(b[k], 0 if k in ("ref_bonus", "intro_seconds") else 1)
+    if "tour_end" in b:
+        t = str(b["tour_end"] or "").strip()[:10]
+        if t:
+            try:
+                datetime.strptime(t, "%Y-%m-%d")
+            except ValueError:
+                raise ApiError("Sana noto'g'ri")
+        c["tour_end"] = t
     for k in ("captcha", "device_limit"):
         if k in b:
             c[k] = bool(b[k])
@@ -902,6 +950,42 @@ async def api_admin_item(request):
     db.commit()
     return J(ok=True)
 
+def _fetch_nft(link):
+    """t.me/nft/PlushPepe-123 → (nom, model, tgs baytlari)"""
+    import re
+    m = re.search(r"(?:t\.me|telegram\.me)/nft/([A-Za-z0-9]+)-(\d+)", link or "")
+    if not m:
+        raise ApiError("Havola noto'g'ri. Masalan: https://t.me/nft/PlushPepe-123")
+    slug, num = m.group(1), m.group(2)
+    try:
+        tgs = _get(f"https://nft.fragment.com/gift/{slug.lower()}-{num}.tgs", raw=True)
+        gzip.decompress(tgs)
+    except Exception:
+        raise ApiError("NFT topilmadi")
+    title, model = f"{slug} #{num}", ""
+    try:
+        page = _get(f"https://t.me/nft/{slug}-{num}", raw=True).decode("utf-8", "ignore")
+        t = re.search(r'<meta property="og:title" content="([^"]+)"', page)
+        d = re.search(r'<meta property="og:description" content="([^"]+)"', page)
+        if t:
+            title = html.unescape(t.group(1))
+        if d:
+            mm = re.search(r"Model:\s*([^\n]+)", html.unescape(d.group(1)))
+            model = mm.group(1).strip() if mm else ""
+    except Exception:
+        pass
+    return title, model, tgs, f"{slug.lower()}-{num}"
+
+async def api_admin_nft(request):
+    await admin_auth(request)
+    b = await body(request)
+    title, model, tgs, key = await asyncio.to_thread(_fetch_nft, str(b.get("link", "")).strip())
+    (ASSETS / "items" / f"nft_{key}.tgs").write_bytes(tgs)
+    db.execute("INSERT INTO items(title,kind,media,rarity,created) VALUES(?,?,?,?,?)",
+               (title[:80], "nft", f"assets/items/nft_{key}.tgs", model[:30], time.time()))
+    db.commit()
+    return J(ok=True, title=title, model=model)
+
 async def api_admin_auction(request):
     await admin_auth(request)
     b = await body(request)
@@ -945,7 +1029,7 @@ async def api_admin_check_channel(request):
 
 def user_row(r):
     return {"id": r["id"], "name": r["name"], "username": r["username"], "bal": r["bal"], "refs": r["refs"],
-            "banned": bool(r["banned"]), "week_refs": week_refs(r["id"], week_id())}
+            "banned": bool(r["banned"]), "week_refs": week_refs(r["id"], period_id())}
 
 async def api_admin_users(request):
     await admin_auth(request)
@@ -982,11 +1066,11 @@ async def api_admin_user(request):
 
 async def api_admin_winners(request):
     await admin_auth(request)
-    rows = qa("SELECT w.*, u.name, u.username FROM winners w JOIN users u ON u.id=w.user_id WHERE w.week=? ORDER BY pos", week_id() - 1)
+    rows = qa("SELECT w.*, u.name, u.username FROM winners w JOIN users u ON u.id=w.user_id WHERE w.week=? ORDER BY pos", prev_period())
     return J(prev=[{"pos": r["pos"], "id": r["user_id"], "name": r["name"], "username": r["username"], "pts": r["pts"],
                     "prize": r["prize"]} for r in rows],
              now=[{"pos": i + 1, "id": r["user_id"], "name": r["name"], "username": r["username"], "pts": r["pts"]}
-                  for i, r in enumerate(qa(TOP_SQL, week_id(), 10))])
+                  for i, r in enumerate(qa(TOP_SQL, period_id(), 10))])
 
 # ---------- Post yuborish ----------
 def post_markup(buttons_text):
@@ -1056,7 +1140,7 @@ def make_app():
     for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/claim", api_claim),
                     ("/api/bid", api_bid), ("/api/captcha", api_captcha), ("/api/buy", api_buy), ("/api/share", api_share),
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
-                    ("/api/admin/item", api_admin_item), ("/api/admin/auction", api_admin_auction),
+                    ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),
                     ("/api/admin/request", api_admin_request), ("/api/admin/check-channel", api_admin_check_channel),
                     ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post)):
         r.add_post(path, h)
@@ -1142,7 +1226,7 @@ def top_text(w, title):
 
 @router.message(Command("top"))
 async def cmd_top(m: Message):
-    await m.answer(top_text(week_id(), "🏆 <b>Bu hafta eng ko'p do'st taklif qilganlar</b>"), reply_markup=open_kb("🏆 Reyting", "top"))
+    await m.answer(top_text(period_id(), "🏆 <b>Turnirda eng ko'p do'st taklif qilganlar</b>"), reply_markup=open_kb("🏆 Reyting", "top"))
 
 @router.message(Command("admin"))
 async def cmd_admin(m: Message):
@@ -1189,9 +1273,10 @@ async def close_week(w):
             db.execute("INSERT INTO inventory(user_id,item_id,source,created) VALUES(?,?,?,?)",
                        (r["user_id"], prizes[i]["item_id"], "top", time.time()))
     db.commit()
+    meta_set("last_closed", w)
     for i, r in enumerate(rows):
         try:
-            await bot.send_message(r["user_id"], f"🎉 Tabriklaymiz! O'tgan haftada <b>{i + 1}-o'rin</b> ({r['pts']} ta do'st).\n"
+            await bot.send_message(r["user_id"], f"🎉 Tabriklaymiz! Turnirda <b>{i + 1}-o'rin</b> ({r['pts']} ta do'st).\n"
                                                  f"Sovg'angiz: {prizes[i]['ico']} <b>{html.escape(prizes[i]['name'])}</b>",
                                    reply_markup=open_kb("🎒 Inventar", "profile"))
         except Exception:
@@ -1199,7 +1284,7 @@ async def close_week(w):
         await asyncio.sleep(0.05)
     for a in all_admins():
         try:
-            await bot.send_message(a, top_text(w, "📋 <b>Hafta yopildi. G'oliblar:</b>"))
+            await bot.send_message(a, top_text(w, "📋 <b>Turnir yopildi. G'oliblar:</b>"))
         except Exception:
             pass
 
@@ -1209,10 +1294,24 @@ async def background_loop():
     while True:
         try:
             last, cur = int(meta_get("last_week")), week_id()
-            for w in range(last, cur):
-                await close_week(w)
-            if cur > last:
+            e, mig = tour_end_dt(), meta_get("tour_mig")
+            if e and now_local() < e:            # katta turnir davom etmoqda — haftalar yopilmaydi
+                pid = tour_pid(e)
+                if mig != str(pid):              # shu haftadagi takliflar turnirga o'tadi
+                    db.execute("UPDATE ref_log SET week=? WHERE week=?", (pid, int(mig) if mig else cur)); db.commit()
+                    meta_set("tour_mig", pid)
                 meta_set("last_week", cur)
+            elif e and meta_get("tour_mig") == str(tour_pid(e)):   # turnir tugadi
+                await close_week(tour_pid(e))
+                meta_set("tour_mig", ""); meta_set("last_week", cur)
+            else:
+                if mig:                          # admin turnirni bekor qildi — takliflar haftaga qaytadi
+                    db.execute("UPDATE ref_log SET week=? WHERE week=?", (cur, int(mig))); db.commit()
+                    meta_set("tour_mig", "")
+                for w in range(last, cur):
+                    await close_week(w)
+                if cur > last:
+                    meta_set("last_week", cur)
             await finish_auctions()
         except Exception:
             log.exception("Fon jarayonida xato")
