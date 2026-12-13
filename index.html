@@ -190,17 +190,33 @@ select.inp{appearance:auto}
 <div class="ov" id="intro"><div>
   <div class="tgsbox" id="introTgs">🪙</div>
   <h2 class="gold">UltraCoin</h2>
-  <p class="dim" id="introMsg" style="margin-top:6px">Yuklanmoqda...</p>
+  <p class="dim" id="introMsg" style="margin-top:6px">...</p>
   <div class="loadbar"><i id="introBar"></i></div>
 </div></div>
 
 <!-- Majburiy obuna -->
 <div class="ov hidden" id="subs"><div style="width:100%;max-width:360px">
   <div style="font-size:64px">📢</div>
-  <h2 style="margin:8px 0">Kanallarga obuna bo'ling</h2>
-  <p class="dim" style="font-size:14px;margin-bottom:16px">Botdan foydalanish uchun quyidagi kanallarga obuna bo'lib, «Tekshirish» ni bosing.</p>
+  <h2 style="margin:8px 0"><span data-i="subs_title"></span></h2>
+  <p class="dim" style="font-size:14px;margin-bottom:16px"><span data-i="subs_desc"></span></p>
   <div id="subsList"></div>
-  <button class="btn wide" style="margin-top:8px" onclick="load(true)">✅ Tekshirish</button>
+  <button class="btn wide" style="margin-top:8px" onclick="load(true)">✅ <span data-i="check"></span></button>
+</div></div>
+
+<!-- Kapcha -->
+<div class="ov hidden" id="captcha"><div style="width:100%;max-width:340px">
+  <div style="font-size:60px">🤖</div>
+  <h2 style="margin:8px 0"><span data-i="cap_title"></span></h2>
+  <p class="dim" style="font-size:14px"><span data-i="cap_desc"></span></p>
+  <div class="hd gold" id="capQ" style="font-size:34px;margin:18px 0"></div>
+  <div class="g2" id="capOpts"></div>
+</div></div>
+
+<!-- Boshqa hisob -->
+<div class="ov hidden" id="devblock"><div style="max-width:340px">
+  <div style="font-size:60px">📵</div>
+  <h2 style="margin:8px 0"><span data-i="dev_title"></span></h2>
+  <p class="dim" style="font-size:14px"><span data-i="dev_desc"></span></p>
 </div></div>
 
 <div class="app">
@@ -216,26 +232,26 @@ select.inp{appearance:auto}
   <section class="page on" id="p-home">
     <div class="hero">
       <div class="ic" data-slot="trophy" data-fb="🏆"></div>
-      <span class="badge">● HAFTALIK TURNIR</span>
-      <h1>Ko'p do'st olib kel — sovg'ani ol</h1>
-      <p>Har dushanba 00:00 da eng ko'p do'st taklif qilgan 10 kishi sovg'a oladi.</p>
-      <div class="timer"><div><b id="tD">0</b><small>kun</small></div><div><b id="tH">00</b><small>soat</small></div><div><b id="tM">00</b><small>daq</small></div><div><b id="tS">00</b><small>son</small></div></div>
-      <div class="mystat"><div><small>Bu hafta do'stlar</small><b id="hRefs">0</b></div><div><small>O'rningiz</small><b id="hRank" class="gold">—</b></div></div>
-      <button class="btn wide" onclick="share()">👥 Do'stni taklif qilish</button>
+      <span class="badge">● <span data-i="tour_badge"></span></span>
+      <h1><span data-i="hero_title"></span></h1>
+      <p><span data-i="hero_desc"></span></p>
+      <div class="timer"><div><b id="tD">0</b><small><span data-i="t_d"></span></small></div><div><b id="tH">00</b><small><span data-i="t_h"></span></small></div><div><b id="tM">00</b><small><span data-i="t_m"></span></small></div><div><b id="tS">00</b><small><span data-i="t_s"></span></small></div></div>
+      <div class="mystat"><div><small><span data-i="week_refs"></span></small><b id="hRefs">0</b></div><div><small><span data-i="your_rank"></span></small><b id="hRank" class="gold">—</b></div></div>
+      <button class="btn wide" onclick="share()">👥 <span data-i="invite_btn"></span></button>
     </div>
 
-    <div class="sec">Top-10 reyting</div>
+    <div class="sec"><span data-i="top10"></span></div>
     <div class="card">
       <div class="seg" id="lbSeg">
-        <button class="on" data-v="now">Bu hafta</button><button data-v="prev">O'tgan hafta</button><button data-v="prizes">Sovg'alar</button>
+        <button class="on" data-v="now"><span data-i="this_week"></span></button><button data-v="prev"><span data-i="last_week"></span></button><button data-v="prizes"><span data-i="prizes"></span></button>
       </div>
       <div id="lb"></div>
       <div id="lbMe"></div>
     </div>
 
-    <div class="sec">Kunlik bonus</div>
+    <div class="sec"><span data-i="daily_bonus"></span></div>
     <div class="card">
-      <div class="row sb"><div class="row"><span data-slot="daily" data-fb="📦" style="width:34px;height:34px;font-size:26px;display:grid;place-items:center"></span><h3 style="font-size:16px">Har kuni kiring</h3></div><span class="dim" id="streakTxt">0 / 7</span></div>
+      <div class="row sb"><div class="row"><span data-slot="daily" data-fb="📦" style="width:34px;height:34px;font-size:26px;display:grid;place-items:center"></span><h3 style="font-size:16px"><span data-i="daily_title"></span></h3></div><span class="dim" id="streakTxt">0 / 7</span></div>
       <div class="streak" id="streak"></div>
       <button class="btn wide" id="dailyBtn" onclick="claimDaily()">Bonusni olish</button>
     </div>
@@ -243,13 +259,13 @@ select.inp{appearance:auto}
 
   <!-- VAZIFALAR -->
   <section class="page" id="p-tasks">
-    <div class="sec" style="margin-top:2px">Vazifalar</div>
+    <div class="sec" style="margin-top:2px"><span data-i="tasks"></span></div>
     <div class="card" id="taskList"></div>
-    <div class="sec">Do'st taklif qilish</div>
+    <div class="sec"><span data-i="invite_sec"></span></div>
     <div class="card"><div class="task" style="padding:0">
       <div class="t-ico">👥</div>
-      <div class="grow"><h4>Do'stingizni olib keling</h4><div class="t-meta">Har bir do'st uchun <b id="refBonus">+0</b><i class="coin sm"></i></div></div>
-      <button class="btn sm" onclick="share()">Taklif</button>
+      <div class="grow"><h4><span data-i="invite_title"></span></h4><div class="t-meta"><span data-i="per_friend"></span> <b id="refBonus">+0</b><i class="coin sm"></i></div></div>
+      <button class="btn sm" onclick="share()"><span data-i="invite"></span></button>
     </div></div>
   </section>
 
@@ -257,10 +273,10 @@ select.inp{appearance:auto}
   <section class="page" id="p-tap">
     <div class="tapw">
       <div class="bigbal"><i class="coin"></i><span id="balTap">0</span></div>
-      <div class="dim" style="font-size:13px">Har bir bosish = <b class="gold" id="perTap">1</b> UltraCoin</div>
+      <div class="dim" style="font-size:13px"><span data-i="per_tap"></span> = <b class="gold" id="perTap">1</b> UltraCoin</div>
       <div class="orb" id="orb"><div class="glow"></div><div class="face" id="orbFace">U</div></div>
       <div class="card" style="width:100%">
-        <div class="row sb" style="font-weight:800;font-size:13px;margin-bottom:8px"><span>⚡ Energiya</span><span><span id="enTxt">0</span> / <span id="enMax">0</span></span></div>
+        <div class="row sb" style="font-weight:800;font-size:13px;margin-bottom:8px"><span>⚡ <span data-i="energy"></span></span><span><span id="enTxt">0</span> / <span id="enMax">0</span></span></div>
         <div class="bar" style="height:9px;margin:0"><i id="enBar" style="background:linear-gradient(90deg,var(--teal),var(--blue))"></i></div>
       </div>
     </div>
@@ -268,9 +284,9 @@ select.inp{appearance:auto}
 
   <!-- AUKSION -->
   <section class="page" id="p-auction">
-    <div class="row sb" style="margin:2px 4px 12px"><h3 style="font-size:18px">🔨 Auksion</h3><span class="dim" style="font-size:12px">UltraCoin bilan stavka qiling</span></div>
+    <div class="row sb" style="margin:2px 4px 12px"><h3 style="font-size:18px">🔨 <span data-i="auction"></span></h3><span class="dim" style="font-size:12px"><span data-i="auction_sub"></span></span></div>
     <div id="aucList"></div>
-    <div class="sec">Tugagan auksionlar</div>
+    <div class="sec"><span data-i="auction_done"></span></div>
     <div id="aucDone"></div>
   </section>
 
@@ -282,20 +298,23 @@ select.inp{appearance:auto}
       <div class="dim" id="pUser" style="font-size:13px"></div>
       <div class="stats">
         <div class="stat"><b id="sBal">0</b><small>UltraCoin</small></div>
-        <div class="stat"><b id="sRefs">0</b><small>Do'stlar</small></div>
-        <div class="stat"><b id="sBest">—</b><small>Eng yaxshi o'rin</small></div>
+        <div class="stat"><b id="sRefs">0</b><small><span data-i="friends"></span></small></div>
+        <div class="stat"><b id="sBest">—</b><small><span data-i="best"></span></small></div>
       </div>
     </div>
-    <div class="sec">🎒 Inventar</div>
+    <div class="sec">🎒 <span data-i="inventory"></span></div>
     <div class="card"><div id="inv"></div></div>
-    <div class="sec" id="shopSec">⭐ UltraCoin sotib olish</div>
-    <div class="card"><div class="shop" id="shop"></div><div class="hint" style="text-align:center">Telegram Stars orqali to'lanadi</div></div>
-    <div class="sec">Taklif havolasi</div>
+    <div class="sec row" id="shopSec" style="gap:6px"><span data-slot="stars" data-fb="⭐" style="width:22px;height:22px;display:inline-grid;place-items:center"></span><span data-i="buy_uc"></span></div>
+    <div class="card"><div class="shop" id="shop"></div><div class="hint" style="text-align:center"><span data-i="paid_stars"></span></div></div>
+    <div class="sec"><span data-i="ref_link"></span></div>
     <div class="card">
-      <div class="row"><input class="inp" id="refLink" readonly><button class="btn sm" onclick="copyRef()">Nusxa</button></div>
-      <button class="btn blue wide" style="margin-top:10px" onclick="share()">📤 Do'stlarga ulashish</button>
+      <div class="row"><input class="inp" id="refLink" readonly><button class="btn sm" onclick="copyRef()"><span data-i="copy"></span></button></div>
+      <button class="btn blue wide" style="margin-top:10px" onclick="share()">📤 <span data-i="share_friends"></span></button>
     </div>
-    <button class="btn ghost wide hidden" id="adminBtn" style="margin-top:14px" onclick="go('admin')">⚙️ Admin panel</button>
+    <div class="sec">🌐 <span data-i="language"></span></div>
+    <div class="card"><div class="seg" id="langSeg" style="margin:0"><button data-l="uz">🇺🇿 O'zbek</button><button data-l="ru">🇷🇺 Русский</button><button data-l="en">🇬🇧 English</button></div>
+    </div>
+    <button class="btn ghost wide hidden" id="adminBtn" style="margin-top:14px" onclick="go('admin')">⚙️ <span data-i="admin_panel"></span></button>
   </section>
 
   <!-- ADMIN -->
@@ -402,6 +421,8 @@ select.inp{appearance:auto}
         <label class="fld"><span>Do'st bonusi</span><input class="inp" type="number" id="gRef"></label>
         <label class="fld"><span>Kirish ekrani (soniya)</span><input class="inp" type="number" id="gIntro"></label>
       </div>
+      <label class="row" style="margin-bottom:8px;font-weight:700;font-size:14px"><input type="checkbox" id="gCap"> 🤖 Kapcha (birinchi kirishda)</label>
+      <label class="row" style="margin-bottom:12px;font-weight:700;font-size:14px"><input type="checkbox" id="gDev"> 📵 1 qurilma — 1 hisob</label>
       <div class="fld"><span>Kunlik bonus (1–7 kun)</span><div class="g4" id="gDaily"></div></div>
       <button class="btn wide" onclick="saveGame()">💾 Saqlash</button>
     </div></div>
@@ -421,11 +442,11 @@ select.inp{appearance:auto}
 </div>
 
 <nav class="nav">
-  <button class="on" data-p="home"><span class="i">🏠</span>Bosh</button>
-  <button data-p="tasks"><span class="i">📋</span>Vazifalar</button>
+  <button class="on" data-p="home"><span class="i">🏠</span><span data-i="nav_home"></span></button>
+  <button data-p="tasks"><span class="i">📋</span><span data-i="nav_tasks"></span></button>
   <button class="mid" data-p="tap"><div class="c">U</div></button>
-  <button data-p="auction"><span class="i">🔨</span>Auksion</button>
-  <button data-p="profile"><span class="i">👤</span>Profil</button>
+  <button data-p="auction"><span class="i">🔨</span><span data-i="nav_auction"></span></button>
+  <button data-p="profile"><span class="i">👤</span><span data-i="nav_profile"></span></button>
 </nav>
 <div class="toast" id="toast"></div>
 
@@ -442,14 +463,116 @@ const asset = p => API_URL + '/' + p;
 async function api(path, body, isForm) {
   const r = await fetch(API_URL + path, {
     method: body ? 'POST' : 'GET',
-    headers: isForm ? {'X-Init-Data': tg?.initData || ''} : {'Content-Type': 'application/json', 'X-Init-Data': tg?.initData || ''},
+    headers: isForm ? {'X-Init-Data': tg?.initData || '', 'X-Device': DEVICE} : {'Content-Type': 'application/json', 'X-Init-Data': tg?.initData || '', 'X-Device': DEVICE},
     body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
   });
   const txt = await r.text(); let j;
-  try { j = JSON.parse(txt); } catch (e) { throw new Error(`Server javobi noto'g'ri (HTTP ${r.status})`); }
+  try { j = JSON.parse(txt); } catch (e) { throw new Error(`${L('bad_server')} (HTTP ${r.status})`); }
   if (r.status === 428) { load(); }
-  if (!r.ok) throw new Error(j.error || `Xato (HTTP ${r.status})`);
+  if (r.status === 403 && (j.error === 'device' || j.error === 'captcha')) { load(); throw new Error(L(j.error === 'device' ? 'dev_title' : 'cap_title')); }
+  if (!r.ok) throw new Error(trErr(j.error) || `Error (HTTP ${r.status})`);
   return j;
+}
+
+
+/* ---------- Tillar ---------- */
+const I18N = {
+uz: {check:'Tekshirish', subs_title:"Kanallarga obuna bo'ling", subs_desc:"Botdan foydalanish uchun quyidagi kanallarga obuna bo'lib, «Tekshirish» ni bosing.",
+ tour_badge:'HAFTALIK TURNIR', hero_title:"Ko'p do'st olib kel — sovg'ani ol", hero_desc:"Har dushanba 00:00 da eng ko'p do'st taklif qilgan 10 kishi sovg'a oladi.",
+ t_d:'kun', t_h:'soat', t_m:'daq', t_s:'son', week_refs:"Bu hafta do'stlar", your_rank:"O'rningiz", invite_btn:"Do'stni taklif qilish",
+ top10:'Top-10 reyting', this_week:'Bu hafta', last_week:"O'tgan hafta", prizes:"Sovg'alar", daily_bonus:'Kunlik bonus', daily_title:'Har kuni kiring',
+ tasks:'Vazifalar', invite_sec:"Do'st taklif qilish", invite_title:"Do'stingizni olib keling", per_friend:"Har bir do'st uchun", invite:'Taklif',
+ per_tap:'Har bir bosish', energy:'Energiya', auction:'Auksion', auction_sub:'UltraCoin bilan stavka qiling', auction_done:'Tugagan auksionlar',
+ friends:"Do'stlar", best:"Eng yaxshi o'rin", inventory:'Inventar', buy_uc:'UltraCoin sotib olish', paid_stars:"Telegram Stars orqali to'lanadi",
+ ref_link:'Taklif havolasi', copy:'Nusxa', share_friends:"Do'stlarga ulashish", language:'Til', admin_panel:'Admin panel',
+ nav_home:'Bosh', nav_tasks:'Vazifalar', nav_auction:'Auksion', nav_profile:'Profil',
+ subscribe:'Obuna', open:'Ochish', share_btn:'Ulashish', claim:'Olish', go:"O'tish", sec:'soniya', no_tasks:"Hozircha vazifa yo'q",
+ post_dm:"Post botga yuborildi — uni do'stlarga forward qiling", copied:'Havola nusxalandi ✓', paid:"✅ To'lov qabul qilindi", no_energy:'Energiya tugadi ⚡',
+ you:'siz', nobody:"Hali hech kim yo'q — birinchi bo'ling!", in_top:'Top-10 dasiz! 🔥', to_top:'Top-10 gacha', leader:'Yetakchi', start_price:"Boshlang'ich",
+ bid:'Stavka', winner:"G'olib", no_bids:"Stavka bo'lmadi", no_auction:"Hozircha faol auksion yo'q", ended:'tugadi',
+ bid_confirm:"{n} UltraCoin stavka qilasizmi? Sizdan oshirishsa, qaytariladi.", bid_ok:'✅ Stavka qabul qilindi', st_req:"⏳ So'ralgan", st_done:'✅ Berilgan',
+ inv_empty:"🎒 Inventar bo'sh.<br>Top-10 ga kiring yoki auksionda yuting!", claim_confirm:"Bu sovg'ani Telegram hisobingizga chiqarish so'rovini yuborasizmi?",
+ claim_sent:"So'rov yuborildi — admin tez orada beradi", not_subbed:"❌ Hali hamma kanalga obuna bo'lmadingiz", day:'{n}-kun', tomorrow:'Ertaga qaytib keling ✓',
+ get_bonus:'Bonusni olish', bad_server:"Server javobi noto'g'ri", cap_title:"Siz robot emasmisiz?", cap_desc:"Javobni tanlang", cap_wrong:"❌ Noto'g'ri, qayta urining",
+ dev_title:'Boshqa hisob aniqlandi', dev_desc:"Bu qurilmadan boshqa Telegram hisob allaqachon foydalangan. 1 qurilma — 1 hisob.", loading:'Yuklanmoqda...'},
+ru: {check:'Проверить', subs_title:'Подпишитесь на каналы', subs_desc:'Чтобы пользоваться ботом, подпишитесь на каналы ниже и нажмите «Проверить».',
+ tour_badge:'НЕДЕЛЬНЫЙ ТУРНИР', hero_title:'Приглашай друзей — получай подарки', hero_desc:'Каждый понедельник в 00:00 топ-10 по приглашённым друзьям получают подарки.',
+ t_d:'дн', t_h:'ч', t_m:'мин', t_s:'сек', week_refs:'Друзья за неделю', your_rank:'Ваше место', invite_btn:'Пригласить друга',
+ top10:'Топ-10', this_week:'Эта неделя', last_week:'Прошлая неделя', prizes:'Призы', daily_bonus:'Ежедневный бонус', daily_title:'Заходите каждый день',
+ tasks:'Задания', invite_sec:'Пригласить друзей', invite_title:'Приведите друга', per_friend:'За каждого друга', invite:'Пригласить',
+ per_tap:'Каждое нажатие', energy:'Энергия', auction:'Аукцион', auction_sub:'Ставки в UltraCoin', auction_done:'Завершённые аукционы',
+ friends:'Друзья', best:'Лучшее место', inventory:'Инвентарь', buy_uc:'Купить UltraCoin', paid_stars:'Оплата через Telegram Stars',
+ ref_link:'Реферальная ссылка', copy:'Копировать', share_friends:'Поделиться с друзьями', language:'Язык', admin_panel:'Админ-панель',
+ nav_home:'Главная', nav_tasks:'Задания', nav_auction:'Аукцион', nav_profile:'Профиль',
+ subscribe:'Подписаться', open:'Открыть', share_btn:'Поделиться', claim:'Забрать', go:'Перейти', sec:'сек', no_tasks:'Пока нет заданий',
+ post_dm:'Пост отправлен в бот — перешлите его друзьям', copied:'Ссылка скопирована ✓', paid:'✅ Оплата получена', no_energy:'Энергия закончилась ⚡',
+ you:'вы', nobody:'Пока никого — будьте первым!', in_top:'Вы в топ-10! 🔥', to_top:'До топ-10', leader:'Лидер', start_price:'Старт',
+ bid:'Ставка', winner:'Победитель', no_bids:'Ставок не было', no_auction:'Сейчас нет активных аукционов', ended:'завершён',
+ bid_confirm:'Поставить {n} UltraCoin? Если вас перебьют — монеты вернутся.', bid_ok:'✅ Ставка принята', st_req:'⏳ Запрошено', st_done:'✅ Выдано',
+ inv_empty:'🎒 Инвентарь пуст.<br>Попадите в топ-10 или выиграйте аукцион!', claim_confirm:'Отправить запрос на вывод подарка в Telegram?',
+ claim_sent:'Запрос отправлен — админ скоро выдаст', not_subbed:'❌ Вы подписались не на все каналы', day:'{n} день', tomorrow:'Возвращайтесь завтра ✓',
+ get_bonus:'Забрать бонус', bad_server:'Неверный ответ сервера', cap_title:'Вы не робот?', cap_desc:'Выберите ответ', cap_wrong:'❌ Неверно, попробуйте ещё',
+ dev_title:'Обнаружен другой аккаунт', dev_desc:'С этого устройства уже использовался другой Telegram-аккаунт. 1 устройство — 1 аккаунт.', loading:'Загрузка...'},
+en: {check:'Check', subs_title:'Join the channels', subs_desc:'To use the bot, join the channels below and tap «Check».',
+ tour_badge:'WEEKLY CONTEST', hero_title:'Invite friends — win gifts', hero_desc:'Every Monday at 00:00 the top-10 inviters win gifts.',
+ t_d:'d', t_h:'h', t_m:'min', t_s:'sec', week_refs:'Friends this week', your_rank:'Your rank', invite_btn:'Invite a friend',
+ top10:'Top-10', this_week:'This week', last_week:'Last week', prizes:'Prizes', daily_bonus:'Daily bonus', daily_title:'Come back every day',
+ tasks:'Tasks', invite_sec:'Invite friends', invite_title:'Bring a friend', per_friend:'For each friend', invite:'Invite',
+ per_tap:'Each tap', energy:'Energy', auction:'Auction', auction_sub:'Bid with UltraCoin', auction_done:'Finished auctions',
+ friends:'Friends', best:'Best rank', inventory:'Inventory', buy_uc:'Buy UltraCoin', paid_stars:'Paid with Telegram Stars',
+ ref_link:'Referral link', copy:'Copy', share_friends:'Share with friends', language:'Language', admin_panel:'Admin panel',
+ nav_home:'Home', nav_tasks:'Tasks', nav_auction:'Auction', nav_profile:'Profile',
+ subscribe:'Join', open:'Open', share_btn:'Share', claim:'Claim', go:'Go', sec:'sec', no_tasks:'No tasks yet',
+ post_dm:'Post sent to the bot — forward it to friends', copied:'Link copied ✓', paid:'✅ Payment received', no_energy:'Out of energy ⚡',
+ you:'you', nobody:'Nobody yet — be the first!', in_top:"You're in the top-10! 🔥", to_top:'To top-10', leader:'Leader', start_price:'Start',
+ bid:'Bid', winner:'Winner', no_bids:'No bids', no_auction:'No active auctions right now', ended:'ended',
+ bid_confirm:'Bid {n} UltraCoin? If outbid, your coins are returned.', bid_ok:'✅ Bid placed', st_req:'⏳ Requested', st_done:'✅ Delivered',
+ inv_empty:'🎒 Inventory is empty.<br>Get into the top-10 or win an auction!', claim_confirm:'Send a request to withdraw this gift to Telegram?',
+ claim_sent:'Request sent — an admin will deliver it soon', not_subbed:"❌ You haven't joined all channels yet", day:'Day {n}', tomorrow:'Come back tomorrow ✓',
+ get_bonus:'Claim bonus', bad_server:'Bad server response', cap_title:'Are you human?', cap_desc:'Pick the answer', cap_wrong:'❌ Wrong, try again',
+ dev_title:'Another account detected', dev_desc:'Another Telegram account has already used this device. 1 device — 1 account.', loading:'Loading...'},
+};
+const ERRS = {"Avval kanalga obuna bo'ling": {ru: 'Сначала подпишитесь на канал', en: 'Join the channel first'},
+  "Bugungi bonus olingan": {ru: 'Бонус уже получен сегодня', en: 'Bonus already claimed today'},
+  "Hali bajarilmagan": {ru: 'Ещё не выполнено', en: 'Not completed yet'}, "UltraCoin yetarli emas": {ru: 'Недостаточно UltraCoin', en: 'Not enough UltraCoin'},
+  "Auksion tugagan": {ru: 'Аукцион завершён', en: 'Auction has ended'}, "Siz allaqachon yetakchisiz": {ru: 'Вы уже лидер', en: "You're already leading"},
+  "Avval kanallarga obuna bo'ling": {ru: 'Сначала подпишитесь на каналы', en: 'Join the channels first'}};
+let LANG = localStorage.getItem('lang') || ({ru: 'ru', en: 'en'}[(tg?.initDataUnsafe?.user?.language_code || '').slice(0, 2)] || 'uz');
+const L = k => I18N[LANG][k] ?? I18N.uz[k] ?? k;
+function trErr(m) { if (!m || LANG === 'uz') return m; const k = Object.keys(ERRS).find(x => m.startsWith(x)); return k ? ERRS[k][LANG] : m; }
+function applyLang() {
+  document.querySelectorAll('[data-i]').forEach(el => el.innerHTML = L(el.dataset.i));
+  document.querySelectorAll('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.l === LANG));
+  document.documentElement.lang = LANG;
+}
+document.querySelectorAll('#langSeg button').forEach(b => b.onclick = () => {
+  LANG = b.dataset.l; localStorage.setItem('lang', LANG); applyLang(); if (S) { render(); renderLB(); if (page === 'auction') loadAuctions(); if (page === 'profile') loadInv(); }
+  api('/api/me?lang=' + LANG).catch(() => {});
+});
+applyLang(); $('introMsg').textContent = L('loading');
+
+/* ---------- Qurilma belgisi (1 qurilma = 1 hisob) ---------- */
+const DEVICE = (() => {
+  let raw = [navigator.userAgent, screen.width + 'x' + screen.height, screen.colorDepth, devicePixelRatio, navigator.hardwareConcurrency,
+             navigator.deviceMemory, Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.platform].join('|');
+  try { const c = document.createElement('canvas'), x = c.getContext('2d'); x.textBaseline = 'top'; x.font = '14px Arial'; x.fillText('UltraCoin👍', 2, 2); raw += c.toDataURL().slice(-64); } catch (e) {}
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for (let i = 0; i < raw.length; i++) { h1 = Math.imul(h1 ^ raw.charCodeAt(i), 16777619); h2 = Math.imul(h2 + raw.charCodeAt(i), 2654435761); }
+  return (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16);
+})();
+
+/* ---------- Kapcha ---------- */
+async function showCaptcha(d) {
+  d = d || await api('/api/captcha', {});
+  $('capQ').textContent = d.q;
+  $('capOpts').innerHTML = d.options.map(o => `<button class="btn ghost" style="font-size:20px" onclick="answerCaptcha(${o})">${o}</button>`).join('');
+  $('captcha').classList.remove('hidden');
+}
+async function answerCaptcha(a) {
+  const r = await api('/api/captcha', {answer: a}).catch(e => toast(e.message));
+  if (!r) return;
+  if (r.ok) { $('captcha').classList.add('hidden'); haptic('medium'); load(); }
+  else { toast(L('cap_wrong')); showCaptcha(r); }
 }
 
 /* ---------- TGS (lottie) ---------- */
@@ -518,24 +641,24 @@ function renderUser() {
 }
 function renderEnergy() { $('enTxt').textContent = Math.floor(S.energy); $('enBar').style.width = (S.energy / G.energy_max * 100) + '%'; }
 function renderStreak() {
-  $('streak').innerHTML = G.daily.map((v, i) => `<div class="day ${i < S.daily_filled ? 'got' : (i === S.daily_filled && !S.daily_claimed ? 'today' : '')}">${i + 1}-kun<b>${v >= 1000 ? v / 1000 + 'k' : v}</b></div>`).join('');
+  $('streak').innerHTML = G.daily.map((v, i) => `<div class="day ${i < S.daily_filled ? 'got' : (i === S.daily_filled && !S.daily_claimed ? 'today' : '')}">${L('day').replace('{n}', i + 1)}<b>${v >= 1000 ? v / 1000 + 'k' : v}</b></div>`).join('');
   $('streakTxt').textContent = `${S.daily_filled} / 7`;
   $('dailyBtn').disabled = S.daily_claimed;
-  $('dailyBtn').textContent = S.daily_claimed ? 'Ertaga qaytib keling ✓' : `Bonusni olish · +${fmt(G.daily[S.daily_filled % 7])}`;
+  $('dailyBtn').textContent = S.daily_claimed ? L('tomorrow') : `${L('get_bonus')} · +${fmt(G.daily[S.daily_filled % 7])}`;
 }
 function renderTasks() {
   $('taskList').innerHTML = S.tasks.map(t => {
     const auto = ['taps', 'streak', 'invite'].includes(t.type), ready = auto && t.prog >= t.goal && !t.done;
-    const label = {channel: 'Obuna', timer: 'Ochish', share: 'Ulashish'}[t.type];
+    const label = {channel: L('subscribe'), timer: L('open'), share: L('share_btn')}[t.type];
     const go2 = {taps: 'tap', streak: 'home', invite: 'share'}[t.type];
     const btn = t.done ? `<button class="btn sm done">✓</button>`
-      : ready ? `<button class="btn sm" onclick="doTask('${t.id}')">Olish</button>`
-      : auto ? `<button class="btn sm ghost" onclick="${go2 === 'share' ? 'share()' : `go('${go2}')`}">${go2 === 'share' ? 'Taklif' : "O'tish"}</button>`
+      : ready ? `<button class="btn sm" onclick="doTask('${t.id}')">${L('claim')}</button>`
+      : auto ? `<button class="btn sm ghost" onclick="${go2 === 'share' ? 'share()' : `go('${go2}')`}">${go2 === 'share' ? L('invite') : L('go')}</button>`
       : `<button class="btn sm" id="tb-${t.id}" onclick="doTask('${t.id}')">${label}</button>`;
     return `<div class="task"><div class="t-ico">${esc(t.ico)}</div><div class="grow"><h4>${esc(t.title)}</h4>
-      <div class="t-meta"><b>+${fmt(t.reward)}</b><i class="coin sm"></i>· ${t.prog}/${t.goal}${t.type === 'timer' ? ` · ${t.sec} soniya` : ''}</div>
+      <div class="t-meta"><b>+${fmt(t.reward)}</b><i class="coin sm"></i>· ${t.prog}/${t.goal}${t.type === 'timer' ? ` · ${t.sec} ${L('sec')}` : ''}</div>
       <div class="bar"><i style="width:${t.prog / t.goal * 100}%"></i></div></div>${btn}</div>`;
-  }).join('') || '<div class="empty">Hozircha vazifa yo\'q</div>';
+  }).join('') || `<div class="empty">${L('no_tasks')}</div>`;
 }
 
 /* ---------- Bonus / vazifalar ---------- */
@@ -544,7 +667,7 @@ function openLink(url) { if (tg?.openTelegramLink && url.startsWith('https://t.m
 async function claimTask(id) { try { const r = await api('/api/task', {id}); haptic('medium'); toast(`+${fmt(r.reward)} UltraCoin`); setState(r.state); } catch (e) { toast(e.message); render(); } }
 async function doTask(id) {
   const t = S.tasks.find(x => x.id === id), btn = $('tb-' + id);
-  if (t.type === 'channel') { if (btn?.dataset.opened) return claimTask(id); openLink(t.url); if (btn) { btn.dataset.opened = 1; btn.textContent = 'Tekshirish'; } }
+  if (t.type === 'channel') { if (btn?.dataset.opened) return claimTask(id); openLink(t.url); if (btn) { btn.dataset.opened = 1; btn.textContent = L('check'); } }
   else if (t.type === 'timer') {
     try { await api('/api/task', {id, action: 'start'}); } catch (e) { return toast(e.message); }
     openLink(t.url); if (btn) { btn.disabled = true; btn.textContent = '...'; }
@@ -560,17 +683,17 @@ async function share() {
     const r = await api('/api/share', {});
     if (r.id && tg?.shareMessage) { tg.shareMessage(r.id); return; }
     if (r.id) await api('/api/share', {dm: 1});
-    toast('Post botga yuborildi — uni do\'stlarga forward qiling');
+    toast(L('post_dm'));
   } catch (e) {
     const url = `https://t.me/share/url?url=${encodeURIComponent(S.ref_link)}`;
     tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url, '_blank');
   }
 }
-function copyRef() { navigator.clipboard?.writeText(S.ref_link); toast('Havola nusxalandi ✓'); }
+function copyRef() { navigator.clipboard?.writeText(S.ref_link); toast(L('copied')); }
 async function buy(i) {
   try {
     const r = await api('/api/buy', {i});
-    if (tg?.openInvoice) tg.openInvoice(r.link, st => { if (st === 'paid') { toast('✅ To\'lov qabul qilindi'); setTimeout(() => load(), 1500); } });
+    if (tg?.openInvoice) tg.openInvoice(r.link, st => { if (st === 'paid') { toast(L('paid')); setTimeout(() => load(), 1500); } });
     else openLink(r.link);
   } catch (e) { toast(e.message); }
 }
@@ -578,7 +701,7 @@ async function buy(i) {
 /* ---------- Tap ---------- */
 $('orb').addEventListener('pointerdown', e => {
   if (!S) return;
-  if (S.energy < G.per_tap) return toast('Energiya tugadi ⚡');
+  if (S.energy < G.per_tap) return toast(L('no_energy'));
   pending++; S.energy -= G.per_tap; S.bal += G.per_tap;
   $('balTop').textContent = $('balTap').textContent = fmt(S.bal); renderEnergy(); haptic('light');
   $('orb').classList.add('hit'); setTimeout(() => $('orb').classList.remove('hit'), 70);
@@ -598,18 +721,19 @@ document.querySelectorAll('#lbSeg button').forEach(b => b.onclick = () => { lbMo
 async function renderLB() {
   if (lbMode === 'prizes') {
     $('lbMe').innerHTML = '';
-    $('lb').innerHTML = G.prizes.map((p, i) => `<div class="li"><div class="pos ${i < 3 ? 'p' + (i + 1) : ''}">${i + 1}</div><div class="grow who"><b>${esc(p.ico)} ${esc(p.name)}</b></div></div>`).join('');
+    $('lb').innerHTML = G.prizes.map((p, i) => `<div class="li"><div class="pos ${i < 3 ? 'p' + (i + 1) : ''}">${i + 1}</div><div class="grow who"><b>${esc(p.ico)} ${esc(p.name)}</b></div>${i === 0 ? '<span data-slot="premium" data-fb="" style="width:40px;height:40px;display:grid;place-items:center"></span>' : ''}</div>`).join('');
+    fillSlots();
     return;
   }
   let d; try { d = await api('/api/top?w=' + lbMode); } catch (e) { return toast(e.message); }
   $('lb').innerHTML = d.top.map(p => `<div class="li ${p.me ? 'me' : ''}"><div class="pos ${p.pos <= 3 ? 'p' + p.pos : ''}">${p.pos}</div>
     <div class="ava" style="width:32px;height:32px;font-size:13px">${p.photo ? `<img src="${esc(p.photo)}">` : esc((p.name || '?')[0].toUpperCase())}</div>
-    <div class="grow who"><b>${esc(p.name)}${p.me ? ' (siz)' : ''}</b><small>${esc(G.prizes[p.pos - 1].ico)} ${esc(G.prizes[p.pos - 1].name)}</small></div>
-    <div class="pts">${p.pts} 👥</div></div>`).join('') || `<div class="empty"><div data-slot="empty" data-fb="🏁" style="width:80px;height:80px;margin:0 auto 6px;font-size:44px;display:grid;place-items:center"></div>Hali hech kim yo'q — birinchi bo'ling!</div>`;
+    <div class="grow who"><b>${esc(p.name)}${p.me ? ` (${L('you')})` : ''}</b><small>${esc(G.prizes[p.pos - 1].ico)} ${esc(G.prizes[p.pos - 1].name)}</small></div>
+    <div class="pts">${p.pts} 👥</div></div>`).join('') || `<div class="empty"><div data-slot="empty" data-fb="🏁" style="width:80px;height:80px;margin:0 auto 6px;font-size:44px;display:grid;place-items:center"></div>${L('nobody')}</div>`;
   const m = d.me;
   $('lbMe').innerHTML = lbMode !== 'now' ? '' : `<div class="row sb" style="margin-top:8px;padding:10px 4px 0;border-top:1px solid var(--line)">
-    <div><small class="dim">Sizning o'rningiz</small><div class="hd" style="font-size:20px">${m.pts ? '#' + m.pos : '—'}</div></div>
-    ${m.pos <= 10 && m.pts ? '<b class="teal">Top-10 dasiz! 🔥</b>' : m.gap ? `<div style="text-align:right"><small class="dim">Top-10 gacha</small><div class="gold hd">${m.gap} ta do'st</div></div>` : '<button class="btn sm" onclick="share()">Taklif qilish</button>'}</div>`;
+    <div><small class="dim">${L('your_rank')}</small><div class="hd" style="font-size:20px">${m.pts ? '#' + m.pos : '—'}</div></div>
+    ${m.pos <= 10 && m.pts ? `<b class="teal">${L('in_top')}</b>` : m.gap ? `<div style="text-align:right"><small class="dim">${L('to_top')}</small><div class="gold hd">${m.gap} 👥</div></div>` : `<button class="btn sm" onclick="share()">${L('invite')}</button>`}</div>`;
   fillSlots();
 }
 
@@ -620,42 +744,42 @@ async function loadAuctions() {
   const card = (a, live) => `<div class="card auc"><div class="media">${media(a.item?.media)}</div><div class="grow">
     <span class="badge ${a.item?.kind === 'nft' ? 'nft' : ''}">${a.item?.kind === 'nft' ? '💎 NFT' : '🎁 GIFT'}${a.item?.rarity ? ' · ' + esc(a.item.rarity) : ''}</span>
     <h4>${esc(a.item?.title || '—')}</h4>
-    <div class="dim" style="font-size:12px">${a.top_name ? `Yetakchi: <b style="color:var(--text)">${esc(a.top_name)}${a.mine ? ' (siz)' : ''}</b> · <b class="gold">${fmt(a.top_bid)}</b>` : `Boshlang'ich: <b class="gold">${fmt(a.start)}</b>`}</div>
+    <div class="dim" style="font-size:12px">${a.top_name ? `${L('leader')}: <b style="color:var(--text)">${esc(a.top_name)}${a.mine ? ` (${L('you')})` : ''}</b> · <b class="gold">${fmt(a.top_bid)}</b>` : `${L('start_price')}: <b class="gold">${fmt(a.start)}</b>`}</div>
     ${live ? `<div class="dim" style="font-size:12px;margin-top:2px">⏳ <span data-ends="${a.ends_at}"></span></div>
-    <div class="bidrow"><input class="inp" type="number" id="bid-${a.id}" value="${a.min_bid}" style="padding:8px 10px"><button class="btn sm" onclick="bid(${a.id})">Stavka</button></div>`
-    : `<div class="dim" style="font-size:12px;margin-top:4px">${a.top_name ? '🏆 G\'olib: ' + esc(a.top_name) : 'Stavka bo\'lmadi'}</div>`}
+    <div class="bidrow"><input class="inp" type="number" id="bid-${a.id}" value="${a.min_bid}" style="padding:8px 10px"><button class="btn sm" onclick="bid(${a.id})">${L('bid')}</button></div>`
+    : `<div class="dim" style="font-size:12px;margin-top:4px">${a.top_name ? '🏆 ' + L('winner') + ': ' + esc(a.top_name) : L('no_bids')}</div>`}
   </div></div>`;
-  $('aucList').innerHTML = aucData.active.map(a => card(a, true)).join('') || `<div class="card empty"><div data-slot="auction" data-fb="🔨" style="width:90px;height:90px;margin:0 auto 6px;font-size:48px;display:grid;place-items:center"></div>Hozircha faol auksion yo'q</div>`;
+  $('aucList').innerHTML = aucData.active.map(a => card(a, true)).join('') || `<div class="card empty"><div data-slot="auction" data-fb="🔨" style="width:90px;height:90px;margin:0 auto 6px;font-size:48px;display:grid;place-items:center"></div>${L('no_auction')}</div>`;
   $('aucDone').innerHTML = aucData.done.map(a => card(a, false)).join('') || '<div class="empty">—</div>';
   fillSlots(); mountTgs(); tickAuctions();
 }
 function tickAuctions() {
   document.querySelectorAll('[data-ends]').forEach(el => {
     const left = el.dataset.ends - Date.now();
-    if (left <= 0) { el.textContent = 'tugadi'; return; }
+    if (left <= 0) { el.textContent = L('ended'); return; }
     const h = Math.floor(left / 36e5), m = Math.floor(left / 6e4) % 60, s = Math.floor(left / 1e3) % 60;
-    el.textContent = `${h ? h + ' soat ' : ''}${m} daq ${String(s).padStart(2, '0')} son`;
+    el.textContent = `${h ? h + ' ' + L('t_h') + ' ' : ''}${m} ${L('t_m')} ${String(s).padStart(2, '0')} ${L('t_s')}`;
   });
 }
 async function bid(id) {
   const amount = +$('bid-' + id).value;
-  if (!confirm(`${fmt(amount)} UltraCoin stavka qilasizmi? Sizdan oshirishsa, qaytariladi.`)) return;
-  try { const r = await api('/api/bid', {id, amount}); haptic('medium'); toast('✅ Stavka qabul qilindi'); setState(r.state); loadAuctions(); } catch (e) { toast(e.message); loadAuctions(); }
+  if (!confirm(L('bid_confirm').replace('{n}', fmt(amount)))) return;
+  try { const r = await api('/api/bid', {id, amount}); haptic('medium'); toast(L('bid_ok')); setState(r.state); loadAuctions(); } catch (e) { toast(e.message); loadAuctions(); }
 }
 
 /* ---------- Inventar ---------- */
 async function loadInv() {
   let d; try { d = await api('/api/inventory'); } catch (e) { return; }
-  const st = {own: '', requested: '⏳ So\'ralgan', delivered: '✅ Berilgan'};
+  const st = {own: '', requested: L('st_req'), delivered: L('st_done')};
   $('inv').innerHTML = d.items.length ? `<div class="inv">${d.items.map(i => `<div class="it"><div class="media">${media(i.media)}</div>
     <b>${esc(i.title)}</b><small>${i.kind === 'nft' ? '💎 NFT' : '🎁 Gift'}${i.rarity ? ' · ' + esc(i.rarity) : ''}</small>
-    ${i.status === 'own' ? `<button class="mini ok" style="width:100%;margin-top:6px" onclick="claimItem(${i.inv})">Olish</button>` : `<small style="display:block;margin-top:6px">${st[i.status]}</small>`}</div>`).join('')}</div>`
-    : '<div class="empty">🎒 Inventar bo\'sh.<br>Top-10 ga kiring yoki auksionda yuting!</div>';
+    ${i.status === 'own' ? `<button class="mini ok" style="width:100%;margin-top:6px" onclick="claimItem(${i.inv})">${L('claim')}</button>` : `<small style="display:block;margin-top:6px">${st[i.status]}</small>`}</div>`).join('')}</div>`
+    : `<div class="empty">${L('inv_empty')}</div>`;
   mountTgs();
 }
 async function claimItem(inv) {
-  if (!confirm('Bu sovg\'ani Telegram hisobingizga chiqarish so\'rovini yuborasizmi?')) return;
-  try { await api('/api/claim', {inv}); toast('So\'rov yuborildi — admin tez orada beradi'); loadInv(); } catch (e) { toast(e.message); }
+  if (!confirm(L('claim_confirm'))) return;
+  try { await api('/api/claim', {inv}); toast(L('claim_sent')); loadInv(); } catch (e) { toast(e.message); }
 }
 
 /* ---------- Taymer ---------- */
@@ -689,9 +813,11 @@ async function load(manual) {
   try {
     const st = await api('/api/me');
     setState(st); renderUser();
+    $('devblock').classList.toggle('hidden', !st.device_blocked);
+    if (!st.device_blocked && st.need_captcha && $('captcha').classList.contains('hidden')) showCaptcha();
     $('subs').classList.toggle('hidden', !st.required.length);
     $('subsList').innerHTML = st.required.map(c => `<button class="btn blue wide" style="margin-bottom:8px" onclick="openLink('${esc(c.url)}')">➕ ${esc(c.title)}</button>`).join('');
-    if (manual && st.required.length) toast('❌ Hali hamma kanalga obuna bo\'lmadingiz');
+    if (manual && st.required.length) toast(L('not_subbed'));
     return true;
   } catch (e) { $('introMsg').textContent = e.message; $('intro').classList.remove('hidden'); return false; }
 }
@@ -717,7 +843,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
    ========================================================= */
 let A = null, P = {media: null}, newItemMedia = null;
 const TYPES = {channel: '📣 Kanalga obuna', timer: '🔗 Havola ochish', taps: '👆 N marta bosish', streak: '🔥 N kun ketma-ket', share: '📤 Ulashish', invite: '👥 Kunlik do\'st taklif'};
-const SLOTS = {intro: 'Kirish ekrani', coin: 'Tanga (bosiladigan)', daily: 'Kunlik bonus', trophy: 'Turnir banneri', auction: 'Auksion bo\'sh', empty: 'Reyting bo\'sh'};
+const SLOTS = {intro: 'Kirish ekrani', coin: 'Miner (bosiladigan tanga)', stars: 'Stars (do\'kon)', premium: 'Premium (1-o\'rin sovg\'asi)', daily: 'Kunlik bonus', trophy: 'Turnir banneri', auction: 'Auksion bo\'sh', empty: 'Reyting bo\'sh'};
 document.querySelectorAll('#atabs button').forEach(b => b.onclick = () => atab(b.dataset.t));
 function atab(t) {
   document.querySelectorAll('#atabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
@@ -735,7 +861,7 @@ async function loadAdmin() {
   rAdmins(); rSubs(); rTasks(); rItems(); rAuctions(); rPrizes(); rShop(); rShare(); rTgs();
   $('wText').value = c.welcome_text; $('wBtn').value = c.welcome_button; $('wStyle').value = c.button_style || ''; $('wEmoji').value = c.button_emoji_id || '';
   $('wInfo').textContent = c.welcome_photo ? '✓ Rasm o\'rnatilgan' : 'assets/welcome.jpg';
-  $('gEn').value = c.energy_max; $('gRe').value = c.regen; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gIntro').value = c.intro_seconds;
+  $('gEn').value = c.energy_max; $('gRe').value = c.regen; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gIntro').value = c.intro_seconds; $('gCap').checked = !!c.captcha; $('gDev').checked = !!c.device_limit;
   $('gDaily').innerHTML = c.daily.map(v => `<input class="inp" type="number" value="${v}">`).join('');
   const opts = A.items.map(i => `<option value="${i.id}">${i.kind === 'nft' ? '💎' : '🎁'} ${esc(i.title)}${i.rarity ? ' ' + esc(i.rarity) : ''}</option>`).join('');
   $('auItem').innerHTML = opts || '<option value="">Avval Gift/NFT qo\'shing</option>';
@@ -874,7 +1000,7 @@ function readShop() { document.querySelectorAll('[data-sp]').forEach(el => A.con
 function rShare() { const s = A.config.share; $('shText').value = s.text; $('shBtn').value = s.button; $('shInfo').textContent = s.photo ? '✓ Rasm bor' : 'Rasmsiz'; }
 function saveShare() { saveCfg({share: {photo: A.config.share.photo, text: $('shText').value, button: $('shBtn').value}}); }
 function saveWelcome() { saveCfg({welcome_text: $('wText').value, welcome_button: $('wBtn').value, button_style: $('wStyle').value, button_emoji_id: $('wEmoji').value}); }
-function saveGame() { saveCfg({energy_max: $('gEn').value, regen: $('gRe').value, per_tap: $('gTap').value, ref_bonus: $('gRef').value, intro_seconds: $('gIntro').value, daily: [...$('gDaily').children].map(x => x.value)}); }
+function saveGame() { saveCfg({energy_max: $('gEn').value, regen: $('gRe').value, per_tap: $('gTap').value, ref_bonus: $('gRef').value, intro_seconds: $('gIntro').value, captcha: $('gCap').checked, device_limit: $('gDev').checked, daily: [...$('gDaily').children].map(x => x.value)}); }
 /* tgs */
 function rTgs() {
   $('aTgs').innerHTML = Object.entries(SLOTS).map(([k, l]) => `<div class="urow"><div class="media" style="width:54px;height:54px;font-size:22px">${media(A.config.tgs[k], '—')}</div>

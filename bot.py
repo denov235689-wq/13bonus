@@ -94,7 +94,9 @@ DEFAULT_CONFIG = {
                  "👇 Hoziroq qo'shiling, bu bepul!"),
         "button": "🎁 Sovg'ani olish",
     },
-    "tgs": {"intro": "assets/tgs/intro.tgs"},  # slotlar: intro, coin, daily, trophy, auction, empty
+    "tgs": {"intro": "assets/tgs/intro.tgs", "trophy": "assets/tgs/trophy.tgs", "auction": "assets/tgs/auction.tgs"},
+    "captcha": True,       # birinchi kirishda kapcha
+    "device_limit": True,  # 1 qurilma = 1 hisob
     "post_templates": [
         {"name": "🔥 Do'st taklif", "post": {"media": None, "buttons": "🚀 Botga kirish | app",
          "text": "💸 <b>Do'stlaringizni taklif qiling!</b>\n\n👥 Har bir do'st uchun bonus UltraCoin\n🏆 Haftaning eng ko'p "
@@ -112,7 +114,7 @@ DEFAULT_CONFIG = {
 }
 TASK_TYPES = {"channel", "timer", "taps", "share", "streak", "invite"}
 DAILY_TYPES = {"timer", "taps", "invite"}
-TGS_SLOTS = {"intro", "coin", "daily", "trophy", "auction", "empty"}
+TGS_SLOTS = {"intro", "coin", "daily", "trophy", "auction", "empty", "stars", "premium"}
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("ultracoin")
@@ -152,8 +154,9 @@ CREATE TABLE IF NOT EXISTS auctions(id INTEGER PRIMARY KEY AUTOINCREMENT, item_i
   ends_at REAL, status TEXT DEFAULT 'active', top_bid INTEGER DEFAULT 0, top_user INTEGER, created REAL);
 CREATE TABLE IF NOT EXISTS payments(charge_id TEXT PRIMARY KEY, user_id INTEGER, stars INTEGER, coins INTEGER, ts REAL);
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, user_id INTEGER, ts REAL);
 """)
-for col in ("banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0"):
+for col in ("banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0", "verified INTEGER DEFAULT 0", "dup INTEGER DEFAULT 0", "lang TEXT"):
     try:
         db.execute(f"ALTER TABLE users ADD COLUMN {col}")
         if col.startswith("ref_paid"):
@@ -161,6 +164,16 @@ for col in ("banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0"):
     except sqlite3.OperationalError:
         pass
 db.commit()
+
+def seed_items():
+    """Birinchi ishga tushganda tayyor giftlar qo'shiladi."""
+    if db.execute("SELECT COUNT(*) FROM items").fetchone()[0] or meta_get("seeded"):
+        return
+    for title, f in (("Teddy Bear", "teddy"), ("Rocket", "rocket"), ("Sirli gift", "gift")):
+        if (ASSETS / "gifts" / f"{f}.tgs").exists():
+            db.execute("INSERT INTO items(title,kind,media,rarity,created) VALUES(?,?,?,?,?)",
+                       (title, "gift", f"assets/gifts/{f}.tgs", "", time.time()))
+    meta_set("seeded", 1)
 
 def q1(sql, *a): return db.execute(sql, a).fetchone()
 def qa(sql, *a): return db.execute(sql, a).fetchall()
@@ -196,6 +209,8 @@ def is_admin(uid):
 
 def update_cfg(**kw):
     c = deepcopy(cfg()); c.update(kw); save_cfg(c)
+
+seed_items()
 
 # ---------- Foydalanuvchilar ----------
 def get_user(uid): return q1("SELECT * FROM users WHERE id=?", uid)
@@ -240,7 +255,9 @@ def rank_of(uid, week):
 async def credit_ref(uid):
     """Taklif qilingan odam majburiy obunadan o'tgach, taklif qilganga hisoblanadi."""
     u = get_user(uid)
-    if not u or not u["ref_by"] or u["ref_paid"] or u["banned"]:
+    if not u or not u["ref_by"] or u["ref_paid"] or u["banned"] or u["dup"]:
+        return
+    if cfg().get("captcha") and not u["verified"]:
         return
     ref, b = u["ref_by"], cfg()["ref_bonus"]
     db.execute("UPDATE users SET ref_paid=1 WHERE id=?", (uid,))
@@ -249,10 +266,33 @@ async def credit_ref(uid):
     db.commit()
     earn(ref, b); earn(uid, b)
     try:
-        await bot.send_message(ref, f"🎉 <b>{html.escape(u['name'] or '')}</b> sizning havolangiz orqali qo'shildi!\n"
-                                    f"+{fmt(b)} UltraCoin · bu hafta: {week_refs(ref, week_id())} ta do'st")
+        await bot.send_message(ref, tr(get_user(ref)["lang"], "ref_joined", name=html.escape(u["name"] or ""), b=fmt(b),
+                                       n=week_refs(ref, week_id())))
     except Exception:
         pass
+
+# ---------- Bot xabarlari tarjimasi (uz / ru / en) ----------
+TR = {
+    "uz": {"subs": "📢 <b>Botdan foydalanish uchun quyidagi kanallarga obuna bo'ling</b>, so'ng «✅ Tekshirish» ni bosing.",
+           "check": "✅ Tekshirish", "not_subbed": "❌ Hali hamma kanalga obuna bo'lmadingiz", "thanks": "✅ Rahmat!",
+           "ref_joined": "🎉 <b>{name}</b> sizning havolangiz orqali qo'shildi!\n+{b} UltraCoin · bu hafta: {n} ta do'st",
+           "forward": "👇 Quyidagi postni do'stlaringizga forward qiling:"},
+    "ru": {"subs": "📢 <b>Чтобы пользоваться ботом, подпишитесь на каналы ниже</b>, затем нажмите «✅ Проверить».",
+           "check": "✅ Проверить", "not_subbed": "❌ Вы подписались не на все каналы", "thanks": "✅ Спасибо!",
+           "ref_joined": "🎉 <b>{name}</b> присоединился по вашей ссылке!\n+{b} UltraCoin · за неделю: {n} друзей",
+           "forward": "👇 Перешлите этот пост друзьям:"},
+    "en": {"subs": "📢 <b>To use the bot, subscribe to the channels below</b>, then tap «✅ Check».",
+           "check": "✅ Check", "not_subbed": "❌ You haven't joined all channels yet", "thanks": "✅ Thanks!",
+           "ref_joined": "🎉 <b>{name}</b> joined via your link!\n+{b} UltraCoin · this week: {n} friends",
+           "forward": "👇 Forward this post to your friends:"},
+}
+
+def lang_of(code):
+    code = (code or "")[:2]
+    return code if code in TR else "uz"
+
+def tr(lang, key, **kw):
+    return TR[lang_of(lang)][key].format(**kw)
 
 def fmt(n): return f"{int(n):,}".replace(",", " ")
 
@@ -357,9 +397,51 @@ async def auth(request, subs=True) -> int:
     ensure_user(u.id, name, u.username, u.photo_url, ref_by=parse_ref(data.start_param, u.id))
     if get_user(u.id)["banned"]:
         raise ApiError("Hisobingiz bloklangan", 403)
+    if subs and device_owner(request, u.id) not in (None, u.id):
+        raise ApiError("device", 403)
+    if subs and cfg().get("captcha") and not get_user(u.id)["verified"] and not is_admin(u.id):
+        raise ApiError("captcha", 403)
     if subs and await missing_channels(u.id):
         raise ApiError("Avval kanallarga obuna bo'ling", 428)
     return u.id
+
+def device_owner(request, uid):
+    """1 qurilma = 1 hisob. Qurilmaga birinchi kirgan hisob egasi bo'ladi."""
+    h = request.headers.get("X-Device", "")[:64]
+    if not cfg().get("device_limit") or not h or is_admin(uid):
+        return None
+    r = q1("SELECT user_id FROM devices WHERE hash=?", h)
+    if not r:
+        db.execute("INSERT INTO devices(hash,user_id,ts) VALUES(?,?,?)", (h, uid, time.time())); db.commit()
+        return uid
+    if r["user_id"] != uid:
+        db.execute("UPDATE users SET dup=1 WHERE id=?", (uid,)); db.commit()
+    return r["user_id"]
+
+# ---------- Kapcha ----------
+import random
+_captcha: dict[int, tuple] = {}
+
+def new_captcha(uid):
+    a, b = random.randint(2, 9), random.randint(1, 9)
+    ans = a + b
+    opts = {ans}
+    while len(opts) < 4:
+        opts.add(ans + random.choice([-3, -2, -1, 1, 2, 3]))
+    _captcha[uid] = (ans, time.time())
+    return {"q": f"{a} + {b} = ?", "options": random.sample(sorted(opts), 4)}
+
+async def api_captcha(request):
+    uid = await auth(request, subs=False)
+    b = await body(request)
+    if "answer" in b:
+        ans = _captcha.pop(uid, (None, 0))[0]
+        if ans is not None and int(b["answer"]) == ans:
+            db.execute("UPDATE users SET verified=1 WHERE id=?", (uid,)); db.commit()
+            await missing_channels(uid) or await credit_ref(uid)
+            return J(ok=True)
+        return J(ok=False, **new_captcha(uid))
+    return J(**new_captcha(uid))
 
 async def admin_auth(request):
     uid = await auth(request, subs=False)
@@ -382,7 +464,7 @@ async def mw(request, handler):
             log.exception("API xato")
             resp = web.json_response({"error": "Server xatosi"}, status=500)
     resp.headers["Access-Control-Allow-Origin"] = "*"
-    resp.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Init-Data"
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Init-Data, X-Device"
     return resp
 
 async def body(request):
@@ -395,7 +477,13 @@ def J(**kw): return web.json_response(kw)
 
 async def api_me(request):
     uid = await auth(request, subs=False)
-    return web.json_response(state(uid, await missing_channels(uid)))
+    lang = request.query.get("lang")
+    if lang in TR:
+        db.execute("UPDATE users SET lang=? WHERE id=?", (lang, uid)); db.commit()
+    st = state(uid, await missing_channels(uid))
+    st["device_blocked"] = device_owner(request, uid) not in (None, uid)
+    st["need_captcha"] = bool(cfg().get("captcha")) and not get_user(uid)["verified"] and not is_admin(uid)
+    return web.json_response(st)
 
 async def api_tap(request):
     uid = await auth(request)
@@ -663,6 +751,9 @@ async def api_admin_save(request):
     for k in ("energy_max", "per_tap", "ref_bonus", "intro_seconds"):
         if k in b:
             c[k] = _int(b[k], 0 if k in ("ref_bonus", "intro_seconds") else 1)
+    for k in ("captcha", "device_limit"):
+        if k in b:
+            c[k] = bool(b[k])
     if "regen" in b:
         c["regen"] = max(0.0, min(1000.0, float(b["regen"] or 0)))
     if "daily" in b:
@@ -941,7 +1032,7 @@ def make_app():
     r.add_get("/", index)
     r.add_get("/api/me", api_me)
     for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/claim", api_claim),
-                    ("/api/bid", api_bid), ("/api/buy", api_buy), ("/api/share", api_share),
+                    ("/api/bid", api_bid), ("/api/captcha", api_captcha), ("/api/buy", api_buy), ("/api/share", api_share),
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/auction", api_admin_auction),
                     ("/api/admin/request", api_admin_request), ("/api/admin/check-channel", api_admin_check_channel),
@@ -966,12 +1057,11 @@ def open_kb(text=None, page=""):
                                style=c.get("button_style") or None, icon_custom_emoji_id=c.get("button_emoji_id") or None)
     return InlineKeyboardMarkup(inline_keyboard=[[btn]])
 
-def subs_kb(miss):
+def subs_kb(miss, lang):
     rows = [[InlineKeyboardButton(text=f"➕ {ch.get('title') or ch['channel']}", url=channel_link(ch))] for ch in miss]
-    rows.append([InlineKeyboardButton(text="✅ Tekshirish", callback_data="subs_check", style="success")])
+    rows.append([InlineKeyboardButton(text=tr(lang, "check"), callback_data="subs_check", style="success")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
-SUBS_TEXT = "📢 <b>Botdan foydalanish uchun quyidagi kanallarga obuna bo'ling</b>, so'ng «✅ Tekshirish» ni bosing."
 
 async def send_welcome(chat_id):
     c = cfg()
@@ -990,20 +1080,25 @@ async def send_welcome(chat_id):
 async def cmd_start(m: Message, command: CommandObject):
     uid = m.from_user.id
     ensure_user(uid, m.from_user.full_name, m.from_user.username, ref_by=parse_ref(command.args, uid))
-    if get_user(uid)["banned"]:
+    u = get_user(uid)
+    if u["banned"]:
         return
+    lang = u["lang"] or lang_of(m.from_user.language_code)
+    if not u["lang"]:
+        db.execute("UPDATE users SET lang=? WHERE id=?", (lang, uid)); db.commit()
     miss = await missing_channels(uid)
     if miss:
-        return await m.answer(SUBS_TEXT, reply_markup=subs_kb(miss))
+        return await m.answer(tr(lang, "subs"), reply_markup=subs_kb(miss, lang))
     await send_welcome(uid)
 
 @router.callback_query(F.data == "subs_check")
 async def cb_subs(cq: CallbackQuery):
     _sub_ok.pop(cq.from_user.id, None)
+    lang = get_user(cq.from_user.id)["lang"]
     miss = await missing_channels(cq.from_user.id)
     if miss:
-        return await cq.answer("❌ Hali hamma kanalga obuna bo'lmadingiz", show_alert=True)
-    await cq.answer("✅ Rahmat!")
+        return await cq.answer(tr(lang, "not_subbed"), show_alert=True)
+    await cq.answer(tr(lang, "thanks"))
     try:
         await cq.message.delete()
     except Exception:
@@ -1012,7 +1107,7 @@ async def cb_subs(cq: CallbackQuery):
 
 @router.message(Command("share"))
 async def cmd_share(m: Message):
-    await m.answer("👇 Quyidagi postni do'stlaringizga forward qiling:")
+    await m.answer(tr(get_user(m.from_user.id)["lang"] if get_user(m.from_user.id) else "uz", "forward"))
     await send_share_post(m.chat.id, m.from_user.id)
 
 def top_text(w, title):
