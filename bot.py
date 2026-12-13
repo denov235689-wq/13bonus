@@ -10,6 +10,7 @@ Server index.html ni "/" manzilida beradi, API esa "/api/..." da ishlaydi.
 Telegram mini ilova uchun WEBAPP_URL albatta HTTPS bo'lishi kerak.
 """
 import asyncio
+import html
 import json
 import logging
 import os
@@ -22,7 +23,7 @@ from aiohttp import web
 from aiogram import Bot, Dispatcher, Router
 from aiogram.client.default import DefaultBotProperties
 from aiogram.filters import Command, CommandObject, CommandStart
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message, WebAppInfo
+from aiogram.types import FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup, Message, WebAppInfo
 from aiogram.utils.web_app import safe_parse_webapp_init_data
 from dotenv import load_dotenv
 
@@ -373,15 +374,32 @@ async def cmd_start(m: Message, command: CommandObject):
         db.execute("UPDATE users SET refs=refs+1 WHERE id=?", (ref,))
         db.commit()
         try:
-            await bot.send_message(ref, f"🎉 <b>{m.from_user.full_name}</b> sizning havolangiz orqali qo'shildi! +{b:,} UC".replace(",", " "))
+            await bot.send_message(ref, f"🎉 <b>{html.escape(m.from_user.full_name)}</b> sizning havolangiz orqali qo'shildi! +{b:,} UC".replace(",", " "))
         except Exception:
             pass
-    await m.answer(
-        "⚡ <b>ULTRACOIN</b> ga xush kelibsiz!\n\n"
-        "UC yig'ing, vazifalarni bajaring va <b>haftalik Top-10</b> ga kiring.\n"
-        "Har dushanba eng yaxshi 10 kishi sovg'a oladi 🏆",
-        reply_markup=open_kb(),
-    )
+    await send_welcome(m)
+
+# /start da chiqadigan rasm, matn va tugma — shu yerdan o'zgartiring
+WELCOME_IMAGE = BASE / "assets" / "welcome.jpg"
+WELCOME_TEXT = (
+    "🎄 <b>UltraCoin — Hammasi tekin!</b>\n\n"
+    "🎁 Vazifalarni bajaring, <b>UC tanga</b> yig'ing va haftalik "
+    "<b>Top-10</b> ga kirib sovg'alarni yutib oling.\n\n"
+    "🪙 Har kuni tanga\n"
+    "📦 Kunlik bonus\n"
+    "🏆 Har dushanba — yangi g'oliblar\n\n"
+    "👇 Boshlash uchun tugmani bosing"
+)
+WELCOME_BUTTON = "🚀 UltraCoin'ni ochish"
+_welcome_file_id = None   # rasm bir marta yuklanadi, keyin Telegram file_id bilan tez yuboriladi
+
+async def send_welcome(m: Message):
+    global _welcome_file_id
+    kb = open_kb(WELCOME_BUTTON)
+    if not WELCOME_IMAGE.exists():
+        return await m.answer(WELCOME_TEXT, reply_markup=kb)
+    msg = await m.answer_photo(_welcome_file_id or FSInputFile(WELCOME_IMAGE), caption=WELCOME_TEXT, reply_markup=kb)
+    _welcome_file_id = msg.photo[-1].file_id
 
 def top_text(w: int, title: str) -> str:
     rows = db.execute("SELECT w.pts, u.name FROM weekly w JOIN users u ON u.id=w.user_id "
