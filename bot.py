@@ -100,7 +100,7 @@ DEFAULT_CONFIG = {
         "button": "🎁 Sovg'ani olish",
     },
     "tgs": {k: f"assets/tgs/{k}.tgs" for k in ("intro", "trophy", "auction", "premium", "stars", "navcoin", "daily", "nav_auction", "tapfx", "nav_tasks", "share", "rating")},  # index.html ichida tayyor
-    "adsgram_task": "",    # Adsgram Task blok ID (task-123), bo'sh — reklama o'chiq
+    "adsgram_task": "task-65272",  # Adsgram Task blok ID (task-123), bo'sh — reklama o'chiq
     "adsgram_reward": 500, # har bir reklama vazifasi uchun UltraCoin
     "adsgram_daily": 10,   # kuniga bitta foydalanuvchiga maksimal
     "maintenance": False,  # texnik ishlar rejimi
