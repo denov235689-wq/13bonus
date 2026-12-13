@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ULTRACOIN</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===================== SOZLAMALAR ===================== */
+:root{
+  --bg:#07060f; --bg2:#100c24;
+  --card:rgba(255,255,255,.045); --card-b:rgba(255,255,255,.08);
+  --text:#f4f2ff; --dim:#9b97b8;
+  --ultra:#7c5cff; --ultra2:#b44cff; --cyan:#22e4ff; --lime:#b6ff3b;
+  --gold:#ffd24a; --silver:#cfd6e6; --bronze:#e08a4f;
+  --r:22px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:'Manrope',sans-serif;color:var(--text);background:var(--bg);
+  overflow-x:hidden;user-select:none;-webkit-user-select:none;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;
+  background:
+    radial-gradient(60% 40% at 15% 0%,rgba(124,92,255,.35),transparent 70%),
+    radial-gradient(50% 35% at 100% 30%,rgba(34,228,255,.18),transparent 70%),
+    radial-gradient(60% 40% at 50% 110%,rgba(180,76,255,.25),transparent 70%),
+    linear-gradient(var(--bg),var(--bg2));
+}
+body::after{ /* nozik setka */
+  content:"";position:fixed;inset:0;z-index:-1;opacity:.07;
+  background-image:linear-gradient(rgba(255,255,255,.6) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.6) 1px,transparent 1px);
+  background-size:32px 32px;
+  mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);
+}
+.app{max-width:480px;margin:0 auto;padding:14px 16px 120px;min-height:100%}
+.brand{font-family:'Unbounded',sans-serif}
+
+/* ---------- Yuqori panel ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.logo{display:flex;align-items:center;gap:10px;font-family:'Unbounded';font-weight:900;font-size:17px;letter-spacing:.5px}
+.logo-mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;
+  background:conic-gradient(from 210deg,var(--cyan),var(--ultra),var(--ultra2),var(--cyan));
+  box-shadow:0 0 18px rgba(124,92,255,.6)}
+.logo-mark svg{width:18px;height:18px}
+.logo span{background:linear-gradient(90deg,#fff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.top-right{display:flex;align-items:center;gap:8px}
+.bal{display:flex;align-items:center;gap:7px;padding:6px 12px 6px 6px;border-radius:99px;background:var(--card);border:1px solid var(--card-b);font-weight:800;font-size:15px}
+.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;
+  background:linear-gradient(135deg,var(--ultra),var(--cyan));overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+
+/* tanga belgisi */
+.uc{width:22px;height:22px;border-radius:50%;flex:none;display:inline-grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#fff 0 8%,var(--cyan) 30%,var(--ultra) 75%);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.uc::after{content:"U";font:900 11px 'Unbounded';color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.uc.sm{width:16px;height:16px}.uc.sm::after{font-size:8px}
+
+/* ---------- Umumiy ---------- */
+.card{background:var(--card);border:1px solid var(--card-b);border-radius:var(--r);padding:18px;backdrop-filter:blur(14px)}
+.sec{font:700 11px 'Unbounded';letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin:24px 4px 12px}
+.btn{border:0;cursor:pointer;font:800 14px 'Manrope';border-radius:14px;padding:11px 18px;color:#0b0820;background:#fff;transition:transform .1s,opacity .2s}
+.btn:active{transform:scale(.96)}
+.btn.grad{color:#fff;background:linear-gradient(90deg,var(--ultra),var(--ultra2))}
+.btn.ghost{background:rgba(255,255,255,.08);color:var(--text)}
+.btn.done{background:rgba(182,255,59,.12);color:var(--lime);pointer-events:none}
+.btn:disabled{opacity:.45;pointer-events:none}
+.btn.wide{width:100%;padding:15px}
+.page{display:none;animation:fade .25s ease}
+.page.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---------- Turnir banneri ---------- */
+.hero{position:relative;overflow:hidden;padding:22px 20px;border-radius:26px;
+  background:linear-gradient(135deg,rgba(124,92,255,.55),rgba(34,228,255,.18) 60%,rgba(180,76,255,.35));
+  border:1px solid rgba(255,255,255,.14)}
+.hero::after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.25),transparent 65%)}
+.tag{display:inline-flex;align-items:center;gap:6px;font:700 10px 'Unbounded';letter-spacing:1.5px;padding:6px 10px;border-radius:99px;background:rgba(0,0,0,.3);color:var(--lime)}
+.tag i{width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 8px var(--lime);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.hero h1{font:900 26px/1.15 'Unbounded';margin:14px 0 6px}
+.hero p{color:rgba(255,255,255,.75);font-size:14px;line-height:1.45}
+.timer{display:flex;gap:8px;margin:18px 0}
+.timer div{flex:1;text-align:center;padding:10px 0;border-radius:14px;background:rgba(0,0,0,.32)}
+.timer b{display:block;font:800 22px 'Unbounded'}
+.timer small{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1px}
+.my-rank{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;background:rgba(0,0,0,.3);margin-bottom:14px}
+.my-rank b{font:800 18px 'Unbounded'}
+.my-rank span{color:var(--dim);font-size:12px}
+
+/* podium */
+.podium{display:flex;align-items:flex-end;gap:10px;margin-top:6px}
+.pod{flex:1;text-align:center;border-radius:18px 18px 10px 10px;padding:12px 6px 10px;background:var(--card);border:1px solid var(--card-b)}
+.pod .ico{font-size:30px;line-height:1}
+.pod .pl{font:900 12px 'Unbounded';margin:6px 0 2px}
+.pod .pz{font-size:11px;color:var(--dim);line-height:1.3}
+.pod.p1{padding-top:22px;border-color:rgba(255,210,74,.45);background:linear-gradient(rgba(255,210,74,.14),transparent)}
+.pod.p1 .pl{color:var(--gold)}.pod.p2 .pl{color:var(--silver)}.pod.p3 .pl{color:var(--bronze)}
+
+/* kunlik bonus */
+.streak{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:14px 0}
+.day{border-radius:12px;padding:8px 0;text-align:center;background:rgba(255,255,255,.05);border:1px solid transparent;font-size:10px;color:var(--dim)}
+.day b{display:block;font:800 12px 'Unbounded';color:var(--text);margin-top:3px}
+.day.got{background:rgba(182,255,59,.1);color:var(--lime)}
+.day.today{border-color:var(--cyan);box-shadow:0 0 12px rgba(34,228,255,.35)}
+.row-h{display:flex;align-items:center;justify-content:space-between}
+.row-h h3{font-size:16px}
+.muted{color:var(--dim);font-size:13px}
+
+/* ---------- Tap ---------- */
+.tap-wrap{display:flex;flex-direction:column;align-items:center;padding-top:8px}
+.tap-score{font:900 40px 'Unbounded';display:flex;align-items:center;gap:10px}
+.tap-score .uc{width:36px;height:36px}.tap-score .uc::after{font-size:17px}
+.tap-sub{color:var(--dim);font-size:13px;margin-top:4px}
+.orb{position:relative;width:270px;height:270px;margin:34px 0 30px;border-radius:50%;cursor:pointer;touch-action:manipulation}
+.orb .ring{position:absolute;inset:-14px;border-radius:50%;background:conic-gradient(var(--cyan),var(--ultra),var(--ultra2),var(--cyan));filter:blur(18px);opacity:.55;animation:spin 8s linear infinite}
+.orb .core{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 28%,#fff 0 4%,#9ff3ff 12%,var(--ultra) 55%,#2a1670 100%);
+  box-shadow:inset 0 -18px 40px rgba(0,0,0,.45),inset 0 10px 30px rgba(255,255,255,.25),0 20px 60px rgba(124,92,255,.5);
+  transition:transform .08s}
+.orb .core span{font:900 92px 'Unbounded';color:#fff;text-shadow:0 6px 20px rgba(0,0,0,.35)}
+.orb.hit .core{transform:scale(.95)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.float{position:fixed;pointer-events:none;font:900 26px 'Unbounded';color:#fff;text-shadow:0 0 12px var(--cyan);animation:up .9s ease-out forwards;z-index:50}
+@keyframes up{to{transform:translateY(-110px);opacity:0}}
+.energy{width:100%}
+.energy .lbl{display:flex;justify-content:space-between;font-weight:700;font-size:13px;margin-bottom:8px}
+.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--cyan),var(--lime));transition:width .2s}
+
+/* ---------- Vazifalar ---------- */
+.task{display:flex;align-items:center;gap:14px;padding:14px 0}
+.task+.task{border-top:1px solid var(--card-b)}
+.t-ico{width:46px;height:46px;flex:none;border-radius:14px;display:grid;place-items:center;font-size:20px;background:rgba(124,92,255,.16);border:1px solid rgba(124,92,255,.3)}
+.t-body{flex:1;min-width:0}
+.t-body h4{font-size:15px;margin-bottom:4px}
+.t-meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
+.t-meta b{color:var(--lime)}
+.t-bar{height:4px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
+.t-bar i{display:block;height:100%;background:var(--cyan);border-radius:99px}
+
+/* ---------- Top ---------- */
+.seg{display:flex;padding:4px;border-radius:14px;background:var(--card);border:1px solid var(--card-b);margin-bottom:14px}
+.seg button{flex:1;border:0;background:none;color:var(--dim);font:700 13px 'Manrope';padding:10px;border-radius:10px;cursor:pointer}
+.seg button.on{background:rgba(255,255,255,.1);color:var(--text)}
+.lb-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.lb-head .muted b{color:var(--text)}
+.lb{list-style:none}
+.lb li{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:16px;margin-bottom:6px;background:rgba(255,255,255,.03)}
+.lb li.me{background:linear-gradient(90deg,rgba(124,92,255,.35),rgba(34,228,255,.12));border:1px solid rgba(124,92,255,.5)}
+.pos{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:10px;font:800 13px 'Unbounded';background:rgba(255,255,255,.07)}
+.lb li:nth-child(1) .pos{background:var(--gold);color:#2a1d00}
+.lb li:nth-child(2) .pos{background:var(--silver);color:#1b2030}
+.lb li:nth-child(3) .pos{background:var(--bronze);color:#2b1200}
+.ava{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px}
+.who{flex:1;min-width:0}
+.who b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{font-size:11px;color:var(--dim)}
+.pts{font:800 13px 'Unbounded';display:flex;align-items:center;gap:5px}
+.prize-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.prize{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);font-size:13px}
+.prize b{font:800 12px 'Unbounded';color:var(--cyan);width:42px}
+
+/* ---------- Profil ---------- */
+.prof{text-align:center;padding:26px 18px}
+.prof .avatar{width:78px;height:78px;margin:0 auto 12px;font-size:30px;box-shadow:0 0 0 4px rgba(124,92,255,.35)}
+.prof h2{font:800 20px 'Unbounded'}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+.stat{padding:12px 6px;border-radius:14px;background:rgba(255,255,255,.04)}
+.stat b{display:block;font:800 16px 'Unbounded'}
+.stat small{font-size:11px;color:var(--dim)}
+.ref{display:flex;gap:8px;margin-top:12px}
+.ref input{flex:1;min-width:0;border:1px solid var(--card-b);background:rgba(0,0,0,.3);color:var(--text);border-radius:12px;padding:0 12px;font:600 12px 'Manrope'}
+
+/* ---------- Pastki menyu ---------- */
+.nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:calc(100% - 28px);max-width:452px;
+  display:flex;align-items:center;justify-content:space-around;padding:8px;border-radius:24px;
+  background:rgba(16,12,36,.82);backdrop-filter:blur(18px);border:1px solid var(--card-b);z-index:20}
+.nav button{flex:1;border:0;background:none;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:4px;font:700 11px 'Manrope';padding:8px 0;border-radius:16px;cursor:pointer;transition:color .2s}
+.nav button svg{width:22px;height:22px}
+.nav button.on{color:var(--text)}
+.nav button.on svg{filter:drop-shadow(0 0 6px var(--cyan));stroke:var(--cyan)}
+.nav .mid{position:relative;top:-18px}
+.nav .mid .orb-s{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font:900 24px 'Unbounded';color:#fff;
+  background:radial-gradient(circle at 35% 28%,#fff 0 5%,#9ff3ff 14%,var(--ultra) 60%,#2a1670);
+  box-shadow:0 0 0 5px var(--bg2),0 8px 24px rgba(124,92,255,.7)}
+
+.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-90px);padding:12px 18px;border-radius:14px;background:#fff;color:#0b0820;font-weight:800;font-size:14px;z-index:99;transition:transform .3s;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.toast.on{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Yuqori panel -->
+  <header class="top">
+    <div class="logo">
+      <div class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M6 4v9a6 6 0 0 0 12 0V4"/></svg></div>
+      <span>ULTRACOIN</span>
+    </div>
+    <div class="top-right">
+      <div class="bal"><i class="uc"></i><span id="balTop">0</span></div>
+      <div class="avatar" id="avaTop">U</div>
+    </div>
+  </header>
+
+  <!-- ===================== BOSH ===================== -->
+  <section class="page on" id="p-home">
+    <div class="hero">
+      <div class="tag"><i></i>HAFTALIK TURNIR</div>
+      <h1>Top-10 ga kir —<br>sovg'ani ol</h1>
+      <p>Har dushanba 00:00 da reyting yangilanadi. Eng ko'p UC yig'gan 10 kishi sovg'a oladi.</p>
+      <div class="timer" id="timer">
+        <div><b id="tD">0</b><small>kun</small></div>
+        <div><b id="tH">00</b><small>soat</small></div>
+        <div><b id="tM">00</b><small>daqiqa</small></div>
+        <div><b id="tS">00</b><small>soniya</small></div>
+      </div>
+      <div class="my-rank">
+        <div><span>Sizning o'rningiz</span><br><b id="homeRank">—</b></div>
+        <div style="text-align:right"><span>Hafta ochkosi</span><br><b id="homeWeek">0</b></div>
+      </div>
+      <button class="btn wide" onclick="go('top')">Reytingni ko'rish</button>
+    </div>
+
+    <div class="sec">Bu hafta sovg'alari</div>
+    <div class="podium" id="podium"></div>
+
+    <div class="sec">Kunlik bonus</div>
+    <div class="card">
+      <div class="row-h"><h3>Har kuni kiring</h3><span class="muted" id="streakTxt">0 / 7</span></div>
+      <div class="streak" id="streak"></div>
+      <button class="btn grad wide" id="dailyBtn" onclick="claimDaily()">Bonusni olish</button>
+    </div>
+  </section>
+
+  <!-- ===================== VAZIFALAR ===================== -->
+  <section class="page" id="p-tasks">
+    <div class="sec" style="margin-top:4px">Vazifalar</div>
+    <div class="card" id="taskList"></div>
+
+    <div class="sec">Do'st taklif qilish</div>
+    <div class="card">
+      <div class="task" style="padding:0">
+        <div class="t-ico">👥</div>
+        <div class="t-body">
+          <h4>Do'stingizni olib keling</h4>
+          <div class="t-meta">Har bir do'st uchun <b>+2 000</b> <i class="uc sm"></i></div>
+        </div>
+        <button class="btn" onclick="shareRef()">Taklif</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAP ===================== -->
+  <section class="page" id="p-tap">
+    <div class="tap-wrap">
+      <div class="tap-score"><i class="uc"></i><span id="balTap">0</span></div>
+      <div class="tap-sub">Har bir bosish = <b id="perTap">1</b> UC · haftalik reytingga qo'shiladi</div>
+      <div class="orb" id="orb"><div class="ring"></div><div class="core"><span>U</span></div></div>
+      <div class="energy card">
+        <div class="lbl"><span>⚡ Energiya</span><span><span id="enTxt">0</span> / <span id="enMax">0</span></span></div>
+        <div class="bar"><i id="enBar"></i></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TOP ===================== -->
+  <section class="page" id="p-top">
+    <div class="seg">
+      <button class="on" data-v="now" onclick="lbView('now',this)">Bu hafta</button>
+      <button data-v="prev" onclick="lbView('prev',this)">O'tgan hafta</button>
+      <button data-v="prizes" onclick="lbView('prizes',this)">Sovg'alar</button>
+    </div>
+    <div class="card">
+      <div class="lb-head">
+        <h3 id="lbTitle" class="brand" style="font-size:15px">TOP 10</h3>
+        <span class="muted" id="lbSub"></span>
+      </div>
+      <ol class="lb" id="lb"></ol>
+      <div class="prize-list" id="prizeList" style="display:none"></div>
+    </div>
+    <div class="card" id="meBox" style="margin-top:10px"></div>
+  </section>
+
+  <!-- ===================== PROFIL ===================== -->
+  <section class="page" id="p-profile">
+    <div class="card prof">
+      <div class="avatar" id="avaBig">U</div>
+      <h2 id="pName">Foydalanuvchi</h2>
+      <div class="muted" id="pUser"></div>
+      <div class="stats">
+        <div class="stat"><b id="sBal">0</b><small>Balans</small></div>
+        <div class="stat"><b id="sTaps">0</b><small>Bosishlar</small></div>
+        <div class="stat"><b id="sBest">—</b><small>Eng yaxshi o'rin</small></div>
+      </div>
+    </div>
+    <div class="sec">Taklif havolasi</div>
+    <div class="card">
+      <div class="muted">Do'stingiz shu havola orqali kirsa, ikkalangiz ham bonus olasiz.</div>
+      <div class="ref"><input id="refLink" readonly><button class="btn" onclick="copyRef()">Nusxa</button></div>
+    </div>
+  </section>
+</div>
+
+<!-- Pastki menyu -->
+<nav class="nav">
+  <button class="on" data-p="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Bosh</button>
+  <button data-p="tasks" onclick="go('tasks')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Vazifalar</button>
+  <button class="mid" data-p="tap" onclick="go('tap')"><div class="orb-s">U</div></button>
+  <button data-p="top" onclick="go('top')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Top</button>
+  <button data-p="profile" onclick="go('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   SOZLAMALAR — shu yerni o'zingizga moslang
+   ========================================================= */
+const CONFIG = {
+  BOT_USERNAME: 'ULTRACOIN_bot',      // botingiz username'i (@ siz)
+  CHANNEL_URL:  'https://t.me/ULTRACOIN', // kanal havolasi
+  TZ_OFFSET:    5,                     // Toshkent = UTC+5 (hafta shu vaqt bo'yicha yangilanadi)
+  ENERGY_MAX:   1000,
+  ENERGY_REGEN: 2,                     // soniyasiga
+  PER_TAP:      1,
+  DAILY:        [100, 200, 300, 500, 800, 1200, 2000],
+  REF_BONUS:    2000,
+  // Haftalik sovg'alar (1-o'rindan 10-o'ringacha)
+  PRIZES: [
+    {ico:'🏆', name:'Oltin kubok + 1 oy Premium'},
+    {ico:'💎', name:'Olmos sovg\'a + 50 000 UC'},
+    {ico:'🎁', name:'Sirli quti + 30 000 UC'},
+    {ico:'⭐', name:'20 000 UC'},
+    {ico:'⭐', name:'15 000 UC'},
+    {ico:'⭐', name:'10 000 UC'},
+    {ico:'✨', name:'7 000 UC'},
+    {ico:'✨', name:'5 000 UC'},
+    {ico:'✨', name:'3 000 UC'},
+    {ico:'✨', name:'2 000 UC'},
+  ],
+  TASKS: [
+    {id:'channel', ico:'📣', title:'Kanalga obuna bo\'ling', reward:1000, type:'link', url:null},
+    {id:'partner', ico:'🔗', title:'Hamkor sahifasini oching', reward:300, type:'timer', sec:10, limit:10, url:'https://t.me/ULTRACOIN'},
+    {id:'tap500',  ico:'👆', title:'Bugun 500 marta bosing', reward:500, type:'taps', goal:500},
+    {id:'share',   ico:'📤', title:'Botni do\'stga ulashing', reward:400, type:'share'},
+    {id:'daily7',  ico:'🔥', title:'7 kun ketma-ket kiring', reward:3000, type:'streak', goal:7},
+  ],
+};
+CONFIG.TASKS[0].url = CONFIG.CHANNEL_URL;
+
+/* ========== Telegram ========== */
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); try{tg.setHeaderColor('#07060f');tg.setBackgroundColor('#07060f')}catch(e){} }
+const tgUser = tg?.initDataUnsafe?.user || {id: 777000, first_name:'Siz', username:'siz'};
+const haptic = t => { try{ tg?.HapticFeedback?.impactOccurred(t||'light') }catch(e){} };
+
+/* ========== Vaqt / hafta ========== */
+const DAY = 864e5;
+const local = () => new Date(Date.now() + CONFIG.TZ_OFFSET*36e5); // UTC getterlari = mahalliy vaqt
+function weekStart(d = local()){ // dushanba 00:00 (mahalliy) UTC-shaklida
+  const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const wd = (x.getUTCDay()+6)%7; return x.getTime() - wd*DAY;
+}
+const weekId = (t = weekStart()) => Math.floor(t / (7*DAY));
+const todayId = () => Math.floor(local().getTime()/DAY);
+
+/* ========== Holat (localStorage) ========== */
+const KEY = 'ultracoin_v1_' + tgUser.id;
+const S = Object.assign({
+  bal:0, taps:0, energy:CONFIG.ENERGY_MAX, lastT:Date.now(),
+  week:weekId(), weekPts:0, best:null, history:{},
+  streak:0, lastDaily:-1, todayTaps:0, tapDay:todayId(),
+  tasks:{},
+}, JSON.parse(localStorage.getItem(KEY) || '{}'));
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+
+function rollover(){
+  const w = weekId();
+  if (S.week !== w){                        // yangi hafta — natijani saqlab, nolga tushiramiz
+    S.history[S.week] = S.weekPts;
+    S.week = w; S.weekPts = 0;
+  }
+  if (S.tapDay !== todayId()){ S.tapDay = todayId(); S.todayTaps = 0; S.tasks.tap500 = null; S.tasks.partner = null; }
+  if (S.lastDaily < todayId()-1) S.streak = 0;  // kun o'tkazib yuborilsa — streak uziladi
+}
+function earn(n){ S.bal += n; S.weekPts += n; save(); render(); }
+
+/* ========== Reyting (DEMO) ==========
+   Haqiqiy reyting server (bot backend) dan kelishi kerak.
+   fetchLeaderboard() ni o'z API'ingizga almashtiring. */
+const NAMES = ['Sardor','Malika','Javohir','Dilnoza','Bekzod','Nigora','Aziz','Madina','Shoxrux','Kamola','Otabek','Zarina','Jasur','Sevara','Ulugbek','Mohira','Timur','Laylo'];
+const COLORS = ['#7c5cff','#22e4ff','#b44cff','#ff5c8a','#ffb020','#3ddc97','#5c8aff','#ff7a45'];
+function rng(seed){ return () => (seed = (seed*16807) % 2147483647, (seed-1)/2147483646); }
+function botsFor(wid, progress){
+  const r = rng(wid*7919+13), used = new Set(), out=[];
+  for (let i=0;i<14;i++){
+    let n; do { n = NAMES[Math.floor(r()*NAMES.length)] } while(used.has(n)); used.add(n);
+    const full = Math.round((90000 - i*5200) * (0.8 + r()*0.4));
+    out.push({id:'b'+i, name:n + (r()>.5 ? '_'+Math.floor(r()*99) : ''), pts:Math.round(full*progress), color:COLORS[i%COLORS.length]});
+  }
+  return out;
+}
+async function fetchLeaderboard(which){
+  const ws = weekStart(), prog = Math.min(1, Math.max(.03, (local().getTime()-ws)/(7*DAY)));
+  const me = {id:'me', name:tgUser.first_name, pts:S.weekPts, color:'#22e4ff', me:true};
+  if (which === 'prev'){
+    const prevPts = S.history[weekId()-1] || 0;
+    return rank([...botsFor(weekId()-1, 1), {...me, pts:prevPts}]);
+  }
+  return rank([...botsFor(weekId(), prog), me]);
+}
+const rank = arr => arr.sort((a,b)=>b.pts-a.pts).map((p,i)=>({...p, pos:i+1}));
+
+/* ========== Render ========== */
+const $ = id => document.getElementById(id);
+const fmt = n => Math.floor(n).toLocaleString('ru-RU').replace(/,/g,' ');
+let lbMode = 'now';
+
+function render(){
+  ['balTop','balTap','sBal'].forEach(id => $(id).textContent = fmt(S.bal));
+  $('homeWeek').textContent = fmt(S.weekPts);
+  $('sTaps').textContent = fmt(S.taps);
+  $('sBest').textContent = S.best ? '#'+S.best : '—';
+  $('perTap').textContent = CONFIG.PER_TAP;
+  $('enTxt').textContent = Math.floor(S.energy); $('enMax').textContent = CONFIG.ENERGY_MAX;
+  $('enBar').style.width = (S.energy/CONFIG.ENERGY_MAX*100)+'%';
+  renderStreak(); renderTasks();
+}
+
+function renderUser(){
+  const init = (tgUser.first_name||'U')[0].toUpperCase();
+  for (const id of ['avaTop','avaBig']){
+    $(id).innerHTML = tgUser.photo_url ? `<img src="${tgUser.photo_url}">` : init;
+  }
+  $('pName').textContent = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ');
+  $('pUser').textContent = tgUser.username ? '@'+tgUser.username : '';
+  $('refLink').value = refLink();
+}
+
+function renderPodium(){
+  const order = [1,0,2];
+  $('podium').innerHTML = order.map(i => `
+    <div class="pod p${i+1}"><div class="ico">${CONFIG.PRIZES[i].ico}</div>
+      <div class="pl">${i+1}-O'RIN</div><div class="pz">${CONFIG.PRIZES[i].name}</div></div>`).join('');
+}
+
+function renderStreak(){
+  const claimedToday = S.lastDaily === todayId();
+  const cur = claimedToday ? S.streak-1 : S.streak % 7;
+  $('streak').innerHTML = CONFIG.DAILY.map((v,i)=>{
+    const cls = i < (claimedToday ? S.streak%7||7 : S.streak%7) ? 'got' : (i===cur && !claimedToday ? 'today':'');
+    return `<div class="day ${cls}">${i+1}-kun<b>${v>=1000? v/1000+'k':v}</b></div>`;
+  }).join('');
+  $('streakTxt').textContent = `${S.streak%7 || (S.streak?7:0)} / 7`;
+  const b = $('dailyBtn');
+  b.disabled = claimedToday;
+  b.textContent = claimedToday ? 'Ertaga qaytib keling ✓' : `Bonusni olish · +${fmt(CONFIG.DAILY[S.streak%7])}`;
+}
+
+function claimDaily(){
+  if (S.lastDaily === todayId()) return;
+  const amt = CONFIG.DAILY[S.streak % 7];
+  S.streak++; S.lastDaily = todayId();
+  haptic('medium'); toast(`+${fmt(amt)} UC kunlik bonus!`); earn(amt);
+}
+
+/* ----- Vazifalar ----- */
+function taskState(t){
+  const st = S.tasks[t.id] || {};
+  if (t.type==='taps')   return {prog:Math.min(S.todayTaps,t.goal), goal:t.goal, done:st.done};
+  if (t.type==='streak') return {prog:Math.min(S.streak,t.goal), goal:t.goal, done:st.done};
+  if (t.type==='timer')  return {prog:st.count||0, goal:t.limit, done:(st.count||0)>=t.limit};
+  return {prog:st.done?1:0, goal:1, done:st.done};
+}
+function renderTasks(){
+  $('taskList').innerHTML = CONFIG.TASKS.map(t=>{
+    const s = taskState(t);
+    const ready = (t.type==='taps'||t.type==='streak') && s.prog>=s.goal && !s.done;
+    let btn = s.done ? `<button class="btn done">✓</button>`
+      : ready ? `<button class="btn grad" onclick="doTask('${t.id}')">Olish</button>`
+      : (t.type==='taps'||t.type==='streak') ? `<button class="btn ghost" onclick="go('${t.type==='taps'?'tap':'home'}')">O'tish</button>`
+      : `<button class="btn" id="tb-${t.id}" onclick="doTask('${t.id}')">${t.type==='timer'?'Ochish':t.type==='share'?'Ulashish':'Obuna'}</button>`;
+    const extra = t.type==='timer' ? ` · ${t.sec} soniya qoling` : '';
+    return `<div class="task"><div class="t-ico">${t.ico}</div><div class="t-body">
+      <h4>${t.title}</h4>
+      <div class="t-meta"><b>+${fmt(t.reward)}</b><i class="uc sm"></i>· ${fmt(s.prog)}/${fmt(s.goal)}${extra}</div>
+      <div class="t-bar"><i style="width:${s.prog/s.goal*100}%"></i></div></div>${btn}</div>`;
+  }).join('');
+}
+function openLink(url){ if (tg?.openTelegramLink && url.startsWith('https://t.me/')) tg.openTelegramLink(url); else if (tg?.openLink) tg.openLink(url); else window.open(url,'_blank'); }
+function doTask(id){
+  const t = CONFIG.TASKS.find(x=>x.id===id), st = S.tasks[id] = S.tasks[id] || {};
+  if (t.type==='link'){
+    openLink(t.url);
+    // Haqiqiy tekshiruv: bot backend getChatMember orqali obunani tasdiqlashi kerak.
+    setTimeout(()=>{ st.done = true; toast(`+${fmt(t.reward)} UC`); earn(t.reward); }, 3000);
+  } else if (t.type==='timer'){
+    openLink(t.url);
+    const opened = Date.now(), btn = $('tb-'+id);
+    if (btn){ btn.disabled = true; btn.textContent = '...'; }
+    const back = () => {
+      if (document.visibilityState !== 'visible') return;
+      document.removeEventListener('visibilitychange', back);
+      if (Date.now()-opened >= t.sec*1000){ st.count = (st.count||0)+1; toast(`+${fmt(t.reward)} UC`); earn(t.reward); }
+      else { toast(`Kamida ${t.sec} soniya qoling`); render(); }
+    };
+    document.addEventListener('visibilitychange', back);
+    setTimeout(()=>{ if(document.visibilityState==='visible'){ document.removeEventListener('visibilitychange', back); render(); } }, 1500);
+  } else if (t.type==='share'){
+    shareRef(); setTimeout(()=>{ st.done = true; toast(`+${fmt(t.reward)} UC`); earn(t.reward); }, 1500);
+  } else {
+    st.done = true; haptic('medium'); toast(`+${fmt(t.reward)} UC`); earn(t.reward);
+  }
+  save();
+}
+
+/* ----- Tap ----- */
+const orb = $('orb');
+orb.addEventListener('pointerdown', e=>{
+  if (S.energy < CONFIG.PER_TAP){ toast('Energiya tugadi ⚡'); return; }
+  S.energy -= CONFIG.PER_TAP; S.taps++; S.todayTaps++;
+  earn(CONFIG.PER_TAP); haptic('light');
+  orb.classList.add('hit'); setTimeout(()=>orb.classList.remove('hit'),80);
+  const f = document.createElement('div'); f.className='float'; f.textContent='+'+CONFIG.PER_TAP;
+  f.style.left=(e.clientX-14)+'px'; f.style.top=(e.clientY-20)+'px';
+  document.body.appendChild(f); setTimeout(()=>f.remove(),900);
+});
+function regen(){
+  const now = Date.now(), dt = (now - S.lastT)/1000; S.lastT = now;
+  S.energy = Math.min(CONFIG.ENERGY_MAX, S.energy + dt*CONFIG.ENERGY_REGEN);
+}
+
+/* ----- Top ----- */
+function lbView(v, el){
+  lbMode = v;
+  document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on', b===el));
+  renderLB();
+}
+async function renderLB(){
+  const isPrize = lbMode==='prizes';
+  $('lb').style.display = isPrize ? 'none':'block';
+  $('prizeList').style.display = isPrize ? 'grid':'none';
+  $('meBox').style.display = isPrize ? 'none':'block';
+  if (isPrize){
+    $('lbTitle').textContent = 'SOVG\'ALAR'; $('lbSub').textContent = 'har hafta';
+    $('prizeList').innerHTML = CONFIG.PRIZES.map((p,i)=>`<div class="prize"><b>#${i+1}</b>${p.ico} ${p.name}</div>`).join('');
+    return;
+  }
+  const list = await fetchLeaderboard(lbMode);
+  const me = list.find(p=>p.me);
+  if (lbMode==='now'){
+    $('homeRank').textContent = '#'+me.pos;
+    if (me.pos<=10 && (!S.best || me.pos<S.best)){ S.best = me.pos; save(); }
+  }
+  $('lbTitle').textContent = lbMode==='now' ? 'TOP 10 · BU HAFTA' : 'O\'TGAN HAFTA';
+  $('lbSub').innerHTML = `Jami: <b>${list.length}</b> o'yinchi`;
+  $('lb').innerHTML = list.slice(0,10).map(p=>`
+    <li class="${p.me?'me':''}"><div class="pos">${p.pos}</div>
+      <div class="ava" style="background:${p.color}">${p.name[0].toUpperCase()}</div>
+      <div class="who"><b>${p.me?p.name+' (siz)':p.name}</b><small>${CONFIG.PRIZES[p.pos-1].ico} ${CONFIG.PRIZES[p.pos-1].name}</small></div>
+      <div class="pts">${fmt(p.pts)}<i class="uc sm"></i></div></li>`).join('');
+  const gap = me.pos>10 ? list[9].pts - me.pts + 1 : 0;
+  $('meBox').innerHTML = me.pos<=10
+    ? `<div class="row-h"><div><div class="muted">Sizning o'rningiz</div><b class="brand" style="font-size:22px">#${me.pos}</b></div><div style="text-align:right;color:var(--lime);font-weight:800">${lbMode==='now'?'Top-10 dasiz! 🔥':'Sovg\'a qo\'lga kiritildi 🎉'}</div></div>`
+    : `<div class="row-h"><div><div class="muted">Sizning o'rningiz</div><b class="brand" style="font-size:22px">#${me.pos}</b></div><div style="text-align:right"><div class="muted">Top-10 gacha</div><b style="color:var(--cyan)">${fmt(gap)} UC</b></div></div>
+       ${lbMode==='now'?'<button class="btn grad wide" style="margin-top:12px" onclick="go(\'tap\')">Ochko yig\'ish</button>':''}`;
+}
+
+/* ----- Taymer ----- */
+function tick(){
+  rollover(); regen();
+  const left = weekStart() + 7*DAY - local().getTime();
+  const d = Math.floor(left/DAY), h = Math.floor(left/36e5)%24, m = Math.floor(left/6e4)%60, s = Math.floor(left/1e3)%60;
+  $('tD').textContent = d; $('tH').textContent = String(h).padStart(2,'0');
+  $('tM').textContent = String(m).padStart(2,'0'); $('tS').textContent = String(s).padStart(2,'0');
+  $('enTxt').textContent = Math.floor(S.energy);
+  $('enBar').style.width = (S.energy/CONFIG.ENERGY_MAX*100)+'%';
+}
+
+/* ----- Navigatsiya / yordamchi ----- */
+function go(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on', x.id==='p-'+p));
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on', b.dataset.p===p));
+  if (p==='top') renderLB();
+  haptic('soft'); window.scrollTo(0,0);
+}
+const refLink = () => `https://t.me/${CONFIG.BOT_USERNAME}?start=ref_${tgUser.id}`;
+function shareRef(){
+  const text = 'ULTRACOIN da UC yig\'ib, haftalik Top-10 ga kir va sovg\'a ol! 🚀';
+  const url = `https://t.me/share/url?url=${encodeURIComponent(refLink())}&text=${encodeURIComponent(text)}`;
+  tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url,'_blank');
+}
+function copyRef(){ navigator.clipboard?.writeText(refLink()); toast('Havola nusxalandi ✓'); }
+let tt; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),1800); }
+
+/* ----- Ishga tushirish ----- */
+rollover(); regen(); save();
+renderUser(); renderPodium(); render(); renderLB(); tick();
+setInterval(tick, 1000);
+setInterval(save, 5000);
+document.addEventListener('visibilitychange', save);
+</script>
+</body>
+</html>
