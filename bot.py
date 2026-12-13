@@ -13,6 +13,7 @@ import html
 import json
 import logging
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -57,6 +58,9 @@ DEFAULT_CONFIG = {
     "energy_max": 1000, "regen": 2, "per_tap": 1,
     "daily": [100, 200, 300, 500, 800, 1200, 2000],
     "ref_bonus": 2000,
+    "ref2_bonus": 500,     # do'stingizning do'sti qo'shilsa (2-daraja)
+    "ref_percent": 10,     # do'stlar topgan tanganing necha foizi sizga
+    "promo_channel": "",   # promokod posti joylanadigan kanal (@kanal)
     "intro_seconds": 3,
     "tour_end": "2026-12-31",   # turnir shu kun 23:59 gacha; "" — haftalik turnir
     "admins": [],          # paneldan qo'shilgan adminlar (.env dagilar — asosiy egalar)
@@ -189,6 +193,8 @@ CREATE TABLE IF NOT EXISTS tasks(user_id INTEGER, task TEXT, day INTEGER, count 
   PRIMARY KEY(user_id, task, day));
 CREATE TABLE IF NOT EXISTS ref_log(user_id INTEGER PRIMARY KEY, ref_id INTEGER, day INTEGER, week INTEGER, ts REAL);
 CREATE INDEX IF NOT EXISTS ref_week ON ref_log(week, ref_id);
+CREATE TABLE IF NOT EXISTS promos(code TEXT PRIMARY KEY, reward INTEGER, max_uses INTEGER, used INTEGER DEFAULT 0, expires REAL, created REAL);
+CREATE TABLE IF NOT EXISTS promo_uses(code TEXT, user_id INTEGER, ts REAL, PRIMARY KEY(code, user_id));
 CREATE TABLE IF NOT EXISTS ad_watch(user_id INTEGER, day INTEGER, n INTEGER, PRIMARY KEY(user_id, day));
 CREATE TABLE IF NOT EXISTS ad_rewards(user_id INTEGER, day INTEGER, n INTEGER, PRIMARY KEY(user_id, day));
 CREATE TABLE IF NOT EXISTS winners(week INTEGER, pos INTEGER, user_id INTEGER, pts INTEGER, prize TEXT, PRIMARY KEY(week, pos));
@@ -201,7 +207,7 @@ CREATE TABLE IF NOT EXISTS payments(charge_id TEXT PRIMARY KEY, user_id INTEGER,
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, user_id INTEGER, ts REAL);
 """)
-for col in ("banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0", "verified INTEGER DEFAULT 0", "dup INTEGER DEFAULT 0", "lang TEXT"):
+for col in ("refs2 INTEGER DEFAULT 0", "ref_cash REAL DEFAULT 0", "banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0", "verified INTEGER DEFAULT 0", "dup INTEGER DEFAULT 0", "lang TEXT"):
     try:
         db.execute(f"ALTER TABLE users ADD COLUMN {col}")
         if col.startswith("ref_paid"):
@@ -300,6 +306,19 @@ def parse_ref(arg, uid):
 def earn(uid, n):
     db.execute("UPDATE users SET bal=MAX(0, bal+?) WHERE id=?", (n, uid)); db.commit()
 
+def share_ref(uid, n):
+    """Do'st topgan tanganing ref_percent foizi taklif qilganga (kasr qismi yig'ilib boradi)"""
+    pct = cfg().get("ref_percent", 0)
+    u = get_user(uid)
+    if n <= 0 or pct <= 0 or not u or not u["ref_by"] or not u["ref_paid"]:
+        return
+    r = get_user(u["ref_by"])
+    if not r or r["banned"]:
+        return
+    old = r["ref_cash"] or 0
+    new = old + n * pct / 100
+    db.execute("UPDATE users SET ref_cash=?, bal=bal+? WHERE id=?", (new, int(new) - int(old), r["id"])); db.commit()
+
 def current_energy(u):
     c = cfg()
     return min(c["energy_max"], u["energy"] + (time.time() - u["energy_ts"]) * c["regen"])
@@ -328,6 +347,15 @@ async def credit_ref(uid):
     db.execute("UPDATE users SET refs=refs+1 WHERE id=?", (ref,))
     db.commit()
     earn(ref, b); earn(uid, b)
+    r2 = (get_user(ref) or {"ref_by": None})["ref_by"]          # 2-daraja: do'stning do'sti
+    b2 = cfg().get("ref2_bonus", 0)
+    if r2 and r2 != uid and b2 > 0 and get_user(r2) and not get_user(r2)["banned"]:
+        db.execute("UPDATE users SET refs2=refs2+1 WHERE id=?", (r2,)); db.commit()
+        earn(r2, b2)
+        try:
+            await bot.send_message(r2, tr(get_user(r2)["lang"], "ref2_joined", name=html.escape(u["name"] or ""), b=fmt(b2)))
+        except Exception:
+            pass
     try:
         await bot.send_message(ref, tr(get_user(ref)["lang"], "ref_joined", name=html.escape(u["name"] or ""), b=fmt(b),
                                        n=week_refs(ref, period_id())))
@@ -340,16 +368,25 @@ TR = {
            "check": "✅ Tekshirish", "not_subbed": "❌ Hali hamma kanalga obuna bo'lmadingiz", "thanks": "✅ Rahmat!",
            "ref_joined": "🎉 <b>{name}</b> sizning havolangiz orqali qo'shildi!\n+{b} UltraCoin · bu hafta: {n} ta do'st",
            "forward": "👇 Quyidagi postni do'stlaringizga forward qiling:",
+           "ref2_joined": "👥 Do'stingiz orqali <b>{name}</b> qo'shildi!\n+{b} UltraCoin (2-daraja bonusi)",
+           "promo_ok": "🎉 Promokod faollashdi! <b>+{b} UltraCoin</b>", "promo_used": "ℹ️ Bu promokodni allaqachon ishlatgansiz",
+           "promo_bad": "❌ Promokod topilmadi", "promo_end": "⌛ Promokod tugagan",
            "maint": "🛠 <b>Texnik ishlar olib borilmoqda</b>\n\nBot tez orada yana ishlaydi. Biroz kuting 🙏"},
     "ru": {"subs": "📢 <b>Чтобы пользоваться ботом, подпишитесь на каналы ниже</b>, затем нажмите «✅ Проверить».",
            "check": "✅ Проверить", "not_subbed": "❌ Вы подписались не на все каналы", "thanks": "✅ Спасибо!",
            "ref_joined": "🎉 <b>{name}</b> присоединился по вашей ссылке!\n+{b} UltraCoin · за неделю: {n} друзей",
            "forward": "👇 Перешлите этот пост друзьям:",
+           "ref2_joined": "👥 Через вашего друга присоединился <b>{name}</b>!\n+{b} UltraCoin (бонус 2-го уровня)",
+           "promo_ok": "🎉 Промокод активирован! <b>+{b} UltraCoin</b>", "promo_used": "ℹ️ Вы уже использовали этот промокод",
+           "promo_bad": "❌ Промокод не найден", "promo_end": "⌛ Промокод закончился",
            "maint": "🛠 <b>Идут технические работы</b>\n\nБот скоро снова заработает. Немного подождите 🙏"},
     "en": {"subs": "📢 <b>To use the bot, subscribe to the channels below</b>, then tap «✅ Check».",
            "check": "✅ Check", "not_subbed": "❌ You haven't joined all channels yet", "thanks": "✅ Thanks!",
            "ref_joined": "🎉 <b>{name}</b> joined via your link!\n+{b} UltraCoin · this week: {n} friends",
            "forward": "👇 Forward this post to your friends:",
+           "ref2_joined": "👥 <b>{name}</b> joined via your friend!\n+{b} UltraCoin (level-2 bonus)",
+           "promo_ok": "🎉 Promo code activated! <b>+{b} UltraCoin</b>", "promo_used": "ℹ️ You already used this promo code",
+           "promo_bad": "❌ Promo code not found", "promo_end": "⌛ Promo code has ended",
            "maint": "🛠 <b>Maintenance in progress</b>\n\nThe bot will be back soon. Please wait 🙏"},
 }
 
@@ -464,6 +501,8 @@ def state(uid, missing=None):
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
         "tads_app": c.get("tads_app", ""),
+        "refs2": u["refs2"] or 0, "ref_cash": int(u["ref_cash"] or 0),
+        "ref2_bonus": c.get("ref2_bonus", 0), "ref_percent": c.get("ref_percent", 0),
         "monetag": {**ad_net(c), "reward": c.get("monetag_reward", 0),
                     "left": max(0, c.get("monetag_daily", 0) - ad_today(uid, "ad_watch"))} if ad_net(c) else None,
     }
@@ -593,6 +632,7 @@ async def api_tap(request):
     db.execute("UPDATE users SET taps=taps+?, energy=?, energy_ts=?, today_taps=?, tap_day=?, bal=bal+? WHERE id=?",
                (n, energy - n * c["per_tap"], time.time(), tt, today, n * c["per_tap"], uid))
     db.commit()
+    share_ref(uid, n * c["per_tap"])
     return J(accepted=n, state=state(uid))
 
 def ad_today(uid, table="ad_rewards"):
@@ -627,7 +667,7 @@ async def api_adwatch(request):
     if ad_today(uid, "ad_watch") >= c.get("monetag_daily", 0):
         raise ApiError("Bugungi limit tugadi")
     db.execute("INSERT INTO ad_watch(user_id,day,n) VALUES(?,?,1) ON CONFLICT(user_id,day) DO UPDATE SET n=n+1", (uid, day_id()))
-    earn(uid, int(c.get("monetag_reward", 0)))
+    earn(uid, int(c.get("monetag_reward", 0))); share_ref(uid, int(c.get("monetag_reward", 0)))
     return J(reward=int(c.get("monetag_reward", 0)), state=state(uid))
 
 async def api_adtask(request):
@@ -639,8 +679,80 @@ async def api_adtask(request):
     if ad_today(uid) >= c.get("adsgram_daily", 0):
         raise ApiError("Bugungi limit tugadi")
     db.execute("INSERT INTO ad_rewards(user_id,day,n) VALUES(?,?,1) ON CONFLICT(user_id,day) DO UPDATE SET n=n+1", (uid, day_id()))
-    earn(uid, int(c.get("adsgram_reward", 0)))
+    earn(uid, int(c.get("adsgram_reward", 0))); share_ref(uid, int(c.get("adsgram_reward", 0)))
     return J(reward=int(c.get("adsgram_reward", 0)), state=state(uid))
+
+def redeem_promo(uid, code):
+    """→ (kalit, mukofot): promo_ok / promo_used / promo_bad / promo_end"""
+    code = str(code or "").strip().upper()[:32]
+    p = q1("SELECT * FROM promos WHERE code=?", code) if code else None
+    u = get_user(uid)
+    if not p or not u or u["banned"]:
+        return "promo_bad", 0
+    if q1("SELECT 1 FROM promo_uses WHERE code=? AND user_id=?", code, uid):
+        return "promo_used", 0
+    if (p["max_uses"] and p["used"] >= p["max_uses"]) or (p["expires"] and time.time() > p["expires"]):
+        return "promo_end", 0
+    if u["dup"]:                       # 1 qurilmada ikkinchi hisob — promokod berilmaydi
+        return "promo_bad", 0
+    db.execute("INSERT INTO promo_uses(code,user_id,ts) VALUES(?,?,?)", (code, uid, time.time()))
+    db.execute("UPDATE promos SET used=used+1 WHERE code=?", (code,))
+    db.commit()
+    earn(uid, p["reward"])
+    return "promo_ok", p["reward"]
+
+async def api_promo(request):
+    uid = await auth(request)
+    key, b = redeem_promo(uid, (await body(request)).get("code"))
+    if key != "promo_ok":
+        raise ApiError(re.sub(r"<[^>]+>", "", tr(get_user(uid)["lang"], key, b=fmt(b))))
+    return J(reward=b, state=state(uid))
+
+def promo_link(code): return f"https://t.me/{BOT_USERNAME}?start=promo_{code}"
+
+def promo_dict(p):
+    return {**dict(p), "link": promo_link(p["code"])}
+
+async def post_promo(p, channel, text=""):
+    left = f"Birinchi <b>{p['max_uses']}</b> kishi" if p["max_uses"] else "Hamma"
+    text = text.strip() or (f"🎁 <b>Promokod!</b>\n\n{left} <b>{fmt(p['reward'])} UltraCoin</b> oladi!\n"
+                            f"🔑 Kod: <code>{p['code']}</code>\n\n👇 Tugmani bosing va tangani oling")
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🎁 Tangani olish", url=promo_link(p["code"]))]])
+    await bot.send_message(channel, text, reply_markup=kb)
+
+async def api_admin_promo(request):
+    await admin_auth(request)
+    b = await body(request)
+    if b.get("delete"):
+        db.execute("DELETE FROM promos WHERE code=?", (str(b["delete"]).upper(),)); db.commit()
+        return J(ok=True)
+    if b.get("post"):
+        p = q1("SELECT * FROM promos WHERE code=?", str(b["post"]).upper())
+        ch = norm_channel(b.get("channel") or cfg().get("promo_channel"))
+        if not p or not ch:
+            raise ApiError("Promokod yoki kanal topilmadi")
+        try:
+            await post_promo(p, ch, str(b.get("text") or ""))
+        except Exception as e:
+            raise ApiError(f"Kanalga yuborib bo'lmadi (bot kanalda adminmi?): {e}")
+        return J(ok=True)
+    code = re.sub(r"[^A-Z0-9_]", "", str(b.get("code") or "").upper())[:32] or uuid.uuid4().hex[:8].upper()
+    reward = _int(b.get("reward"), 1)
+    if q1("SELECT 1 FROM promos WHERE code=?", code):
+        raise ApiError("Bunday promokod bor")
+    hours = _int(b.get("hours"), 0, 24 * 365)
+    db.execute("INSERT INTO promos(code,reward,max_uses,used,expires,created) VALUES(?,?,?,0,?,?)",
+               (code, reward, _int(b.get("max_uses"), 0), time.time() + hours * 3600 if hours else None, time.time()))
+    db.commit()
+    p = q1("SELECT * FROM promos WHERE code=?", code)
+    ch = norm_channel(b.get("channel") or "")
+    if ch:
+        c = deepcopy(cfg()); c["promo_channel"] = ch; save_cfg(c)
+        try:
+            await post_promo(p, ch, str(b.get("text") or ""))
+        except Exception as e:
+            return J(ok=True, promo=promo_dict(p), warn=f"Promokod yaratildi, lekin kanalga yuborilmadi (bot kanalda adminmi?): {e}")
+    return J(ok=True, promo=promo_dict(p))
 
 async def api_daily(request):
     uid = await auth(request)
@@ -650,7 +762,7 @@ async def api_daily(request):
         raise ApiError("Bugungi bonus olingan")
     amount = cfg()["daily"][filled]
     db.execute("UPDATE users SET streak=?, last_daily=? WHERE id=?", (streak + 1, day_id(), uid))
-    earn(uid, amount)
+    earn(uid, amount); share_ref(uid, amount)
     return J(reward=amount, state=state(uid))
 
 async def api_task(request):
@@ -686,7 +798,7 @@ async def api_task(request):
         raise ApiError("Hali bajarilmagan")
     db.execute("INSERT INTO tasks(user_id,task,day,count,started) VALUES(?,?,?,1,0) ON CONFLICT(user_id,task,day) "
                "DO UPDATE SET count=?, started=0", (uid, t["id"], day, cnt + 1))
-    earn(uid, int(t["reward"]))
+    earn(uid, int(t["reward"])); share_ref(uid, int(t["reward"]))
     return J(reward=int(t["reward"]), state=state(uid))
 
 async def api_top(request):
@@ -863,7 +975,8 @@ async def api_admin_get(request):
     return J(config=cfg(), stats=stats(), bot=BOT_USERNAME, admins=admins,
              items=[item_dict(r) for r in qa("SELECT * FROM items ORDER BY id DESC")],
              auctions=[auction_dict(r) for r in qa("SELECT * FROM auctions ORDER BY id DESC LIMIT 30")],
-             requests=[dict(r) for r in reqs])
+             requests=[dict(r) for r in reqs],
+             promos=[promo_dict(r) for r in qa("SELECT * FROM promos ORDER BY created DESC LIMIT 50")])
 
 def norm_channel(ch):
     ch = str(ch or "").strip()
@@ -924,6 +1037,10 @@ async def api_admin_save(request):
             if v and not v.isdigit():
                 raise ApiError("RichAds pubId va appId faqat raqam bo'ladi")
             c[k] = v
+    if "ref_percent" in b:
+        c["ref_percent"] = _int(b["ref_percent"], 0, 50)
+    if "ref2_bonus" in b:
+        c["ref2_bonus"] = _int(b["ref2_bonus"], 0)
     for k in ("adsgram_reward", "adsgram_daily", "monetag_reward", "monetag_daily"):
         if k in b:
             c[k] = _int(b[k], 0)
@@ -1245,7 +1362,7 @@ def make_app():
     r = app.router
     r.add_get("/", index)
     r.add_get("/api/me", api_me)
-    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/claim", api_claim),
+    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/promo", api_promo), ("/api/admin/promo", api_admin_promo), ("/api/claim", api_claim),
                     ("/api/bid", api_bid), ("/api/captcha", api_captcha), ("/api/buy", api_buy), ("/api/share", api_share),
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),
@@ -1306,6 +1423,11 @@ async def cmd_start(m: Message, command: CommandObject):
     miss = await missing_channels(uid)
     if miss:
         return await m.answer(tr(lang, "subs"), reply_markup=subs_kb(miss, lang))
+    if (command.args or "").startswith("promo_"):
+        key, b = redeem_promo(uid, command.args[6:])
+        await m.answer(tr(lang, key, b=fmt(b)), reply_markup=open_kb("🪙 Ilovani ochish", "home") if key == "promo_ok" else None)
+        if key == "promo_ok":
+            return
     await send_welcome(uid)
 
 @router.callback_query(F.data == "subs_check")
