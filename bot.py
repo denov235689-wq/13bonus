@@ -61,6 +61,11 @@ DEFAULT_CONFIG = {
     "ref_bonus": 2000,
     "ref2_bonus": 500,     # do'stingizning do'sti qo'shilsa (2-daraja)
     "ref_percent": 10,     # do'stlar topgan tanganing necha foizi sizga
+    "spin_daily": 1,       # kuniga bepul aylantirish
+    "spin_friend": 1,      # har bir taklif qilingan do'st uchun qo'shimcha aylantirish
+    # Omad barabani: belgi, ehtimol og'irligi, 3 ta bir xil chiqsa yutuq
+    "spin_symbols": [["🪙", 30, 300], ["⭐", 25, 500], ["🍀", 20, 800], ["💎", 12, 2000], ["🎁", 8, 5000], ["7️⃣", 5, 10000]],
+    "spin_pair": 100,      # 2 ta bir xil chiqsa
     "bug_reward": 500,     # tuzatilgan xato uchun xabar bergan odamga mukofot
     "promo_channel": "",   # promokod posti joylanadigan kanal (@kanal)
     "intro_seconds": 3,
@@ -210,7 +215,7 @@ CREATE TABLE IF NOT EXISTS payments(charge_id TEXT PRIMARY KEY, user_id INTEGER,
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, user_id INTEGER, ts REAL);
 """)
-for col in ("refs2 INTEGER DEFAULT 0", "ref_cash REAL DEFAULT 0", "banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0", "verified INTEGER DEFAULT 0", "dup INTEGER DEFAULT 0", "lang TEXT"):
+for col in ("spins INTEGER DEFAULT 0", "spin_day INTEGER DEFAULT 0", "spin_used INTEGER DEFAULT 0", "refs2 INTEGER DEFAULT 0", "ref_cash REAL DEFAULT 0", "banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0", "verified INTEGER DEFAULT 0", "dup INTEGER DEFAULT 0", "lang TEXT"):
     try:
         db.execute(f"ALTER TABLE users ADD COLUMN {col}")
         if col.startswith("ref_paid"):
@@ -350,6 +355,8 @@ async def credit_ref(uid):
     db.execute("UPDATE users SET refs=refs+1 WHERE id=?", (ref,))
     db.commit()
     earn(ref, b); earn(uid, b)
+    if cfg().get("spin_friend", 0) > 0:
+        db.execute("UPDATE users SET spins=spins+? WHERE id=?", (cfg()["spin_friend"], ref)); db.commit()
     r2 = (get_user(ref) or {"ref_by": None})["ref_by"]          # 2-daraja: do'stning do'sti
     b2 = cfg().get("ref2_bonus", 0)
     if r2 and r2 != uid and b2 > 0 and get_user(r2) and not get_user(r2)["banned"]:
@@ -507,6 +514,7 @@ def state(uid, missing=None):
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
         "tads_app": c.get("tads_app", ""),
+        "spin": spin_info(u),
         "refs2": u["refs2"] or 0, "ref_cash": int(u["ref_cash"] or 0),
         "ref2_bonus": c.get("ref2_bonus", 0), "ref_percent": c.get("ref_percent", 0),
         "monetag": {**ad_net(c), "reward": c.get("monetag_reward", 0),
@@ -759,6 +767,37 @@ async def api_admin_promo(request):
         except Exception as e:
             return J(ok=True, promo=promo_dict(p), warn=f"Promokod yaratildi, lekin kanalga yuborilmadi (bot kanalda adminmi?): {e}")
     return J(ok=True, promo=promo_dict(p))
+
+# ---------- Omad barabani ----------
+def spin_info(u):
+    c = cfg()
+    used = u["spin_used"] if u["spin_day"] == day_id() else 0
+    return {"free": max(0, c.get("spin_daily", 0) - used), "bonus": u["spins"] or 0,
+            "symbols": [x[0] for x in c["spin_symbols"]], "pays": [x[2] for x in c["spin_symbols"]],
+            "pair": c.get("spin_pair", 0), "friend": c.get("spin_friend", 0)}
+
+async def api_spin(request):
+    import random
+    uid = await auth(request)
+    u, c = get_user(uid), cfg()
+    info = spin_info(u)
+    if info["free"] > 0:          # avval kunlik bepul, keyin do'stlardan kelganlari
+        today = day_id()
+        used = (u["spin_used"] if u["spin_day"] == today else 0) + 1
+        db.execute("UPDATE users SET spin_day=?, spin_used=? WHERE id=?", (today, used, uid))
+    elif info["bonus"] > 0:
+        db.execute("UPDATE users SET spins=spins-1 WHERE id=? AND spins>0", (uid,))
+    else:
+        raise ApiError("Aylantirish qolmadi — ertaga keling yoki do'st taklif qiling")
+    syms = c["spin_symbols"]
+    reels = random.choices(range(len(syms)), weights=[x[1] for x in syms], k=3)
+    counts = {i: reels.count(i) for i in reels}
+    best = max(counts, key=lambda i: (counts[i], syms[i][2]))
+    win = syms[best][2] if counts[best] == 3 else c.get("spin_pair", 0) if counts[best] == 2 else 0
+    db.commit()
+    if win:
+        earn(uid, win)
+    return J(reels=reels, win=win, state=state(uid))
 
 # ---------- Xatolik haqida xabar (bug report) ----------
 async def api_bug(request):
@@ -1105,6 +1144,9 @@ async def api_admin_save(request):
             if v and not v.isdigit():
                 raise ApiError("RichAds pubId va appId faqat raqam bo'ladi")
             c[k] = v
+    for k in ("spin_daily", "spin_friend", "spin_pair"):
+        if k in b:
+            c[k] = _int(b[k], 0, 10**9)
     if "bug_reward" in b:
         c["bug_reward"] = _int(b["bug_reward"], 0)
     if "ref_percent" in b:
@@ -1432,7 +1474,7 @@ def make_app():
     r = app.router
     r.add_get("/", index)
     r.add_get("/api/me", api_me)
-    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/promo", api_promo), ("/api/bug", api_bug), ("/api/admin/bug", api_admin_bug), ("/api/admin/promo", api_admin_promo), ("/api/claim", api_claim),
+    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/promo", api_promo), ("/api/bug", api_bug), ("/api/spin", api_spin), ("/api/admin/bug", api_admin_bug), ("/api/admin/promo", api_admin_promo), ("/api/claim", api_claim),
                     ("/api/bid", api_bid), ("/api/captcha", api_captcha), ("/api/buy", api_buy), ("/api/share", api_share),
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),
