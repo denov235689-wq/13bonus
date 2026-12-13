@@ -63,9 +63,10 @@ DEFAULT_CONFIG = {
     "ref_percent": 10,     # do'stlar topgan tanganing necha foizi sizga
     "spin_daily": 1,       # kuniga bepul aylantirish
     "spin_friend": 1,      # har bir taklif qilingan do'st uchun qo'shimcha aylantirish
-    # Omad barabani: belgi, ehtimol og'irligi, 3 ta bir xil chiqsa yutuq
-    "spin_symbols": [["🪙", 30, 300], ["⭐", 25, 500], ["🍀", 20, 800], ["💎", 12, 2000], ["🎁", 8, 5000], ["7️⃣", 5, 10000]],
-    "spin_pair": 100,      # 2 ta bir xil chiqsa
+    # Ultra Spin (6×5): belgi, ehtimol og'irligi, yutuq [8-9 ta, 10-11 ta, 12+ ta bir xil]
+    "grid_symbols": [["💎", 4, [2000, 5000, 10000]], ["👑", 6, [800, 2000, 5000]], ["🚀", 8, [400, 1000, 2500]],
+                     ["🪙", 10, [250, 600, 1500]], ["🍇", 14, [100, 250, 600]], ["🍉", 15, [80, 200, 500]],
+                     ["🍋", 16, [60, 150, 400]], ["🍒", 17, [50, 120, 300]]],
     "bug_reward": 500,     # tuzatilgan xato uchun xabar bergan odamga mukofot
     "promo_channel": "",   # promokod posti joylanadigan kanal (@kanal)
     "intro_seconds": 3,
@@ -773,11 +774,36 @@ def spin_info(u):
     c = cfg()
     used = u["spin_used"] if u["spin_day"] == day_id() else 0
     return {"free": max(0, c.get("spin_daily", 0) - used), "bonus": u["spins"] or 0,
-            "symbols": [x[0] for x in c["spin_symbols"]], "pays": [x[2] for x in c["spin_symbols"]],
-            "pair": c.get("spin_pair", 0), "friend": c.get("spin_friend", 0)}
+            "symbols": [x[0] for x in c["grid_symbols"]], "pays": [x[2] for x in c["grid_symbols"]],
+            "friend": c.get("spin_friend", 0)}
+
+GRID_C, GRID_R, GRID_MIN = 6, 5, 8
+
+def grid_spin(syms):
+    """6×5 maydon: 8+ bir xil belgi qayerda bo'lsa ham yutadi, yutganlar yo'qolib ustidan yangisi tushadi.
+    → [{"g": 30 ta belgi (ustun bo'yicha), "new": yangi tushgan kataklar, "win": yutgan kataklar, "pay": yutuq}]"""
+    import random
+    w = [x[1] for x in syms]
+    g = [random.choices(range(len(syms)), weights=w, k=GRID_R) for _ in range(GRID_C)]
+    new = list(range(GRID_C * GRID_R))
+    steps = []
+    while len(steps) < 20:
+        flat = [x for col in g for x in col]
+        cnt = {i: flat.count(i) for i in set(flat)}
+        winners = [i for i, n in cnt.items() if n >= GRID_MIN]
+        pay = sum(syms[i][2][0 if cnt[i] < 10 else 1 if cnt[i] < 12 else 2] for i in winners)
+        steps.append({"g": flat, "new": new, "win": [k for k, x in enumerate(flat) if x in winners], "pay": pay})
+        if not winners:
+            break
+        new = []
+        for c in range(GRID_C):
+            keep = [x for x in g[c] if x not in winners]
+            add = GRID_R - len(keep)
+            g[c] = random.choices(range(len(syms)), weights=w, k=add) + keep
+            new += [c * GRID_R + r for r in range(add)]
+    return steps
 
 async def api_spin(request):
-    import random
     uid = await auth(request)
     u, c = get_user(uid), cfg()
     info = spin_info(u)
@@ -789,15 +815,12 @@ async def api_spin(request):
         db.execute("UPDATE users SET spins=spins-1 WHERE id=? AND spins>0", (uid,))
     else:
         raise ApiError("Aylantirish qolmadi — ertaga keling yoki do'st taklif qiling")
-    syms = c["spin_symbols"]
-    reels = random.choices(range(len(syms)), weights=[x[1] for x in syms], k=3)
-    counts = {i: reels.count(i) for i in reels}
-    best = max(counts, key=lambda i: (counts[i], syms[i][2]))
-    win = syms[best][2] if counts[best] == 3 else c.get("spin_pair", 0) if counts[best] == 2 else 0
+    steps = grid_spin(c["grid_symbols"])
+    win = sum(x["pay"] for x in steps)
     db.commit()
     if win:
         earn(uid, win)
-    return J(reels=reels, win=win, state=state(uid))
+    return J(steps=steps, win=win, state=state(uid))
 
 # ---------- Xatolik haqida xabar (bug report) ----------
 async def api_bug(request):
@@ -1144,7 +1167,7 @@ async def api_admin_save(request):
             if v and not v.isdigit():
                 raise ApiError("RichAds pubId va appId faqat raqam bo'ladi")
             c[k] = v
-    for k in ("spin_daily", "spin_friend", "spin_pair"):
+    for k in ("spin_daily", "spin_friend"):
         if k in b:
             c[k] = _int(b[k], 0, 10**9)
     if "bug_reward" in b:

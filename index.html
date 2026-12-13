@@ -193,14 +193,44 @@ adsgram-task{display:block;--adsgram-task-font-size:15px;--adsgram-task-icon-siz
 .adr{display:inline-flex;align-items:center;gap:4px;font-weight:800;color:var(--gold,#fbbf24);font-size:13px}
 </style>
 <style>
-.spin .reels{display:flex;gap:10px;justify-content:center;margin:4px 0 10px}
-.spin .reel{width:78px;height:78px;border-radius:18px;display:grid;place-items:center;font-size:42px;background:rgba(0,0,0,.28);border:1px solid var(--line);box-shadow:inset 0 2px 10px rgba(0,0,0,.35);transition:transform .15s}
-.spin .reel.go{animation:rspin .09s linear infinite}
-.spin .reel.hit{border-color:var(--gold,#fbbf24);box-shadow:0 0 18px rgba(251,191,36,.55)}
-@keyframes rspin{0%{transform:translateY(-3px)}50%{transform:translateY(3px)}100%{transform:translateY(-3px)}}
-.spin-res{text-align:center;font-weight:800;min-height:22px;margin-bottom:8px}
-.pays{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px;font-size:12px}
-.pays span{background:rgba(255,255,255,.06);border-radius:8px;padding:3px 7px}
+.uspin{position:relative;margin:22px 0 6px;padding:16px 12px 14px;border-radius:26px;overflow:hidden;
+  background:radial-gradient(120% 70% at 50% 0%,#6d28d9 0%,#3b1d8f 38%,#141a46 75%,#0b1030 100%);border:1px solid rgba(167,139,250,.35);
+  box-shadow:0 10px 40px rgba(76,29,149,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+.uspin:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(2px 2px at 12% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 78% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 40% 8%,#c4b5fd,transparent),radial-gradient(2px 2px at 90% 40%,#fde68a,transparent),radial-gradient(1.5px 1.5px at 6% 55%,#a5f3fc,transparent)}
+.us-title{position:relative;text-align:center;font:900 34px/1 'Montserrat',sans-serif;letter-spacing:2px;color:#fff;font-style:italic;
+  text-shadow:0 3px 0 #7c3aed,0 6px 18px rgba(167,139,250,.8)}
+.us-title span{background:linear-gradient(180deg,#fff7c2,#fbbf24 55%,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 3px 0 #b45309) drop-shadow(0 6px 14px rgba(251,191,36,.6))}
+.us-sub{position:relative;text-align:center;font-weight:800;font-size:12px;color:#e9d5ff;margin:6px 0 12px;letter-spacing:.5px;text-transform:uppercase}
+.us-frame{position:relative;padding:7px;border-radius:20px;background:linear-gradient(135deg,#fde68a,#f59e0b 25%,#a78bfa 50%,#22d3ee 75%,#fde68a);
+  box-shadow:0 0 24px rgba(251,191,36,.35)}
+.us-grid{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(5,1fr);gap:4px;padding:6px;border-radius:14px;overflow:hidden;
+  background:linear-gradient(180deg,#1e1b4b,#111536)}
+.us-c{aspect-ratio:1;display:grid;place-items:center;font-size:clamp(22px,7.5vw,34px);border-radius:10px;
+  background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02));box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+.us-c.drop{animation:usdrop .42s cubic-bezier(.3,1.4,.5,1) both}
+.us-c.win{animation:uswin .45s ease-in-out infinite alternate;background:radial-gradient(circle,rgba(251,191,36,.6),rgba(251,191,36,.1));box-shadow:0 0 0 2px #fbbf24,0 0 14px rgba(251,191,36,.7);z-index:1}
+.us-c.pop{animation:uspop .28s ease-in forwards}
+@keyframes usdrop{from{transform:translateY(-260%);opacity:0}to{transform:none;opacity:1}}
+@keyframes uswin{from{transform:scale(1)}to{transform:scale(1.18);filter:drop-shadow(0 0 10px #fbbf24)}}
+@keyframes uspop{to{transform:scale(0) rotate(25deg);opacity:0}}
+.us-burst{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:900 30px 'Montserrat',sans-serif;font-style:italic;color:#fde68a;
+  text-shadow:0 3px 0 #b45309,0 0 22px rgba(251,191,36,.9);opacity:0;transform:scale(.6);transition:.3s}
+.us-burst.on{opacity:1;transform:scale(1)}
+.us-msg{position:relative;text-align:center;font:900 20px 'Montserrat',sans-serif;font-style:italic;color:#fff;margin:12px 0 4px;min-height:26px;
+  text-shadow:0 2px 0 #4c1d95,0 0 14px rgba(167,139,250,.7);text-transform:uppercase}
+.us-ctrl{position:relative;display:flex;align-items:center;justify-content:space-between;padding:4px 6px}
+.us-cnt{width:84px;text-align:center;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:6px 4px}
+.us-cnt b{display:block;font:900 20px 'Montserrat',sans-serif;color:#fde68a}.us-cnt small{font-size:10px;color:#c4b5fd;font-weight:700}
+.us-btn{width:84px;height:84px;border-radius:50%;border:4px solid #e0e7ff;color:#fff;cursor:pointer;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#93c5fd,#2563eb 55%,#1e3a8a);box-shadow:0 6px 0 #1e3a8a,0 10px 24px rgba(37,99,235,.6);transition:transform .1s}
+.us-btn:active{transform:translateY(3px);box-shadow:0 3px 0 #1e3a8a,0 6px 16px rgba(37,99,235,.6)}
+.us-btn:disabled{filter:grayscale(.85) brightness(.7);cursor:default}.us-btn.go:disabled{filter:none}
+.us-btn.go svg{animation:usrot .6s linear infinite}@keyframes usrot{to{transform:rotate(360deg)}}
+.us-info{position:relative;text-align:center;font-size:12px;color:#c4b5fd;margin-top:8px}
+.us-pays{position:relative;margin-top:8px;font-size:12px;color:#e9d5ff}.us-pays summary{text-align:center;cursor:pointer;font-weight:800}
+.us-pays table{width:100%;margin-top:6px;border-collapse:collapse}.us-pays td{padding:3px 4px;text-align:center;border-top:1px solid rgba(255,255,255,.08)}
 </style>
 </head>
 <body>
@@ -286,13 +316,18 @@ adsgram-task{display:block;--adsgram-task-font-size:15px;--adsgram-task-icon-siz
       <button class="btn wide" id="dailyBtn" onclick="claimDaily()">Bonusni olish</button>
     </div>
 
-    <div class="sec">🎰 <span data-i="spin_sec"></span></div>
-    <div class="card spin" id="spinCard">
-      <div class="reels"><div class="reel" id="r0">🪙</div><div class="reel" id="r1">⭐</div><div class="reel" id="r2">🍀</div></div>
-      <div class="spin-res" id="spinRes"></div>
-      <button class="btn wide" id="spinBtn" onclick="doSpin()"></button>
-      <div class="dim" id="spinInfo" style="font-size:12px;text-align:center;margin-top:8px"></div>
-      <div class="pays" id="spinPays"></div>
+    <div class="uspin" id="spinCard">
+      <div class="us-title">ULTRA <span>SPIN</span></div>
+      <div class="us-sub" data-i="spin_rule"></div>
+      <div class="us-frame"><div class="us-grid" id="usGrid"></div><div class="us-burst" id="usBurst"></div></div>
+      <div class="us-msg" id="spinRes"></div>
+      <div class="us-ctrl">
+        <div class="us-cnt"><b id="usFree">0</b><small data-i="spin_free"></small></div>
+        <button class="us-btn" id="spinBtn" onclick="doSpin()" aria-label="Spin"><svg viewBox="0 0 24 24" width="40" height="40"><path fill="currentColor" d="M12 4V1L7.5 5.5 12 10V6.5a5.5 5.5 0 1 1-5.5 5.5H4a8 8 0 1 0 8-8z"/></svg></button>
+        <div class="us-cnt"><b id="usBonus">0</b><small data-i="spin_bonus"></small></div>
+      </div>
+      <div class="us-info" id="spinInfo"></div>
+      <details class="us-pays"><summary data-i="spin_table"></summary><div id="spinPays"></div></details>
     </div>
   </section>
 
@@ -612,7 +647,7 @@ uz: {check:'Tekshirish', subs_title:"Kanallarga obuna bo'ling", subs_desc:"Botda
  inv_empty:"🎒 Inventar bo'sh.<br>Top-10 ga kiring yoki auksionda yuting!", claim_confirm:"Bu sovg'ani Telegram hisobingizga chiqarish so'rovini yuborasizmi?",
  claim_sent:"So'rov yuborildi — admin tez orada beradi", not_subbed:"❌ Hali hamma kanalga obuna bo'lmadingiz", day:'{n}-kun', tomorrow:'Ertaga qaytib keling ✓',
  get_bonus:'Bonusni olish', bad_server:"Server javobi noto'g'ri", cap_title:"Siz robot emasmisiz?", cap_desc:"Javobni tanlang", cap_wrong:"❌ Noto'g'ri, qayta urining",
- spin_sec:'Omad barabani', spin_btn:'Aylantirish', spin_none:'Ertaga keling yoki do\'st taklif qiling', spin_free:'Bugun bepul', spin_bonus:'Do\'stlardan', spin_per:'Har bir do\'st = +{n} aylantirish', spin_win:'Yutuq', spin_lose:'Bu safar omad kelmadi', bug_sec:'Xatolik topdingizmi?', bug_desc:"Nima ishlamadi? Qayerda va qanday bo'ldi — batafsil yozing. Tuzatilsa, sizga mukofot beriladi 🎁", bug_photo:'Skrinshot', bug_send:'Yuborish', bug_ok:'Rahmat! Xabaringiz yuborildi 🙏', promo:'Promokod', activate:'Faollashtirish', lvl2:'2-daraja do\'st:', of_friends:'do\'stlar topganidan', lvl2_cnt:'2-daraja do\'stlar', from_friends:'Do\'stlardan tushgan', ad_title:'Reklama ko\'ring', ad_left:'Bugun qoldi', ad_watch:'Ko\'rish', ad_none:'Hozircha reklama yo\'q, keyinroq urinib ko\'ring', maint_title:'Texnik ishlar olib borilmoqda', maint_desc:"Ilova tez orada yana ishlaydi. Biroz kuting 🙏", maint_retry:'Qayta tekshirish', dev_title:'Boshqa hisob aniqlandi', dev_desc:"Bu qurilmadan boshqa Telegram hisob allaqachon foydalangan. 1 qurilma — 1 hisob.", loading:'Yuklanmoqda...'},
+ spin_rule:'8+ bir xil belgi — yutuq!', spin_go:'Aylantiring!', spin_luck:'Omad!', spin_none:'Ertaga keling yoki do\'st taklif qiling', spin_free:'bepul', spin_bonus:'do\'stlardan', spin_per:'Har bir do\'st = +{n} aylantirish', spin_win:'Yutuq', spin_lose:'Keyingi safar!', spin_table:'Yutuqlar jadvali', bug_sec:'Xatolik topdingizmi?', bug_desc:"Nima ishlamadi? Qayerda va qanday bo'ldi — batafsil yozing. Tuzatilsa, sizga mukofot beriladi 🎁", bug_photo:'Skrinshot', bug_send:'Yuborish', bug_ok:'Rahmat! Xabaringiz yuborildi 🙏', promo:'Promokod', activate:'Faollashtirish', lvl2:'2-daraja do\'st:', of_friends:'do\'stlar topganidan', lvl2_cnt:'2-daraja do\'stlar', from_friends:'Do\'stlardan tushgan', ad_title:'Reklama ko\'ring', ad_left:'Bugun qoldi', ad_watch:'Ko\'rish', ad_none:'Hozircha reklama yo\'q, keyinroq urinib ko\'ring', maint_title:'Texnik ishlar olib borilmoqda', maint_desc:"Ilova tez orada yana ishlaydi. Biroz kuting 🙏", maint_retry:'Qayta tekshirish', dev_title:'Boshqa hisob aniqlandi', dev_desc:"Bu qurilmadan boshqa Telegram hisob allaqachon foydalangan. 1 qurilma — 1 hisob.", loading:'Yuklanmoqda...'},
 ru: {check:'Проверить', subs_title:'Подпишитесь на каналы', subs_desc:'Чтобы пользоваться ботом, подпишитесь на каналы ниже и нажмите «Проверить».',
  tour_badge:'НЕДЕЛЬНЫЙ ТУРНИР', tour_badge2:'БОЛЬШОЙ ТУРНИР', week_refs2:'Друзей в турнире', this_week2:'Текущий', last_week2:'Прошлый', hero_desc2:'До {d} 23:59 топ-10 по приглашённым друзьям получат подарки.', months:'января,февраля,марта,апреля,мая,июня,июля,августа,сентября,октября,ноября,декабря', hero_title:'Приглашай друзей — получай подарки', hero_desc:'Каждый понедельник в 00:00 топ-10 по приглашённым друзьям получают подарки.',
  t_d:'дн', t_h:'ч', t_m:'мин', t_s:'сек', week_refs:'Друзья за неделю', your_rank:'Ваше место', invite_btn:'Пригласить друга',
@@ -630,7 +665,7 @@ ru: {check:'Проверить', subs_title:'Подпишитесь на кан�
  inv_empty:'🎒 Инвентарь пуст.<br>Попадите в топ-10 или выиграйте аукцион!', claim_confirm:'Отправить запрос на вывод подарка в Telegram?',
  claim_sent:'Запрос отправлен — админ скоро выдаст', not_subbed:'❌ Вы подписались не на все каналы', day:'{n} день', tomorrow:'Возвращайтесь завтра ✓',
  get_bonus:'Забрать бонус', bad_server:'Неверный ответ сервера', cap_title:'Вы не робот?', cap_desc:'Выберите ответ', cap_wrong:'❌ Неверно, попробуйте ещё',
- spin_sec:'Барабан удачи', spin_btn:'Крутить', spin_none:'Приходите завтра или пригласите друга', spin_free:'Бесплатно сегодня', spin_bonus:'От друзей', spin_per:'Каждый друг = +{n} вращение', spin_win:'Выигрыш', spin_lose:'В этот раз не повезло', bug_sec:'Нашли ошибку?', bug_desc:'Что не работает? Где и как это случилось — опишите подробно. Если исправим, вы получите награду 🎁', bug_photo:'Скриншот', bug_send:'Отправить', bug_ok:'Спасибо! Сообщение отправлено 🙏', promo:'Промокод', activate:'Активировать', lvl2:'Друг 2-го уровня:', of_friends:'от заработка друзей', lvl2_cnt:'Друзья 2-го уровня', from_friends:'Получено от друзей', ad_title:'Посмотрите рекламу', ad_left:'Осталось сегодня', ad_watch:'Смотреть', ad_none:'Сейчас нет рекламы, попробуйте позже', maint_title:'Идут технические работы', maint_desc:'Приложение скоро снова заработает. Немного подождите 🙏', maint_retry:'Проверить снова', dev_title:'Обнаружен другой аккаунт', dev_desc:'С этого устройства уже использовался другой Telegram-аккаунт. 1 устройство — 1 аккаунт.', loading:'Загрузка...'},
+ spin_rule:'8+ одинаковых символов — выигрыш!', spin_go:'Крутите!', spin_luck:'Удачи!', spin_none:'Приходите завтра или пригласите друга', spin_free:'бесплатно', spin_bonus:'от друзей', spin_per:'Каждый друг = +{n} вращение', spin_win:'Выигрыш', spin_lose:'В следующий раз!', spin_table:'Таблица выигрышей', bug_sec:'Нашли ошибку?', bug_desc:'Что не работает? Где и как это случилось — опишите подробно. Если исправим, вы получите награду 🎁', bug_photo:'Скриншот', bug_send:'Отправить', bug_ok:'Спасибо! Сообщение отправлено 🙏', promo:'Промокод', activate:'Активировать', lvl2:'Друг 2-го уровня:', of_friends:'от заработка друзей', lvl2_cnt:'Друзья 2-го уровня', from_friends:'Получено от друзей', ad_title:'Посмотрите рекламу', ad_left:'Осталось сегодня', ad_watch:'Смотреть', ad_none:'Сейчас нет рекламы, попробуйте позже', maint_title:'Идут технические работы', maint_desc:'Приложение скоро снова заработает. Немного подождите 🙏', maint_retry:'Проверить снова', dev_title:'Обнаружен другой аккаунт', dev_desc:'С этого устройства уже использовался другой Telegram-аккаунт. 1 устройство — 1 аккаунт.', loading:'Загрузка...'},
 en: {check:'Check', subs_title:'Join the channels', subs_desc:'To use the bot, join the channels below and tap «Check».',
  tour_badge:'WEEKLY CONTEST', tour_badge2:'BIG CONTEST', week_refs2:'Friends in contest', this_week2:'Current', last_week2:'Previous', hero_desc2:'Until {d} 23:59 the top-10 inviters win gifts.', months:'January,February,March,April,May,June,July,August,September,October,November,December', hero_title:'Invite friends — win gifts', hero_desc:'Every Monday at 00:00 the top-10 inviters win gifts.',
  t_d:'d', t_h:'h', t_m:'min', t_s:'sec', week_refs:'Friends this week', your_rank:'Your rank', invite_btn:'Invite a friend',
@@ -648,7 +683,7 @@ en: {check:'Check', subs_title:'Join the channels', subs_desc:'To use the bot, j
  inv_empty:'🎒 Inventory is empty.<br>Get into the top-10 or win an auction!', claim_confirm:'Send a request to withdraw this gift to Telegram?',
  claim_sent:'Request sent — an admin will deliver it soon', not_subbed:"❌ You haven't joined all channels yet", day:'Day {n}', tomorrow:'Come back tomorrow ✓',
  get_bonus:'Claim bonus', bad_server:'Bad server response', cap_title:'Are you human?', cap_desc:'Pick the answer', cap_wrong:'❌ Wrong, try again',
- spin_sec:'Lucky reels', spin_btn:'Spin', spin_none:'Come back tomorrow or invite a friend', spin_free:'Free today', spin_bonus:'From friends', spin_per:'Each friend = +{n} spin', spin_win:'Win', spin_lose:'No luck this time', bug_sec:'Found a bug?', bug_desc:'What went wrong? Where and how did it happen — describe in detail. If we fix it, you get a reward 🎁', bug_photo:'Screenshot', bug_send:'Send', bug_ok:'Thanks! Your report was sent 🙏', promo:'Promo code', activate:'Activate', lvl2:'Level-2 friend:', of_friends:'of friends\' earnings', lvl2_cnt:'Level-2 friends', from_friends:'Earned from friends', ad_title:'Watch an ad', ad_left:'Left today', ad_watch:'Watch', ad_none:'No ads right now, try later', maint_title:'Maintenance in progress', maint_desc:'The app will be back soon. Please wait 🙏', maint_retry:'Check again', dev_title:'Another account detected', dev_desc:'Another Telegram account has already used this device. 1 device — 1 account.', loading:'Loading...'},
+ spin_rule:'8+ matching symbols — win!', spin_go:'Spin it!', spin_luck:'Good luck!', spin_none:'Come back tomorrow or invite a friend', spin_free:'free', spin_bonus:'from friends', spin_per:'Each friend = +{n} spin', spin_win:'Win', spin_lose:'Next time!', spin_table:'Paytable', bug_sec:'Found a bug?', bug_desc:'What went wrong? Where and how did it happen — describe in detail. If we fix it, you get a reward 🎁', bug_photo:'Screenshot', bug_send:'Send', bug_ok:'Thanks! Your report was sent 🙏', promo:'Promo code', activate:'Activate', lvl2:'Level-2 friend:', of_friends:'of friends\' earnings', lvl2_cnt:'Level-2 friends', from_friends:'Earned from friends', ad_title:'Watch an ad', ad_left:'Left today', ad_watch:'Watch', ad_none:'No ads right now, try later', maint_title:'Maintenance in progress', maint_desc:'The app will be back soon. Please wait 🙏', maint_retry:'Check again', dev_title:'Another account detected', dev_desc:'Another Telegram account has already used this device. 1 device — 1 account.', loading:'Loading...'},
 };
 const ERRS = {"Avval kanalga obuna bo'ling": {ru: 'Сначала подпишитесь на канал', en: 'Join the channel first'},
   "Bugungi bonus olingan": {ru: 'Бонус уже получен сегодня', en: 'Bonus already claimed today'},
@@ -869,32 +904,50 @@ function renderAdWatch() {
     <div class="grow"><h4>${L('ad_title')}</h4><div class="t-meta">+${fmt(m.reward)} <i class="coin sm"></i> · ${L('ad_left')}: ${m.left}</div></div>
     ${m.left > 0 ? `<button class="btn sm" id="adWatchBtn" onclick="watchAd()">${L('ad_watch')}</button>` : '<button class="btn sm done">✓</button>'}</div>`;
 }
-/* ---------- Omad barabani ---------- */
-let spinning = false;
+/* ---------- Ultra Spin (6×5, 8+ bir xil — yutuq, yutganlar yorilib yangisi tushadi) ---------- */
+let spinning = false, usDrawn = false;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function usDraw(g, fresh = [], win = []) {
+  const sym = S.spin.symbols;
+  $('usGrid').innerHTML = g.map((x, k) => {
+    const c = k / 5 | 0, r = k % 5, drop = fresh.includes(k);
+    return `<div class="us-c${drop ? ' drop' : ''}${win.includes(k) ? ' win' : ''}" style="grid-column:${c + 1};grid-row:${r + 1};${drop ? `animation-delay:${c * 55 + (4 - r) * 35}ms` : ''}">${sym[x]}</div>`;
+  }).join('');
+}
 function renderSpin() {
-  const sp = S.spin; if (!sp || spinning) return;
+  const sp = S.spin; if (!sp) return;
+  if (!usDrawn) { usDrawn = true; usDraw(Array.from({length: 30}, () => Math.random() * sp.symbols.length | 0)); $('spinRes').textContent = L('spin_go'); }
+  if (spinning) return;
   const n = sp.free + sp.bonus;
-  $('spinBtn').innerHTML = n ? `🎰 ${L('spin_btn')} (${n})` : L('spin_none');
-  $('spinBtn').disabled = !n; $('spinBtn').classList.toggle('ghost', !n);
-  $('spinInfo').innerHTML = `${L('spin_free')}: <b>${sp.free}</b> · ${L('spin_bonus')}: <b>${sp.bonus}</b><br>${L('spin_per').replace('{n}', sp.friend)}`;
-  $('spinPays').innerHTML = sp.symbols.map((x, i) => `<span>${x}${x}${x} ${fmt(sp.pays[i])}</span>`).join('') + (sp.pair ? `<span>×2 ${fmt(sp.pair)}</span>` : '');
+  $('usFree').textContent = sp.free; $('usBonus').textContent = sp.bonus;
+  $('spinBtn').disabled = !n;
+  $('spinInfo').textContent = n ? L('spin_per').replace('{n}', sp.friend) : L('spin_none');
+  $('spinPays').innerHTML = `<table><tr><td></td><td>8-9</td><td>10-11</td><td>12+</td></tr>${sp.symbols.map((x, i) =>
+    `<tr><td style="font-size:18px">${x}</td>${sp.pays[i].map(v => `<td>${fmt(v)}</td>`).join('')}</tr>`).join('')}</table>`;
 }
 async function doSpin() {
   if (spinning) return;
-  const sp = S.spin, reels = [0, 1, 2].map(i => $('r' + i));
-  spinning = true; $('spinBtn').disabled = true; $('spinRes').textContent = '';
-  reels.forEach(r => { r.classList.remove('hit'); r.classList.add('go'); });
-  const tick = setInterval(() => reels.forEach(r => { if (r.classList.contains('go')) r.textContent = sp.symbols[Math.random() * sp.symbols.length | 0]; }), 80);
+  spinning = true; $('spinBtn').disabled = true; $('spinBtn').classList.add('go'); $('spinRes').textContent = L('spin_luck');
+  document.querySelectorAll('.us-c').forEach(el => el.classList.add('pop'));
   let res;
-  try { res = await api('/api/spin', {}); } catch (e) { clearInterval(tick); reels.forEach(r => r.classList.remove('go')); spinning = false; renderSpin(); return toast(e.message); }
-  for (let i = 0; i < 3; i++) {
-    await new Promise(r => setTimeout(r, 450 + i * 250));
-    reels[i].classList.remove('go'); reels[i].textContent = sp.symbols[res.reels[i]]; haptic('soft');
+  try { [res] = await Promise.all([api('/api/spin', {}), sleep(300)]); }
+  catch (e) { $('spinBtn').classList.remove('go'); spinning = false; renderSpin(); return toast(e.message); }
+  let total = 0;
+  for (const st of res.steps) {
+    usDraw(st.g, st.new); haptic('soft');
+    await sleep(st.new.length > 20 ? 700 : 450);
+    if (!st.pay) break;
+    total += st.pay;
+    st.win.forEach(k => $('usGrid').children[k].classList.add('win'));
+    $('usBurst').textContent = '+' + fmt(st.pay); $('usBurst').classList.add('on'); haptic('medium');
+    $('spinRes').innerHTML = `${L('spin_win')}: <span style="color:#fde68a">${fmt(total)}</span>`;
+    await sleep(700);
+    $('usBurst').classList.remove('on');
+    st.win.forEach(k => $('usGrid').children[k].classList.replace('win', 'pop'));
+    await sleep(250);
   }
-  clearInterval(tick);
-  const cnt = {}; res.reels.forEach(x => cnt[x] = (cnt[x] || 0) + 1);
-  if (res.win) { reels.forEach((r, i) => { if (cnt[res.reels[i]] > 1) r.classList.add('hit'); }); haptic('medium'); }
-  $('spinRes').innerHTML = res.win ? `🎉 ${L('spin_win')}: <span class="gold">+${fmt(res.win)}</span> UltraCoin` : `<span class="dim">${L('spin_lose')}</span>`;
+  $('spinBtn').classList.remove('go');
+  $('spinRes').innerHTML = total ? `🎉 ${L('spin_win')}: <span style="color:#fde68a">+${fmt(total)}</span>` : L('spin_lose');
   spinning = false; setState(res.state);
 }
 async function sendBug(btn) {
