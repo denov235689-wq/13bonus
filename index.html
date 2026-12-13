@@ -235,10 +235,13 @@ adsgram-task{display:block;--adsgram-task-font-size:15px;--adsgram-task-icon-siz
 .us-pays table{width:100%;margin-top:6px;border-collapse:collapse}.us-pays td{padding:3px 4px;text-align:center;border-top:1px solid rgba(255,255,255,.08)}
 </style>
 <style>
-.game-entry{display:flex;align-items:center;gap:12px;margin:22px 0 6px;padding:14px;border-radius:20px;cursor:pointer;
-  background:linear-gradient(120deg,#1e3a8a,#6d28d9 55%,#be185d);border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 26px rgba(109,40,217,.45)}
-.game-entry b{display:block;font:900 18px 'Montserrat',sans-serif;font-style:italic;letter-spacing:1px}
-.game-entry small{color:#e9d5ff;font-size:12px}.ge-ico{font-size:34px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+.game-entry{position:relative;margin:22px 0 6px;border-radius:22px;overflow:hidden;cursor:pointer;aspect-ratio:864/572;
+  background:#0d0e22 center/cover no-repeat;border:2px solid rgba(244,114,182,.55);box-shadow:0 10px 30px rgba(190,24,93,.35),0 0 0 1px rgba(255,255,255,.06) inset;
+  animation:gepulse 2.6s ease-in-out infinite}
+@keyframes gepulse{50%{box-shadow:0 10px 34px rgba(250,204,21,.45),0 0 0 1px rgba(255,255,255,.1) inset}}
+.ge-bar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;
+  background:linear-gradient(transparent,rgba(13,14,34,.92) 45%)}
+.ge-bar small{color:#fde68a;font-weight:800;font-size:13px}
 body.ingame .nav{display:none}body.ingame .app{padding-bottom:24px}
 body.skinmode::before{display:none}
 .g-top{display:flex;margin:-2px 0 8px}
@@ -353,6 +356,9 @@ body.skinmode .g-banner{display:none!important}
       <button class="btn wide" onclick="share()"><span data-slot="share" data-fb="👥" style="width:22px;height:22px;display:inline-grid;place-items:center;vertical-align:middle"></span> <span data-i="invite_btn"></span></button>
     </div>
 
+    <div class="game-entry" id="gameEntry" onclick="go('game')">
+      <div class="ge-bar"><small id="geInfo"></small><span class="btn sm">▶ <span data-i="play"></span></span></div>
+    </div>
     <div class="sec row" style="gap:6px"><span data-slot="rating" data-fb="🏆" style="width:22px;height:22px;display:inline-grid;place-items:center"></span><span data-i="top10"></span></div>
     <div class="card">
       <div class="seg" id="lbSeg">
@@ -369,11 +375,6 @@ body.skinmode .g-banner{display:none!important}
       <button class="btn wide" id="dailyBtn" onclick="claimDaily()">Bonusni olish</button>
     </div>
 
-    <div class="game-entry" onclick="go('game')">
-      <div class="ge-ico">🎰</div>
-      <div class="grow"><b>ULTRA SPIN</b><small id="geInfo"></small></div>
-      <span class="btn sm"><span data-i="play"></span></span>
-    </div>
   </section>
 
   <!-- O'YIN -->
@@ -979,6 +980,7 @@ function renderAdWatch() {
     <div class="grow"><h4>${L('ad_title')}</h4><div class="t-meta">+${fmt(m.reward)} <i class="coin sm"></i> · ${L('ad_left')}: ${m.left}</div></div>
     ${m.left > 0 ? `<button class="btn sm" id="adWatchBtn" onclick="watchAd()">${L('ad_watch')}</button>` : '<button class="btn sm done">✓</button>'}</div>`;
 }
+function gameCover() { const el = $('gameEntry'); if (el && !el.dataset.bg) { el.dataset.bg = 1; el.style.backgroundImage = `url("${asset('assets/game_cover.jpg')}")`; } }
 function gameMode(on) {   // O'yin sahifasi: orqa fon rasmi (ramkali skin) + qor + Telegram «Orqaga» tugmasi
   const bg = S?.game_ui?.bg;
   document.body.classList.toggle('skinmode', on && !!bg); document.body.classList.toggle('ingame', on);
@@ -1028,7 +1030,7 @@ function usDraw(g, fresh = [], win = []) {
 function renderSpin() {
   const sp = S.spin; if (!sp) return;
   if (!usDrawn) { usDrawn = true; prepSyms().then(() => { if (!spinning) { usDraw(Array.from({length: 30}, () => Math.random() * sp.symbols.length | 0)); renderSpin(); } }); usDraw(Array.from({length: 30}, () => Math.random() * sp.symbols.length | 0)); $('spinRes').textContent = L('spin_go'); }
-  $('geInfo').textContent = L('game_info').replace('{n}', sp.free + sp.bonus);
+  $('geInfo').textContent = '🎰 ' + L('game_info').replace('{n}', sp.free + sp.bonus); gameCover();
   const gu = S.game_ui || {};
   if (gu.banner) { $('gBanner').src = asset(gu.banner); $('gBanner').classList.remove('hidden'); } else $('gBanner').classList.add('hidden');
   if (spinning) return;
