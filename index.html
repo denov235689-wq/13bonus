@@ -691,7 +691,7 @@ function fillSlots() {   // data-slot elementlariga admin yuklagan TGS lar
 let TGSD = {};   // admin yuklagan slot TGS lari
 let S = null, G = null, pending = 0, lbMode = 'now', page = 'home';
 function setState(st) {
-  S = st; G = st.game;
+  S = st; G = st.game; loadTads();
   S.bal += pending * G.per_tap; S.energy -= pending * G.per_tap; S.today_taps += pending;
   render();
 }
@@ -761,7 +761,23 @@ function renderAdTask() {
   }
 }
 /* ---------- Monetag reklama (to'liq ekran, mukofotli) ---------- */
-let mtLoaded = '', mtBusy = false, tadsWait = null;
+let mtLoaded = '', mtBusy = false, tadsWait = null, tadsReady = null, tadsWid = '';
+function loadTads() {   // TADS SDK ilova ochilishi bilan yuklanadi (statistika + reklama)
+  if (tadsReady || !S?.tads_app) return;
+  tadsReady = new Promise(res => {
+    const sc = document.createElement('script'); sc.src = 'https://w.tads.me/widget.js'; sc.dataset.app = S.tads_app;
+    sc.onload = res; sc.onerror = res; document.head.appendChild(sc);
+  });
+}
+async function tadsInit(wid) {
+  if (!wid || tadsWid === wid || !window.tads?.ads) return;
+  tadsWid = wid;
+  try {
+    window.tadsCtl = await window.tads.ads.init({placement: wid, type: 'FULLSCREEN_REWARDED',
+      onShowReward: () => { const r = tadsWait; tadsWait = null; r?.res(); },
+      onAdsNotFound: () => { const r = tadsWait; tadsWait = null; r?.rej(new Error(L('ad_none'))); }});
+  } catch (e) { console.warn(e); tadsWid = ''; }
+}
 function tadsShow() {   // TADS: showAd → onShowReward kutiladi
   return new Promise((res, rej) => {
     tadsWait = {res, rej};
@@ -777,14 +793,7 @@ function renderAdWatch() {
     mtLoaded = key;
     const sc = document.createElement('script');
     if (m.net === 'tads') {
-      sc.src = 'https://w.tads.me/widget.js'; sc.dataset.app = m.key;
-      sc.onload = async () => {
-        try {
-          window.tadsCtl = await window.tads.ads.init({placement: m.widget, type: 'FULLSCREEN_REWARDED',
-            onShowReward: () => { const r = tadsWait; tadsWait = null; r?.res(); },
-            onAdsNotFound: () => { const r = tadsWait; tadsWait = null; r?.rej(new Error(L('ad_none'))); }});
-        } catch (e) { console.warn(e); }
-      };
+      tadsReady?.then(() => tadsInit(m.widget));   // skript loadTads() da yuklangan
     } else if (m.net === 'richads') {
       sc.src = 'https://richinfo.co/richpartners/telegram/js/tg-ob.js';
       sc.onload = () => { try { window.richAds = new window.TelegramAdsController(); window.richAds.initialize({pubId: m.pub, appId: m.app, debug: false}); } catch (e) { console.warn(e); } };
@@ -792,7 +801,7 @@ function renderAdWatch() {
       sc.src = m.src; sc.dataset.zone = m.zone; sc.dataset.sdk = m.fn;
       sc.onload = () => { try { window[m.fn]?.({type: 'preload', ymid: String(S.user.id)}).catch(() => {}); } catch (e) {} };
     }
-    document.head.appendChild(sc);
+    if (m.net !== 'tads') document.head.appendChild(sc);
   }
   box.classList.remove('hidden');
   box.innerHTML = `<div class="task" style="padding:0"><div class="t-ico">📺</div>

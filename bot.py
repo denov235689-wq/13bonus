@@ -101,7 +101,7 @@ DEFAULT_CONFIG = {
     },
     "tgs": {k: f"assets/tgs/{k}.tgs" for k in ("intro", "trophy", "auction", "premium", "stars", "navcoin", "daily", "nav_auction", "tapfx", "nav_tasks", "share", "rating")},  # index.html ichida tayyor
     "monetag_tag": "",     # Monetag SDK skripti: <script src=".../sdk.js" data-zone="123" data-sdk="show_123">
-    "tads_app": "",        # TADS app key (bo'sh — o'chiq)
+    "tads_app": "app_5DtN9VirU4UeSW2G",  # TADS app key (bo'sh — o'chiq)
     "tads_widget": "",     # TADS Fullscreen Banner widget ID
     "richads_pub": "",     # RichAds pubId (bo'sh — o'chiq)
     "richads_app": "",     # RichAds appId
@@ -458,6 +458,7 @@ def state(uid, missing=None):
                                     "tgs", "intro_seconds")},
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
+        "tads_app": c.get("tads_app", ""),
         "monetag": {**ad_net(c), "reward": c.get("monetag_reward", 0),
                     "left": max(0, c.get("monetag_daily", 0) - ad_today(uid, "ad_watch"))} if ad_net(c) else None,
     }
