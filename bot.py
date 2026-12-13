@@ -102,7 +102,7 @@ DEFAULT_CONFIG = {
     "tgs": {k: f"assets/tgs/{k}.tgs" for k in ("intro", "trophy", "auction", "premium", "stars", "navcoin", "daily", "nav_auction", "tapfx", "nav_tasks", "share", "rating")},  # index.html ichida tayyor
     "monetag_tag": "",     # Monetag SDK skripti: <script src=".../sdk.js" data-zone="123" data-sdk="show_123">
     "tads_app": "app_5DtN9VirU4UeSW2G",  # TADS app key (bo'sh — o'chiq)
-    "tads_widget": "",     # TADS Fullscreen Banner widget ID
+    "tads_widget": "13866",  # TADS Fullscreen Banner widget ID
     "richads_pub": "",     # RichAds pubId (bo'sh — o'chiq)
     "richads_app": "",     # RichAds appId
     "monetag_reward": 300, # har bir ko'rilgan reklama uchun UltraCoin
@@ -271,6 +271,9 @@ seed_items()
 seed_items_v2()
 if cfg().get("adsgram_task") == "task-65272" and not meta_get("adsgram_off"):   # Adsgram rad etdi — blokni o'chiramiz
     _c = deepcopy(cfg()); _c["adsgram_task"] = ""; save_cfg(_c); meta_set("adsgram_off", 1)
+if not meta_get("tads_set"):   # TADS ulandi — bir marta yoziladi (keyin admin paneldan o'zgartiriladi)
+    _c = deepcopy(cfg()); _c["tads_app"] = _c.get("tads_app") or "app_5DtN9VirU4UeSW2G"
+    _c["tads_widget"] = _c.get("tads_widget") or "13866"; save_cfg(_c); meta_set("tads_set", 1)
 
 # ---------- Foydalanuvchilar ----------
 def get_user(uid): return q1("SELECT * FROM users WHERE id=?", uid)
