@@ -14,7 +14,10 @@ import json
 import logging
 import os
 import sqlite3
+import subprocess
+import sys
 import time
+import urllib.request
 import uuid
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
@@ -1215,6 +1218,86 @@ async def background_loop():
             log.exception("Fon jarayonida xato")
         await asyncio.sleep(20)
 
+# ============================================================
+# AVTO-YANGILANISH: GitHub'dagi branchda yangi kod bo'lsa, o'zgargan fayllarni yuklab oladi.
+# bot.py yoki requirements.txt o'zgarsa — bot o'zini qayta ishga tushiradi.
+# O'chirish: .env ga AUTO_UPDATE=0
+# ============================================================
+UPD_REPO = os.getenv("UPDATE_REPO", "denov235689-wq/13bonus")
+UPD_BRANCH = os.getenv("UPDATE_BRANCH", "claude/salom-fttja5")
+UPD_ON = os.getenv("AUTO_UPDATE", "1") != "0"
+UPD_SHA = BASE / ".deploy_sha"
+
+def _get(url, raw=False):
+    req = urllib.request.Request(url, headers={"User-Agent": "ultracoin-updater", "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = r.read()
+    return data if raw else json.loads(data)
+
+def _check_update():
+    """(yangi_sha, {yo'l: bytes}, xabar) yoki None"""
+    head = _get(f"https://api.github.com/repos/{UPD_REPO}/branches/{UPD_BRANCH}")["commit"]
+    new = head["sha"]
+    old = UPD_SHA.read_text().strip() if UPD_SHA.exists() else ""
+    if not old:                       # birinchi ishga tushish: hozirgi holat = shu commit
+        UPD_SHA.write_text(new)
+        return None
+    if old == new:
+        return None
+    cmp = _get(f"https://api.github.com/repos/{UPD_REPO}/compare/{old}...{new}")
+    files = {}
+    for f in cmp.get("files", []):
+        path = f["filename"]
+        if f["status"] == "removed" or path.startswith(".") or ".." in path:
+            continue
+        files[path] = _get(f"https://raw.githubusercontent.com/{UPD_REPO}/{new}/{path}", raw=True)
+    if "bot.py" in files:
+        compile(files["bot.py"], "bot.py", "exec")   # xato bo'lsa — yangilanmaydi
+    msg = (head.get("commit", {}).get("message") or "").split("\n")[0]
+    return new, files, msg
+
+async def update_once(notify=True):
+    try:
+        res = await asyncio.to_thread(_check_update)
+    except SyntaxError as e:
+        log.error("Yangi bot.py da xato, yangilanmadi: %s", e)
+        return "❌ Yangi kodda xato — yangilanmadi"
+    except Exception as e:
+        log.warning("Yangilanishni tekshirib bo'lmadi: %s", e)
+        return "⚠️ GitHub bilan aloqa yo'q"
+    if not res:
+        return "✅ Kod eng yangi"
+    new, files, msg = res
+    for path, data in files.items():
+        dst = BASE / path
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dst.with_name(dst.name + ".new"); tmp.write_bytes(data); os.replace(tmp, dst)
+    UPD_SHA.write_text(new)
+    log.info("Yangilandi %s: %s", new[:7], ", ".join(files))
+    if "requirements.txt" in files:
+        await asyncio.to_thread(subprocess.run, [sys.executable, "-m", "pip", "install", "-q", "-r", str(BASE / "requirements.txt")])
+    restart = "bot.py" in files or "requirements.txt" in files
+    if notify:
+        for a in all_admins():
+            try:
+                await bot.send_message(a, f"🔄 <b>Bot yangilandi</b> ({new[:7]})\n{html.escape(msg)}" + ("\n♻️ Qayta ishga tushmoqda..." if restart else ""))
+            except Exception:
+                pass
+    if restart:
+        await asyncio.sleep(1)
+        os.execv(sys.executable, [sys.executable] + sys.argv)
+    return f"🔄 Yangilandi: {html.escape(msg)}"
+
+async def update_loop():
+    while UPD_ON:
+        await update_once()
+        await asyncio.sleep(180)
+
+@router.message(Command("update"))
+async def cmd_update(m: Message):
+    if is_admin(m.from_user.id):
+        await m.answer(await update_once(notify=False))
+
 async def main():
     global BOT_USERNAME
     BOT_USERNAME = (await bot.get_me()).username
@@ -1223,6 +1306,7 @@ async def main():
     await web.TCPSite(runner, HOST, PORT).start()
     log.info("Server: http://%s:%s | Bot: @%s | Adminlar: %s", HOST, PORT, BOT_USERNAME, all_admins() or "yo'q!")
     asyncio.create_task(background_loop())
+    asyncio.create_task(update_loop())
     dp = Dispatcher()
     dp.include_router(router)
     await dp.start_polling(bot)
