@@ -66,9 +66,11 @@ DEFAULT_CONFIG = {
     "spin_daily": 1,       # kuniga bepul aylantirish
     "spin_friend": 1,      # har bir taklif qilingan do'st uchun qo'shimcha aylantirish
     # Ultra Spin (6×5): belgi, ehtimol og'irligi, yutuq [8-9 ta, 10-11 ta, 12+ ta bir xil]
-    "grid_symbols": [["💎", 4, [2000, 5000, 10000]], ["👑", 6, [800, 2000, 5000]], ["🚀", 8, [400, 1000, 2500]],
-                     ["🪙", 10, [250, 600, 1500]], ["🍇", 14, [100, 250, 600]], ["🍉", 15, [80, 200, 500]],
-                     ["🍋", 16, [60, 150, 400]], ["🍒", 17, [50, 120, 300]]],
+    # "tgs:nom" — assets/tgs/nom.tgs animatsiyasi (index.html ichida joylangan)
+    "spin_grid": [["tgs:sym_pepe", 4, [2000, 5000, 10000]], ["tgs:sym_perfume", 6, [800, 2000, 5000]],
+                  ["tgs:sym_hat", 8, [400, 1000, 2500]], ["tgs:sym_lips", 10, [250, 600, 1500]],
+                  ["tgs:sym_lolly", 14, [100, 250, 600]], ["🍉", 15, [80, 200, 500]],
+                  ["🍋", 16, [60, 150, 400]], ["🍒", 17, [50, 120, 300]]],
     "bug_reward": 500,     # tuzatilgan xato uchun xabar bergan odamga mukofot
     "promo_channel": "",   # promokod posti joylanadigan kanal (@kanal)
     "intro_seconds": 3,
@@ -776,7 +778,7 @@ def spin_info(u):
     c = cfg()
     used = u["spin_used"] if u["spin_day"] == day_id() else 0
     return {"free": max(0, c.get("spin_daily", 0) - used), "bonus": u["spins"] or 0,
-            "symbols": [x[0] for x in c["grid_symbols"]], "pays": [x[2] for x in c["grid_symbols"]],
+            "symbols": [x[0] for x in c["spin_grid"]], "pays": [x[2] for x in c["spin_grid"]],
             "friend": c.get("spin_friend", 0)}
 
 GRID_C, GRID_R, GRID_MIN = 6, 5, 8
@@ -817,7 +819,7 @@ async def api_spin(request):
         db.execute("UPDATE users SET spins=spins-1 WHERE id=? AND spins>0", (uid,))
     else:
         raise ApiError("Aylantirish qolmadi — ertaga keling yoki do'st taklif qiling")
-    steps = grid_spin(c["grid_symbols"])
+    steps = grid_spin(c["spin_grid"])
     win = sum(x["pay"] for x in steps)
     db.commit()
     if win:
