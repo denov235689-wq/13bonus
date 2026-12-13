@@ -100,6 +100,8 @@ DEFAULT_CONFIG = {
         "button": "🎁 Sovg'ani olish",
     },
     "tgs": {k: f"assets/tgs/{k}.tgs" for k in ("intro", "trophy", "auction", "premium", "stars", "navcoin", "daily", "nav_auction", "tapfx", "nav_tasks", "share", "rating")},  # index.html ichida tayyor
+    "maintenance": False,  # texnik ishlar rejimi
+    "maint_text": "",      # foydalanuvchilarga qo'shimcha xabar
     "captcha": True,       # birinchi kirishda kapcha
     "device_limit": True,  # 1 qurilma = 1 hisob
     "post_templates": [
@@ -320,15 +322,18 @@ TR = {
     "uz": {"subs": "📢 <b>Botdan foydalanish uchun quyidagi kanallarga obuna bo'ling</b>, so'ng «✅ Tekshirish» ni bosing.",
            "check": "✅ Tekshirish", "not_subbed": "❌ Hali hamma kanalga obuna bo'lmadingiz", "thanks": "✅ Rahmat!",
            "ref_joined": "🎉 <b>{name}</b> sizning havolangiz orqali qo'shildi!\n+{b} UltraCoin · bu hafta: {n} ta do'st",
-           "forward": "👇 Quyidagi postni do'stlaringizga forward qiling:"},
+           "forward": "👇 Quyidagi postni do'stlaringizga forward qiling:",
+           "maint": "🛠 <b>Texnik ishlar olib borilmoqda</b>\n\nBot tez orada yana ishlaydi. Biroz kuting 🙏"},
     "ru": {"subs": "📢 <b>Чтобы пользоваться ботом, подпишитесь на каналы ниже</b>, затем нажмите «✅ Проверить».",
            "check": "✅ Проверить", "not_subbed": "❌ Вы подписались не на все каналы", "thanks": "✅ Спасибо!",
            "ref_joined": "🎉 <b>{name}</b> присоединился по вашей ссылке!\n+{b} UltraCoin · за неделю: {n} друзей",
-           "forward": "👇 Перешлите этот пост друзьям:"},
+           "forward": "👇 Перешлите этот пост друзьям:",
+           "maint": "🛠 <b>Идут технические работы</b>\n\nБот скоро снова заработает. Немного подождите 🙏"},
     "en": {"subs": "📢 <b>To use the bot, subscribe to the channels below</b>, then tap «✅ Check».",
            "check": "✅ Check", "not_subbed": "❌ You haven't joined all channels yet", "thanks": "✅ Thanks!",
            "ref_joined": "🎉 <b>{name}</b> joined via your link!\n+{b} UltraCoin · this week: {n} friends",
-           "forward": "👇 Forward this post to your friends:"},
+           "forward": "👇 Forward this post to your friends:",
+           "maint": "🛠 <b>Maintenance in progress</b>\n\nThe bot will be back soon. Please wait 🙏"},
 }
 
 def lang_of(code):
@@ -458,6 +463,8 @@ async def auth(request, subs=True) -> int:
     ensure_user(u.id, name, u.username, u.photo_url, ref_by=parse_ref(data.start_param, u.id))
     if get_user(u.id)["banned"]:
         raise ApiError("Hisobingiz bloklangan", 403)
+    if subs and in_maint(u.id):
+        raise ApiError("maintenance", 503)
     if subs and device_owner(request, u.id) not in (None, u.id):
         raise ApiError("device", 403)
     if subs and cfg().get("captcha") and not get_user(u.id)["verified"] and not is_admin(u.id):
@@ -465,6 +472,9 @@ async def auth(request, subs=True) -> int:
     if subs and await missing_channels(u.id):
         raise ApiError("Avval kanallarga obuna bo'ling", 428)
     return u.id
+
+def in_maint(uid):
+    return bool(cfg().get("maintenance")) and not is_admin(uid)
 
 def device_owner(request, uid):
     """1 qurilma = 1 hisob. Qurilmaga birinchi kirgan hisob egasi bo'ladi."""
@@ -544,6 +554,8 @@ async def api_me(request):
     st = state(uid, await missing_channels(uid))
     st["device_blocked"] = device_owner(request, uid) not in (None, uid)
     st["tgs_data"] = {k: inline_file(v) for k, v in cfg()["tgs"].items() if "?v=" in v}
+    st["maintenance"], st["maint_on"] = in_maint(uid), bool(cfg().get("maintenance"))
+    st["maint_text"] = cfg().get("maint_text", "")
     st["need_captcha"] = bool(cfg().get("captcha")) and not get_user(uid)["verified"] and not is_admin(uid)
     return web.json_response(st)
 
@@ -821,7 +833,9 @@ async def api_admin_save(request):
             except ValueError:
                 raise ApiError("Sana noto'g'ri")
         c["tour_end"] = t
-    for k in ("captcha", "device_limit"):
+    if "maint_text" in b:
+        c["maint_text"] = str(b["maint_text"] or "").strip()[:500]
+    for k in ("captcha", "device_limit", "maintenance"):
         if k in b:
             c[k] = bool(b[k])
     if "regen" in b:
@@ -1192,6 +1206,9 @@ async def cmd_start(m: Message, command: CommandObject):
     lang = u["lang"] or lang_of(m.from_user.language_code)
     if not u["lang"]:
         db.execute("UPDATE users SET lang=? WHERE id=?", (lang, uid)); db.commit()
+    if in_maint(uid):
+        t = cfg().get("maint_text")
+        return await m.answer(tr(lang, "maint") + (f"\n\n{html.escape(t)}" if t else ""))
     miss = await missing_channels(uid)
     if miss:
         return await m.answer(tr(lang, "subs"), reply_markup=subs_kb(miss, lang))
@@ -1391,6 +1408,26 @@ async def update_loop():
     while UPD_ON:
         await update_once()
         await asyncio.sleep(180)
+
+@router.message(Command("texnik"))
+async def cmd_maint(m: Message, command: CommandObject):
+    """/texnik — yoqish/o'chirish, /texnik on|off, /texnik on Xabar matni"""
+    if not is_admin(m.from_user.id):
+        return
+    arg = (command.args or "").strip()
+    word, _, text = arg.partition(" ")
+    c = deepcopy(cfg())
+    if word.lower() in ("on", "yoq", "1"):
+        c["maintenance"] = True
+    elif word.lower() in ("off", "ochir", "o'chir", "0"):
+        c["maintenance"] = False
+    else:
+        c["maintenance"], text = not c.get("maintenance"), arg
+    if c["maintenance"]:
+        c["maint_text"] = text.strip()[:500]
+    save_cfg(c)
+    await m.answer("🛠 <b>Texnik rejim YOQILDI</b>\nFoydalanuvchilar ilovaga kira olmaydi, adminlar kira oladi.\nO'chirish: /texnik off"
+                   if c["maintenance"] else "✅ <b>Texnik rejim O'CHIRILDI</b>\nBot hamma uchun ishlayapti.")
 
 @router.message(Command("update"))
 async def cmd_update(m: Message):

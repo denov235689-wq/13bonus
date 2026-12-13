@@ -225,7 +225,17 @@ select.inp{appearance:auto}
   <p class="dim" style="font-size:14px"><span data-i="dev_desc"></span></p>
 </div></div>
 
+<!-- Texnik ishlar -->
+<div class="ov hidden" id="maint"><div style="max-width:340px">
+  <div style="font-size:64px">🛠</div>
+  <h2 style="margin:8px 0"><span data-i="maint_title"></span></h2>
+  <p class="dim" style="font-size:14px"><span data-i="maint_desc"></span></p>
+  <p id="maintTxt" style="font-size:14px;margin-top:12px;white-space:pre-line"></p>
+  <button class="btn wide" style="margin-top:18px" onclick="load(true)">🔄 <span data-i="maint_retry"></span></button>
+</div></div>
+
 <div class="app">
+  <div id="maintBar" class="hidden" style="background:linear-gradient(90deg,#f59e0b,#ef4444);color:#fff;font-weight:800;font-size:13px;text-align:center;padding:8px 10px;border-radius:12px;margin-bottom:10px;cursor:pointer" onclick="go('admin')">🛠 Texnik rejim yoqilgan — foydalanuvchilar kira olmaydi</div>
   <header class="top">
     <div class="logo"><div class="mk">U</div><span>Ultra<span class="gold">Coin</span></span></div>
     <div class="row" style="gap:8px">
@@ -434,6 +444,11 @@ select.inp{appearance:auto}
         <label class="fld"><span>Kirish ekrani (soniya)</span><input class="inp" type="number" id="gIntro"></label>
       </div>
       <label class="fld"><span>🏆 Turnir tugash sanasi (bo'sh — haftalik turnir)</span><div class="row"><input class="inp" type="date" id="gTour"><button class="mini red" onclick="$('gTour').value=''">✕</button></div></label>
+      <div class="card" style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.35);margin-bottom:12px">
+        <label class="row" style="margin-bottom:8px;font-weight:800;font-size:14px"><input type="checkbox" id="gMaint"> 🛠 Texnik ishlar rejimi</label>
+        <label class="fld" style="margin:0"><span>Foydalanuvchilarga xabar (ixtiyoriy)</span><textarea class="inp" id="gMaintTxt" rows="2" placeholder="Masalan: 15:00 gacha yangilanish"></textarea></label>
+        <div class="hint">Yoqilsa, oddiy foydalanuvchilar ilovaga kira olmaydi va «Texnik ishlar» oynasini ko'radi. Adminlar kira oladi. Botda tezkor: /texnik on, /texnik off</div>
+      </div>
       <label class="row" style="margin-bottom:8px;font-weight:700;font-size:14px"><input type="checkbox" id="gCap"> 🤖 Kapcha (birinchi kirishda)</label>
       <label class="row" style="margin-bottom:12px;font-weight:700;font-size:14px"><input type="checkbox" id="gDev"> 📵 1 qurilma — 1 hisob</label>
       <div class="fld"><span>Kunlik bonus (1–7 kun)</span><div class="g4" id="gDaily"></div></div>
@@ -482,6 +497,7 @@ async function api(path, body, isForm) {
   const txt = await r.text(); let j;
   try { j = JSON.parse(txt); } catch (e) { throw new Error(`${L('bad_server')} (HTTP ${r.status})`); }
   if (r.status === 428) { load(); }
+  if (r.status === 503 && j.error === 'maintenance') { load(); throw new Error(L('maint_title')); }
   if (r.status === 403 && (j.error === 'device' || j.error === 'captcha')) { load(); throw new Error(L(j.error === 'device' ? 'dev_title' : 'cap_title')); }
   if (!r.ok) throw new Error(trErr(j.error) || `Error (HTTP ${r.status})`);
   return j;
@@ -507,7 +523,7 @@ uz: {check:'Tekshirish', subs_title:"Kanallarga obuna bo'ling", subs_desc:"Botda
  inv_empty:"🎒 Inventar bo'sh.<br>Top-10 ga kiring yoki auksionda yuting!", claim_confirm:"Bu sovg'ani Telegram hisobingizga chiqarish so'rovini yuborasizmi?",
  claim_sent:"So'rov yuborildi — admin tez orada beradi", not_subbed:"❌ Hali hamma kanalga obuna bo'lmadingiz", day:'{n}-kun', tomorrow:'Ertaga qaytib keling ✓',
  get_bonus:'Bonusni olish', bad_server:"Server javobi noto'g'ri", cap_title:"Siz robot emasmisiz?", cap_desc:"Javobni tanlang", cap_wrong:"❌ Noto'g'ri, qayta urining",
- dev_title:'Boshqa hisob aniqlandi', dev_desc:"Bu qurilmadan boshqa Telegram hisob allaqachon foydalangan. 1 qurilma — 1 hisob.", loading:'Yuklanmoqda...'},
+ maint_title:'Texnik ishlar olib borilmoqda', maint_desc:"Ilova tez orada yana ishlaydi. Biroz kuting 🙏", maint_retry:'Qayta tekshirish', dev_title:'Boshqa hisob aniqlandi', dev_desc:"Bu qurilmadan boshqa Telegram hisob allaqachon foydalangan. 1 qurilma — 1 hisob.", loading:'Yuklanmoqda...'},
 ru: {check:'Проверить', subs_title:'Подпишитесь на каналы', subs_desc:'Чтобы пользоваться ботом, подпишитесь на каналы ниже и нажмите «Проверить».',
  tour_badge:'НЕДЕЛЬНЫЙ ТУРНИР', tour_badge2:'БОЛЬШОЙ ТУРНИР', week_refs2:'Друзей в турнире', this_week2:'Текущий', last_week2:'Прошлый', hero_desc2:'До {d} 23:59 топ-10 по приглашённым друзьям получат подарки.', months:'января,февраля,марта,апреля,мая,июня,июля,августа,сентября,октября,ноября,декабря', hero_title:'Приглашай друзей — получай подарки', hero_desc:'Каждый понедельник в 00:00 топ-10 по приглашённым друзьям получают подарки.',
  t_d:'дн', t_h:'ч', t_m:'мин', t_s:'сек', week_refs:'Друзья за неделю', your_rank:'Ваше место', invite_btn:'Пригласить друга',
@@ -525,7 +541,7 @@ ru: {check:'Проверить', subs_title:'Подпишитесь на кан�
  inv_empty:'🎒 Инвентарь пуст.<br>Попадите в топ-10 или выиграйте аукцион!', claim_confirm:'Отправить запрос на вывод подарка в Telegram?',
  claim_sent:'Запрос отправлен — админ скоро выдаст', not_subbed:'❌ Вы подписались не на все каналы', day:'{n} день', tomorrow:'Возвращайтесь завтра ✓',
  get_bonus:'Забрать бонус', bad_server:'Неверный ответ сервера', cap_title:'Вы не робот?', cap_desc:'Выберите ответ', cap_wrong:'❌ Неверно, попробуйте ещё',
- dev_title:'Обнаружен другой аккаунт', dev_desc:'С этого устройства уже использовался другой Telegram-аккаунт. 1 устройство — 1 аккаунт.', loading:'Загрузка...'},
+ maint_title:'Идут технические работы', maint_desc:'Приложение скоро снова заработает. Немного подождите 🙏', maint_retry:'Проверить снова', dev_title:'Обнаружен другой аккаунт', dev_desc:'С этого устройства уже использовался другой Telegram-аккаунт. 1 устройство — 1 аккаунт.', loading:'Загрузка...'},
 en: {check:'Check', subs_title:'Join the channels', subs_desc:'To use the bot, join the channels below and tap «Check».',
  tour_badge:'WEEKLY CONTEST', tour_badge2:'BIG CONTEST', week_refs2:'Friends in contest', this_week2:'Current', last_week2:'Previous', hero_desc2:'Until {d} 23:59 the top-10 inviters win gifts.', months:'January,February,March,April,May,June,July,August,September,October,November,December', hero_title:'Invite friends — win gifts', hero_desc:'Every Monday at 00:00 the top-10 inviters win gifts.',
  t_d:'d', t_h:'h', t_m:'min', t_s:'sec', week_refs:'Friends this week', your_rank:'Your rank', invite_btn:'Invite a friend',
@@ -543,7 +559,7 @@ en: {check:'Check', subs_title:'Join the channels', subs_desc:'To use the bot, j
  inv_empty:'🎒 Inventory is empty.<br>Get into the top-10 or win an auction!', claim_confirm:'Send a request to withdraw this gift to Telegram?',
  claim_sent:'Request sent — an admin will deliver it soon', not_subbed:"❌ You haven't joined all channels yet", day:'Day {n}', tomorrow:'Come back tomorrow ✓',
  get_bonus:'Claim bonus', bad_server:'Bad server response', cap_title:'Are you human?', cap_desc:'Pick the answer', cap_wrong:'❌ Wrong, try again',
- dev_title:'Another account detected', dev_desc:'Another Telegram account has already used this device. 1 device — 1 account.', loading:'Loading...'},
+ maint_title:'Maintenance in progress', maint_desc:'The app will be back soon. Please wait 🙏', maint_retry:'Check again', dev_title:'Another account detected', dev_desc:'Another Telegram account has already used this device. 1 device — 1 account.', loading:'Loading...'},
 };
 const ERRS = {"Avval kanalga obuna bo'ling": {ru: 'Сначала подпишитесь на канал', en: 'Join the channel first'},
   "Bugungi bonus olingan": {ru: 'Бонус уже получен сегодня', en: 'Bonus already claimed today'},
@@ -845,10 +861,14 @@ let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.classList
 
 /* ---------- Ishga tushirish ---------- */
 let booted = false;
+let maintT;
 async function load(manual) {
   try {
     const st = await api('/api/me'); TGSD = st.tgs_data || {};
     setState(st); renderUser();
+    $('maint').classList.toggle('hidden', !st.maintenance); $('maintTxt').textContent = st.maint_text || '';
+    $('maintBar').classList.toggle('hidden', !(st.maint_on && st.is_admin));
+    clearTimeout(maintT); if (st.maintenance) { $('intro').classList.add('hidden'); maintT = setTimeout(load, 30000); }
     $('devblock').classList.toggle('hidden', !st.device_blocked);
     if (!st.device_blocked && st.need_captcha && $('captcha').classList.contains('hidden')) showCaptcha();
     $('subs').classList.toggle('hidden', !st.required.length);
@@ -897,7 +917,7 @@ async function loadAdmin() {
   rAdmins(); rSubs(); rTasks(); rItems(); rAuctions(); rPrizes(); rShop(); rShare(); rTgs();
   $('wText').value = c.welcome_text; $('wBtn').value = c.welcome_button; $('wStyle').value = c.button_style || ''; $('wEmoji').value = c.button_emoji_id || '';
   $('wInfo').textContent = c.welcome_photo ? '✓ Rasm o\'rnatilgan' : 'assets/welcome.jpg';
-  $('gEn').value = c.energy_max; $('gRe').value = c.regen; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gDev').checked = !!c.device_limit;
+  $('gEn').value = c.energy_max; $('gRe').value = c.regen; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gMaint').checked = !!c.maintenance; $('gMaintTxt').value = c.maint_text || ''; $('gDev').checked = !!c.device_limit;
   $('gDaily').innerHTML = c.daily.map(v => `<input class="inp" type="number" value="${v}">`).join('');
   const opts = A.items.map(i => `<option value="${i.id}">${i.kind === 'nft' ? '💎' : '🎁'} ${esc(i.title)}${i.rarity ? ' ' + esc(i.rarity) : ''}</option>`).join('');
   $('auItem').innerHTML = opts || '<option value="">Avval Gift/NFT qo\'shing</option>';
@@ -1043,7 +1063,7 @@ function readShop() { document.querySelectorAll('[data-sp]').forEach(el => A.con
 function rShare() { const s = A.config.share; $('shText').value = s.text; $('shBtn').value = s.button; $('shInfo').textContent = s.photo ? '✓ Rasm bor' : 'Rasmsiz'; }
 function saveShare() { saveCfg({share: {photo: A.config.share.photo, text: $('shText').value, button: $('shBtn').value}}); }
 function saveWelcome() { saveCfg({welcome_text: $('wText').value, welcome_button: $('wBtn').value, button_style: $('wStyle').value, button_emoji_id: $('wEmoji').value}); }
-function saveGame() { saveCfg({energy_max: $('gEn').value, regen: $('gRe').value, per_tap: $('gTap').value, ref_bonus: $('gRef').value, intro_seconds: $('gIntro').value, tour_end: $('gTour').value, captcha: $('gCap').checked, device_limit: $('gDev').checked, daily: [...$('gDaily').children].map(x => x.value)}); }
+function saveGame() { saveCfg({energy_max: $('gEn').value, regen: $('gRe').value, per_tap: $('gTap').value, ref_bonus: $('gRef').value, intro_seconds: $('gIntro').value, tour_end: $('gTour').value, captcha: $('gCap').checked, maintenance: $('gMaint').checked, maint_text: $('gMaintTxt').value, device_limit: $('gDev').checked, daily: [...$('gDaily').children].map(x => x.value)}); }
 /* tgs */
 function rTgs() {
   $('aTgs').innerHTML = Object.entries(SLOTS).map(([k, l]) => `<div class="urow"><div class="media" style="width:54px;height:54px;font-size:22px">${media(A.config.tgs[k], '—', TGSD[k])}</div>
