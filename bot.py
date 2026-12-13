@@ -63,6 +63,11 @@ DEFAULT_CONFIG = {
     "ref_percent": 10,     # do'stlar topgan tanganing necha foizi sizga
     "game_banner": "",     # O'yin bo'limi tepasidagi rasm (admin yuklaydi)
     "game_bg": "assets/game_bg.jpg",  # O'yin orqa foni: ramka ichiga belgilar maydoni joylanadi
+    "scatter_w": 1.7,      # BONUS (scatter) belgisining ehtimol og'irligi
+    "scatter_need": 3,     # nechta BONUS tushsa free spin beriladi
+    "fs_count": 10,        # beriladigan free spin soni (bonus ichida yana tushsa +5)
+    "fs_mult": 3,          # free spin paytida yutuq necha barobar
+    "bonus_price": 5000,   # free spin (bonus) sotib olish narxi, UltraCoin
     "spin_daily": 1,       # kuniga bepul aylantirish
     "spin_friend": 1,      # har bir taklif qilingan do'st uchun qo'shimcha aylantirish
     # Ultra Spin (6×5): belgi, ehtimol og'irligi, yutuq [8-9 ta, 10-11 ta, 12+ ta bir xil]
@@ -220,7 +225,7 @@ CREATE TABLE IF NOT EXISTS payments(charge_id TEXT PRIMARY KEY, user_id INTEGER,
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, user_id INTEGER, ts REAL);
 """)
-for col in ("spins INTEGER DEFAULT 0", "spin_day INTEGER DEFAULT 0", "spin_used INTEGER DEFAULT 0", "refs2 INTEGER DEFAULT 0", "ref_cash REAL DEFAULT 0", "banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0", "verified INTEGER DEFAULT 0", "dup INTEGER DEFAULT 0", "lang TEXT"):
+for col in ("fs INTEGER DEFAULT 0", "spins INTEGER DEFAULT 0", "spin_day INTEGER DEFAULT 0", "spin_used INTEGER DEFAULT 0", "refs2 INTEGER DEFAULT 0", "ref_cash REAL DEFAULT 0", "banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0", "verified INTEGER DEFAULT 0", "dup INTEGER DEFAULT 0", "lang TEXT"):
     try:
         db.execute(f"ALTER TABLE users ADD COLUMN {col}")
         if col.startswith("ref_paid"):
@@ -777,23 +782,25 @@ async def api_admin_promo(request):
 def spin_info(u):
     c = cfg()
     used = u["spin_used"] if u["spin_day"] == day_id() else 0
-    return {"free": max(0, c.get("spin_daily", 0) - used), "bonus": u["spins"] or 0,
-            "symbols": [x[0] for x in c["spin_grid"]], "pays": [x[2] for x in c["spin_grid"]],
-            "friend": c.get("spin_friend", 0)}
+    return {"free": max(0, c.get("spin_daily", 0) - used), "bonus": u["spins"] or 0, "fs": u["fs"] or 0,
+            "symbols": [x[0] for x in c["spin_grid"]] + ["scatter"], "pays": [x[2] for x in c["spin_grid"]],
+            "friend": c.get("spin_friend", 0), "price": c.get("bonus_price", 0), "mult": c.get("fs_mult", 1),
+            "need": c.get("scatter_need", 3), "fs_count": c.get("fs_count", 10)}
 
 GRID_C, GRID_R, GRID_MIN = 6, 5, 8
 
-def grid_spin(syms):
+def grid_spin(syms, scatter_w=0.0):
     """6×5 maydon: 8+ bir xil belgi qayerda bo'lsa ham yutadi, yutganlar yo'qolib ustidan yangisi tushadi.
     → [{"g": 30 ta belgi (ustun bo'yicha), "new": yangi tushgan kataklar, "win": yutgan kataklar, "pay": yutuq}]"""
     import random
-    w = [x[1] for x in syms]
-    g = [random.choices(range(len(syms)), weights=w, k=GRID_R) for _ in range(GRID_C)]
+    w = [x[1] for x in syms] + [scatter_w]          # oxirgi indeks — BONUS (scatter), u guruh bo'lib yutmaydi
+    SC = len(syms)
+    g = [random.choices(range(len(w)), weights=w, k=GRID_R) for _ in range(GRID_C)]
     new = list(range(GRID_C * GRID_R))
     steps = []
     while len(steps) < 20:
         flat = [x for col in g for x in col]
-        cnt = {i: flat.count(i) for i in set(flat)}
+        cnt = {i: flat.count(i) for i in set(flat) if i != SC}
         winners = [i for i, n in cnt.items() if n >= GRID_MIN]
         pay = sum(syms[i][2][0 if cnt[i] < 10 else 1 if cnt[i] < 12 else 2] for i in winners)
         steps.append({"g": flat, "new": new, "win": [k for k, x in enumerate(flat) if x in winners], "pay": pay})
@@ -803,7 +810,7 @@ def grid_spin(syms):
         for c in range(GRID_C):
             keep = [x for x in g[c] if x not in winners]
             add = GRID_R - len(keep)
-            g[c] = random.choices(range(len(syms)), weights=w, k=add) + keep
+            g[c] = random.choices(range(len(w)), weights=w, k=add) + keep
             new += [c * GRID_R + r for r in range(add)]
     return steps
 
@@ -811,7 +818,10 @@ async def api_spin(request):
     uid = await auth(request)
     u, c = get_user(uid), cfg()
     info = spin_info(u)
-    if info["free"] > 0:          # avval kunlik bepul, keyin do'stlardan kelganlari
+    in_bonus = info["fs"] > 0
+    if in_bonus:                  # free spin (bonus) birinchi
+        db.execute("UPDATE users SET fs=fs-1 WHERE id=? AND fs>0", (uid,))
+    elif info["free"] > 0:          # avval kunlik bepul, keyin do'stlardan kelganlari
         today = day_id()
         used = (u["spin_used"] if u["spin_day"] == today else 0) + 1
         db.execute("UPDATE users SET spin_day=?, spin_used=? WHERE id=?", (today, used, uid))
@@ -819,12 +829,29 @@ async def api_spin(request):
         db.execute("UPDATE users SET spins=spins-1 WHERE id=? AND spins>0", (uid,))
     else:
         raise ApiError("Aylantirish qolmadi — ertaga keling yoki do'st taklif qiling")
-    steps = grid_spin(c["spin_grid"])
-    win = sum(x["pay"] for x in steps)
+    steps = grid_spin(c["spin_grid"], float(c.get("scatter_w", 0)))
+    mult = c.get("fs_mult", 1) if in_bonus else 1
+    win = sum(x["pay"] for x in steps) * mult
+    sc = steps[-1]["g"].count(len(c["spin_grid"]))
+    got = 0
+    if sc >= c.get("scatter_need", 3):
+        got = 5 if in_bonus else c.get("fs_count", 10)
+        db.execute("UPDATE users SET fs=fs+? WHERE id=?", (got, uid))
     db.commit()
     if win:
         earn(uid, win)
-    return J(steps=steps, win=win, state=state(uid))
+    return J(steps=steps, win=win, mult=mult, bonus=in_bonus, fs_won=got, scatters=sc, state=state(uid))
+
+async def api_buy_bonus(request):
+    uid = await auth(request)
+    price, n = cfg().get("bonus_price", 0), cfg().get("fs_count", 10)
+    if price <= 0:
+        raise ApiError("Bonus sotilmaydi")
+    cur = db.execute("UPDATE users SET bal=bal-?, fs=fs+? WHERE id=? AND bal>=?", (price, n, uid, price))
+    db.commit()
+    if not cur.rowcount:
+        raise ApiError(f"UltraCoin yetarli emas — {fmt(price)} kerak")
+    return J(ok=True, fs=n, state=state(uid))
 
 # ---------- Xatolik haqida xabar (bug report) ----------
 async def api_bug(request):
@@ -1177,6 +1204,9 @@ async def api_admin_save(request):
             if v and v != "assets/game_bg.jpg" and not (v.startswith("assets/items/") and ".." not in v):
                 raise ApiError("Rasm yo'li noto'g'ri")
             c[k] = v
+    for k in ("bonus_price", "fs_count", "fs_mult", "scatter_need"):
+        if k in b:
+            c[k] = _int(b[k], 0, 10**9)
     for k in ("spin_daily", "spin_friend"):
         if k in b:
             c[k] = _int(b[k], 0, 10**9)
@@ -1507,7 +1537,7 @@ def make_app():
     r = app.router
     r.add_get("/", index)
     r.add_get("/api/me", api_me)
-    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/promo", api_promo), ("/api/bug", api_bug), ("/api/spin", api_spin), ("/api/admin/bug", api_admin_bug), ("/api/admin/promo", api_admin_promo), ("/api/claim", api_claim),
+    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/promo", api_promo), ("/api/bug", api_bug), ("/api/spin", api_spin), ("/api/buy_bonus", api_buy_bonus), ("/api/admin/bug", api_admin_bug), ("/api/admin/promo", api_admin_promo), ("/api/claim", api_claim),
                     ("/api/bid", api_bid), ("/api/captcha", api_captcha), ("/api/buy", api_buy), ("/api/share", api_share),
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),
