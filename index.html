@@ -492,6 +492,15 @@ adsgram-task{display:block;--adsgram-task-font-size:15px;--adsgram-task-icon-siz
 <script>
 const API_URL = location.pathname.replace(/\/[^/]*$/, '');   // /p/3006/ kabi yo'l ostida ham ishlaydi
 const tg = window.Telegram?.WebApp;
+// Adsgram xatolarini foydalanuvchiga popup qilib ko'rsatmaymiz (faqat konsolga)
+if (tg) ['showPopup', 'showAlert'].forEach(fn => {
+  const orig = tg[fn]?.bind(tg); if (!orig) return;
+  tg[fn] = (p, ...rest) => {
+    const t = typeof p === 'string' ? p : `${p?.title || ''} ${p?.message || ''}`;
+    if (/adsgram/i.test(t)) { console.warn(t); return; }
+    return orig(p, ...rest);
+  };
+});
 if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0e1a33'); tg.setBackgroundColor('#08101f'); } catch (e) {} }
 const haptic = t => { try { tg?.HapticFeedback?.impactOccurred(t || 'light'); } catch (e) {} };
 const $ = id => document.getElementById(id);
