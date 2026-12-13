@@ -397,9 +397,6 @@ body.skinmode .g-banner{display:none!important}
       <button class="btn wide" onclick="share()"><span data-slot="share" data-fb="👥" style="width:22px;height:22px;display:inline-grid;place-items:center;vertical-align:middle"></span> <span data-i="invite_btn"></span></button>
     </div>
 
-    <div class="game-entry" id="gameEntry" onclick="go('game')">
-      <div class="ge-bar"><small id="geInfo"></small><span class="btn sm">▶ <span data-i="play"></span></span></div>
-    </div>
     <div class="sec row" style="gap:6px"><span data-slot="rating" data-fb="🏆" style="width:22px;height:22px;display:inline-grid;place-items:center"></span><span data-i="top10"></span></div>
     <div class="card">
       <div class="seg" id="lbSeg">
@@ -1056,7 +1053,6 @@ function renderGames() {
   $('gcImg').style.backgroundImage = `url("${asset('assets/game_card.jpg')}")`;
   const n = sp.free + sp.bonus + sp.fs; $('gcCnt').textContent = n; $('gcCnt').classList.toggle('hidden', !n);
 }
-function gameCover() { const el = $('gameEntry'); if (el && !el.dataset.bg) { el.dataset.bg = 1; el.style.backgroundImage = `url("${asset('assets/game_cover.jpg')}")`; } }
 function gameMode(on) {   // O'yin sahifasi: orqa fon rasmi (ramkali skin) + qor + Telegram «Orqaga» tugmasi
   const bg = S?.game_ui?.bg;
   document.body.classList.toggle('skinmode', on && !!bg); document.body.classList.toggle('ingame', on);
@@ -1106,7 +1102,6 @@ function usDraw(g, fresh = [], win = []) {
 function renderSpin() {
   const sp = S.spin; if (!sp) return;
   if (!usDrawn) { usDrawn = true; prepSyms().then(() => { if (!spinning) { usDraw(Array.from({length: 30}, () => Math.random() * sp.symbols.length | 0)); renderSpin(); } }); usDraw(Array.from({length: 30}, () => Math.random() * sp.symbols.length | 0)); $('spinRes').textContent = L('spin_go'); }
-  $('geInfo').textContent = sp.fs ? '🎁 ' + L('fs_left').replace('{n}', sp.fs).replace('{m}', sp.mult) : '🎰 ' + L('game_info').replace('{n}', sp.free + sp.bonus); gameCover();
   const gu = S.game_ui || {};
   if (gu.banner) { $('gBanner').src = asset(gu.banner); $('gBanner').classList.remove('hidden'); } else $('gBanner').classList.add('hidden');
   if (spinning) return;
