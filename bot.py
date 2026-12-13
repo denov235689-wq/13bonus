@@ -54,6 +54,7 @@ DEFAULT_CONFIG = {
     "daily": [100, 200, 300, 500, 800, 1200, 2000],
     "ref_bonus": 2000,
     "intro_seconds": 3,
+    "admins": [],          # paneldan qo'shilgan adminlar (.env dagilar — asosiy egalar)
     # 1..10-o'rin. item_id — inventarga avtomatik beriladigan gift/NFT (ixtiyoriy)
     "prizes": [{"ico": i, "name": n, "item_id": None} for i, n in [
         ("🏆", "Telegram Premium 1 oy"), ("💎", "NFT sovg'a"), ("🎁", "Gift sovg'a"), ("⭐", "20 000 UltraCoin"),
@@ -187,6 +188,12 @@ def save_cfg(c):
     meta_set("config", json.dumps(c, ensure_ascii=False))
     _cfg = None
 
+def all_admins():
+    return ADMIN_IDS | {int(x) for x in cfg().get("admins", [])}
+
+def is_admin(uid):
+    return uid in all_admins()
+
 def update_cfg(**kw):
     c = deepcopy(cfg()); c.update(kw); save_cfg(c)
 
@@ -254,7 +261,7 @@ _sub_ok: dict[int, float] = {}
 
 async def missing_channels(uid) -> list:
     chans = cfg()["required"]
-    if not chans or uid in ADMIN_IDS or time.time() - _sub_ok.get(uid, 0) < 600:
+    if not chans or is_admin(uid) or time.time() - _sub_ok.get(uid, 0) < 600:
         return []
     miss = []
     for ch in chans:
@@ -322,7 +329,7 @@ def state(uid, missing=None):
     w = week_id()
     return {
         "user": {"id": uid, "name": u["name"], "username": u["username"], "photo": u["photo"]},
-        "is_admin": uid in ADMIN_IDS, "bot": BOT_USERNAME,
+        "is_admin": is_admin(uid), "is_owner": uid in ADMIN_IDS, "bot": BOT_USERNAME,
         "bal": u["bal"], "taps": u["taps"], "energy": current_energy(u),
         "week_refs": week_refs(uid, w), "rank": rank_of(uid, w), "best": u["best"], "refs": u["refs"],
         "week_ends": week_end_ms(), "streak": streak, "daily_claimed": claimed, "daily_filled": filled,
@@ -356,7 +363,7 @@ async def auth(request, subs=True) -> int:
 
 async def admin_auth(request):
     uid = await auth(request, subs=False)
-    if uid not in ADMIN_IDS:
+    if not is_admin(uid):
         raise ApiError("Ruxsat yo'q", 403)
     return uid
 
@@ -479,7 +486,7 @@ async def api_claim(request):
     db.execute("UPDATE inventory SET status='requested' WHERE id=?", (inv,)); db.commit()
     u = get_user(uid)
     who = f"@{u['username']}" if u["username"] else f"<a href='tg://user?id={uid}'>{html.escape(u['name'] or '')}</a>"
-    for a in ADMIN_IDS:
+    for a in all_admins():
         try:
             await bot.send_message(a, f"📦 <b>Chiqarish so'rovi</b>\n{who} (<code>{uid}</code>)\n🎁 {html.escape(r['title'])}\n\n"
                                       "Berib bo'lgach: Admin panel → So'rovlar → «Berildi»")
@@ -620,7 +627,9 @@ async def api_admin_get(request):
     await admin_auth(request)
     reqs = qa("SELECT v.id, v.user_id, v.status, i.title, u.name, u.username FROM inventory v JOIN items i ON i.id=v.item_id "
               "JOIN users u ON u.id=v.user_id WHERE v.status='requested' ORDER BY v.id")
-    return J(config=cfg(), stats=stats(), bot=BOT_USERNAME,
+    admins = [{"id": a, "owner": a in ADMIN_IDS, "name": (get_user(a) or {"name": None})["name"],
+               "username": (get_user(a) or {"username": None})["username"]} for a in sorted(all_admins())]
+    return J(config=cfg(), stats=stats(), bot=BOT_USERNAME, admins=admins,
              items=[item_dict(r) for r in qa("SELECT * FROM items ORDER BY id DESC")],
              auctions=[auction_dict(r) for r in qa("SELECT * FROM auctions ORDER BY id DESC LIMIT 30")],
              requests=[dict(r) for r in reqs])
@@ -634,9 +643,23 @@ def norm_channel(ch):
     return ch
 
 async def api_admin_save(request):
-    await admin_auth(request)
+    me = await admin_auth(request)
     b = (await body(request)).get("config") or {}
     c = deepcopy(cfg())
+    if "admins" in b:
+        if me not in ADMIN_IDS:
+            raise ApiError("Adminlarni faqat asosiy ega (.env dagi) o'zgartira oladi", 403)
+        ids = []
+        for x in b["admins"]:
+            x = str(x).strip().lstrip("@")
+            if x.isdigit():
+                ids.append(int(x))
+            elif x:
+                r = q1("SELECT id FROM users WHERE username=? COLLATE NOCASE", x)
+                if not r:
+                    raise ApiError(f"@{x} topilmadi — u avval botga /start bosishi kerak")
+                ids.append(r["id"])
+        c["admins"] = sorted(set(ids) - ADMIN_IDS)
     for k in ("energy_max", "per_tap", "ref_bonus", "intro_seconds"):
         if k in b:
             c[k] = _int(b[k], 0 if k in ("ref_bonus", "intro_seconds") else 1)
@@ -1006,7 +1029,7 @@ async def cmd_top(m: Message):
 
 @router.message(Command("admin"))
 async def cmd_admin(m: Message):
-    if m.from_user.id not in ADMIN_IDS:
+    if not is_admin(m.from_user.id):
         return
     s = stats()
     await m.answer(f"⚙️ <b>Admin panel</b>\n\n👥 Foydalanuvchilar: {s['users']} (24 soatda +{s['new_today']})\n"
@@ -1015,7 +1038,7 @@ async def cmd_admin(m: Message):
 
 @router.message(F.photo, F.caption.startswith("/setphoto"))
 async def cmd_setphoto(m: Message):
-    if m.from_user.id in ADMIN_IDS:
+    if is_admin(m.from_user.id):
         update_cfg(welcome_photo=m.photo[-1].file_id)
         await m.answer("✅ Kutib olish rasmi yangilandi. Tekshirish: /start")
 
@@ -1057,7 +1080,7 @@ async def close_week(w):
         except Exception:
             pass
         await asyncio.sleep(0.05)
-    for a in ADMIN_IDS:
+    for a in all_admins():
         try:
             await bot.send_message(a, top_text(w, "📋 <b>Hafta yopildi. G'oliblar:</b>"))
         except Exception:
@@ -1084,7 +1107,7 @@ async def main():
     runner = web.AppRunner(make_app())
     await runner.setup()
     await web.TCPSite(runner, HOST, PORT).start()
-    log.info("Server: http://%s:%s | Bot: @%s | Adminlar: %s", HOST, PORT, BOT_USERNAME, ADMIN_IDS or "yo'q!")
+    log.info("Server: http://%s:%s | Bot: @%s | Adminlar: %s", HOST, PORT, BOT_USERNAME, all_admins() or "yo'q!")
     asyncio.create_task(background_loop())
     dp = Dispatcher()
     dp.include_router(router)

@@ -306,7 +306,7 @@ select.inp{appearance:auto}
       <button data-t="tasks">📋 Vazifalar</button><button data-t="items">🎁 Gift/NFT</button><button data-t="auction">🔨 Auksion</button>
       <button data-t="prizes">🏆 Sovg'alar</button><button data-t="req">📦 So'rovlar</button><button data-t="shopa">⭐ Do'kon</button>
       <button data-t="share">📤 Ulashish</button><button data-t="welcome">👋 /start</button><button data-t="tgsa">✨ TGS</button>
-      <button data-t="game">🎮 O'yin</button><button data-t="users">👥 Foydalanuvchilar</button>
+      <button data-t="game">🎮 O'yin</button><button data-t="users">👥 Foydalanuvchilar</button><button data-t="admins">👮 Adminlar</button>
     </div>
 
     <div class="adm on" id="a-stat"><div class="sgrid" id="aStats"></div></div>
@@ -405,6 +405,12 @@ select.inp{appearance:auto}
       <div class="fld"><span>Kunlik bonus (1–7 kun)</span><div class="g4" id="gDaily"></div></div>
       <button class="btn wide" onclick="saveGame()">💾 Saqlash</button>
     </div></div>
+
+    <div class="adm" id="a-admins">
+      <div class="card" id="aAdmins" style="margin-bottom:10px"></div>
+      <div class="row"><input class="inp" id="admNew" placeholder="Telegram ID yoki @username"><button class="btn sm" onclick="addAdmin()">+ Qo'shish</button></div>
+      <div class="hint">Yangi admin avval botga /start bosgan bo'lishi kerak. ⭐ — asosiy ega (.env dagi), uni faqat .env orqali o'zgartirish mumkin. Adminlarni faqat asosiy ega qo'sha oladi.</div>
+    </div>
 
     <div class="adm" id="a-users">
       <div class="row" style="margin-bottom:8px"><input class="inp" id="uQ" placeholder="ID, @username yoki ism"><button class="btn sm" onclick="loadUsers()">Qidirish</button></div>
@@ -726,7 +732,7 @@ async function loadAdmin() {
     ['⭐ Stars tushum', s.stars], ['🪙 Jami UltraCoin', fmt(s.total_uc)], ['📦 So\'rovlar', s.requests], ['⛔ Bloklangan', s.banned]]
     .map(([l, v]) => `<div class="stat"><small>${l}</small><b>${v}</b></div>`).join('');
   $('pTpl').innerHTML = '<option value="">— tanlang —</option>' + c.post_templates.map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('');
-  rSubs(); rTasks(); rItems(); rAuctions(); rPrizes(); rShop(); rShare(); rTgs();
+  rAdmins(); rSubs(); rTasks(); rItems(); rAuctions(); rPrizes(); rShop(); rShare(); rTgs();
   $('wText').value = c.welcome_text; $('wBtn').value = c.welcome_button; $('wStyle').value = c.button_style || ''; $('wEmoji').value = c.button_emoji_id || '';
   $('wInfo').textContent = c.welcome_photo ? '✓ Rasm o\'rnatilgan' : 'assets/welcome.jpg';
   $('gEn').value = c.energy_max; $('gRe').value = c.regen; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gIntro').value = c.intro_seconds;
@@ -878,6 +884,16 @@ function rTgs() {
   mountTgs();
 }
 async function upTgs(inp, slot) { const f = inp.files[0]; inp.value = ''; if (!f) return; try { await upload(f, 'tgs', {slot}); toast('Yuklandi ✓'); await loadAdmin(); await load(); } catch (e) { toast(e.message); } }
+/* adminlar */
+function rAdmins() {
+  $('aAdmins').innerHTML = A.admins.map(a => `<div class="urow"><div class="grow who"><b>${a.owner ? '⭐ ' : ''}${esc(a.name || 'Noma\'lum')}</b>
+    <small>${a.username ? '@' + esc(a.username) + ' · ' : ''}ID ${a.id}</small></div>
+    ${a.owner || !S.is_owner ? '' : `<button class="mini red" onclick="delAdmin(${a.id})">Olib tashlash</button>`}</div>`).join('');
+}
+const extraAdmins = () => A.admins.filter(a => !a.owner).map(a => a.id);
+async function addAdmin() { const v = $('admNew').value.trim(); if (!v) return; await saveCfg({admins: [...extraAdmins(), v]}); $('admNew').value = ''; }
+async function delAdmin(id) { if (!confirm('Adminlikdan olinsinmi?')) return; await saveCfg({admins: extraAdmins().filter(x => x !== id)}); }
+
 /* foydalanuvchilar */
 async function loadUsers() {
   let d; try { d = await api('/api/admin/users?q=' + encodeURIComponent($('uQ').value)); } catch (e) { return toast(e.message); }
