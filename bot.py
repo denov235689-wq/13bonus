@@ -34,7 +34,7 @@ from dotenv import load_dotenv
 # ============================================================
 # .env SOZLAMALARI
 # ============================================================
-load_dotenv()
+load_dotenv(Path(__file__).parent / ".env")
 BOT_TOKEN = os.environ["BOT_TOKEN"]
 WEBAPP_URL = os.environ["WEBAPP_URL"]                 # https://sizning-domen.uz/
 ADMIN_IDS = {int(x) for x in os.getenv("ADMIN_IDS", "").replace(" ", "").split(",") if x}
