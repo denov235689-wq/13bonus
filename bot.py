@@ -46,6 +46,7 @@ TZ = timezone(timedelta(hours=5))                     # Toshkent vaqti
 ASSETS = BASE / "assets"
 (ASSETS / "tgs").mkdir(parents=True, exist_ok=True)
 (ASSETS / "items").mkdir(parents=True, exist_ok=True)
+(ASSETS / "bugs").mkdir(parents=True, exist_ok=True)
 WELCOME_IMAGE = ASSETS / "welcome.jpg"
 
 def E(eid, ch):  # custom emoji
@@ -60,6 +61,7 @@ DEFAULT_CONFIG = {
     "ref_bonus": 2000,
     "ref2_bonus": 500,     # do'stingizning do'sti qo'shilsa (2-daraja)
     "ref_percent": 10,     # do'stlar topgan tanganing necha foizi sizga
+    "bug_reward": 500,     # tuzatilgan xato uchun xabar bergan odamga mukofot
     "promo_channel": "",   # promokod posti joylanadigan kanal (@kanal)
     "intro_seconds": 3,
     "tour_end": "2026-12-31",   # turnir shu kun 23:59 gacha; "" — haftalik turnir
@@ -193,6 +195,7 @@ CREATE TABLE IF NOT EXISTS tasks(user_id INTEGER, task TEXT, day INTEGER, count 
   PRIMARY KEY(user_id, task, day));
 CREATE TABLE IF NOT EXISTS ref_log(user_id INTEGER PRIMARY KEY, ref_id INTEGER, day INTEGER, week INTEGER, ts REAL);
 CREATE INDEX IF NOT EXISTS ref_week ON ref_log(week, ref_id);
+CREATE TABLE IF NOT EXISTS bugs(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, text TEXT, photo TEXT, page TEXT, platform TEXT, version TEXT, status TEXT DEFAULT 'new', reward INTEGER DEFAULT 0, created REAL);
 CREATE TABLE IF NOT EXISTS promos(code TEXT PRIMARY KEY, reward INTEGER, max_uses INTEGER, used INTEGER DEFAULT 0, expires REAL, created REAL);
 CREATE TABLE IF NOT EXISTS promo_uses(code TEXT, user_id INTEGER, ts REAL, PRIMARY KEY(code, user_id));
 CREATE TABLE IF NOT EXISTS ad_watch(user_id INTEGER, day INTEGER, n INTEGER, PRIMARY KEY(user_id, day));
@@ -371,6 +374,7 @@ TR = {
            "ref2_joined": "👥 Do'stingiz orqali <b>{name}</b> qo'shildi!\n+{b} UltraCoin (2-daraja bonusi)",
            "promo_ok": "🎉 Promokod faollashdi! <b>+{b} UltraCoin</b>", "promo_used": "ℹ️ Bu promokodni allaqachon ishlatgansiz",
            "promo_bad": "❌ Promokod topilmadi", "promo_end": "⌛ Promokod tugagan",
+           "bug_fixed": "✅ Siz xabar bergan xato #{id} tuzatildi. Yordamingiz uchun rahmat!",
            "maint": "🛠 <b>Texnik ishlar olib borilmoqda</b>\n\nBot tez orada yana ishlaydi. Biroz kuting 🙏"},
     "ru": {"subs": "📢 <b>Чтобы пользоваться ботом, подпишитесь на каналы ниже</b>, затем нажмите «✅ Проверить».",
            "check": "✅ Проверить", "not_subbed": "❌ Вы подписались не на все каналы", "thanks": "✅ Спасибо!",
@@ -379,6 +383,7 @@ TR = {
            "ref2_joined": "👥 Через вашего друга присоединился <b>{name}</b>!\n+{b} UltraCoin (бонус 2-го уровня)",
            "promo_ok": "🎉 Промокод активирован! <b>+{b} UltraCoin</b>", "promo_used": "ℹ️ Вы уже использовали этот промокод",
            "promo_bad": "❌ Промокод не найден", "promo_end": "⌛ Промокод закончился",
+           "bug_fixed": "✅ Ошибка #{id}, о которой вы сообщили, исправлена. Спасибо за помощь!",
            "maint": "🛠 <b>Идут технические работы</b>\n\nБот скоро снова заработает. Немного подождите 🙏"},
     "en": {"subs": "📢 <b>To use the bot, subscribe to the channels below</b>, then tap «✅ Check».",
            "check": "✅ Check", "not_subbed": "❌ You haven't joined all channels yet", "thanks": "✅ Thanks!",
@@ -387,6 +392,7 @@ TR = {
            "ref2_joined": "👥 <b>{name}</b> joined via your friend!\n+{b} UltraCoin (level-2 bonus)",
            "promo_ok": "🎉 Promo code activated! <b>+{b} UltraCoin</b>", "promo_used": "ℹ️ You already used this promo code",
            "promo_bad": "❌ Promo code not found", "promo_end": "⌛ Promo code has ended",
+           "bug_fixed": "✅ The bug #{id} you reported has been fixed. Thanks for your help!",
            "maint": "🛠 <b>Maintenance in progress</b>\n\nThe bot will be back soon. Please wait 🙏"},
 }
 
@@ -754,6 +760,66 @@ async def api_admin_promo(request):
             return J(ok=True, promo=promo_dict(p), warn=f"Promokod yaratildi, lekin kanalga yuborilmadi (bot kanalda adminmi?): {e}")
     return J(ok=True, promo=promo_dict(p))
 
+# ---------- Xatolik haqida xabar (bug report) ----------
+async def api_bug(request):
+    uid = await auth(request, subs=False)
+    form = await request.post()
+    text = str(form.get("text") or "").strip()[:2000]
+    if len(text) < 5:
+        raise ApiError("Xatoni batafsilroq yozing")
+    if q1("SELECT COUNT(*) c FROM bugs WHERE user_id=? AND created>?", uid, time.time() - 86400)["c"] >= 5:
+        raise ApiError("Bugun yetarlicha xabar yubordingiz, rahmat!")
+    photo, f = None, form.get("photo")
+    if hasattr(f, "file"):
+        data, name = f.file.read(), (f.filename or "").lower()
+        ext = name.rsplit(".", 1)[-1] if "." in name else "jpg"
+        if ext not in ("jpg", "jpeg", "png", "webp") or len(data) > 5 * 1024 * 1024:
+            raise ApiError("Faqat rasm (5 MB gacha)")
+        photo = f"assets/bugs/{uuid.uuid4().hex}.{ext}"
+        (BASE / photo).write_bytes(data)
+    version = UPD_SHA.read_text().strip()[:7] if UPD_SHA.exists() else ""
+    cur = db.execute("INSERT INTO bugs(user_id,text,photo,page,platform,version,created) VALUES(?,?,?,?,?,?,?)",
+                     (uid, text, photo, str(form.get("page") or "")[:30], str(form.get("platform") or "")[:30], version, time.time()))
+    db.commit()
+    u = get_user(uid)
+    msg = (f"🐞 <b>Yangi xato #{cur.lastrowid}</b>\n👤 {html.escape(u['name'] or '')} "
+           f"{'@' + u['username'] if u['username'] else ''} (<code>{uid}</code>)\n"
+           f"📱 {html.escape(str(form.get('platform') or '?'))} · sahifa: {html.escape(str(form.get('page') or '?'))} · v{version}\n\n"
+           f"{html.escape(text)}")
+    for a in all_admins():
+        try:
+            if photo:
+                await bot.send_photo(a, FSInputFile(BASE / photo), caption=msg[:1024])
+            else:
+                await bot.send_message(a, msg)
+        except Exception:
+            pass
+    return J(ok=True, id=cur.lastrowid)
+
+async def api_admin_bug(request):
+    await admin_auth(request)
+    b = await body(request)
+    bug = q1("SELECT * FROM bugs WHERE id=?", _int(b.get("id")))
+    if not bug:
+        raise ApiError("Topilmadi")
+    if b.get("delete"):
+        db.execute("DELETE FROM bugs WHERE id=?", (bug["id"],)); db.commit()
+        return J(ok=True)
+    status = b.get("status")
+    if status not in ("new", "fixed", "rejected"):
+        raise ApiError("Holat noto'g'ri")
+    reward = _int(b.get("reward"), 0) if status == "fixed" and bug["status"] != "fixed" else 0
+    db.execute("UPDATE bugs SET status=?, reward=reward+? WHERE id=?", (status, reward, bug["id"])); db.commit()
+    if reward:
+        earn(bug["user_id"], reward)
+    if status == "fixed" and bug["status"] != "fixed":
+        lang = (get_user(bug["user_id"]) or {"lang": "uz"})["lang"]
+        try:
+            await bot.send_message(bug["user_id"], tr(lang, "bug_fixed", id=bug["id"]) + (f"\n🎁 +{fmt(reward)} UltraCoin" if reward else ""))
+        except Exception:
+            pass
+    return J(ok=True)
+
 async def api_daily(request):
     uid = await auth(request)
     u = get_user(uid)
@@ -976,7 +1042,9 @@ async def api_admin_get(request):
              items=[item_dict(r) for r in qa("SELECT * FROM items ORDER BY id DESC")],
              auctions=[auction_dict(r) for r in qa("SELECT * FROM auctions ORDER BY id DESC LIMIT 30")],
              requests=[dict(r) for r in reqs],
-             promos=[promo_dict(r) for r in qa("SELECT * FROM promos ORDER BY created DESC LIMIT 50")])
+             promos=[promo_dict(r) for r in qa("SELECT * FROM promos ORDER BY created DESC LIMIT 50")],
+             bugs=[dict(r) for r in qa("SELECT b.*, u.name, u.username FROM bugs b LEFT JOIN users u ON u.id=b.user_id "
+                                       "ORDER BY (b.status='new') DESC, b.id DESC LIMIT 100")])
 
 def norm_channel(ch):
     ch = str(ch or "").strip()
@@ -1037,6 +1105,8 @@ async def api_admin_save(request):
             if v and not v.isdigit():
                 raise ApiError("RichAds pubId va appId faqat raqam bo'ladi")
             c[k] = v
+    if "bug_reward" in b:
+        c["bug_reward"] = _int(b["bug_reward"], 0)
     if "ref_percent" in b:
         c["ref_percent"] = _int(b["ref_percent"], 0, 50)
     if "ref2_bonus" in b:
@@ -1362,7 +1432,7 @@ def make_app():
     r = app.router
     r.add_get("/", index)
     r.add_get("/api/me", api_me)
-    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/promo", api_promo), ("/api/admin/promo", api_admin_promo), ("/api/claim", api_claim),
+    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/promo", api_promo), ("/api/bug", api_bug), ("/api/admin/bug", api_admin_bug), ("/api/admin/promo", api_admin_promo), ("/api/claim", api_claim),
                     ("/api/bid", api_bid), ("/api/captcha", api_captcha), ("/api/buy", api_buy), ("/api/share", api_share),
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),

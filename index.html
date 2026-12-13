@@ -336,6 +336,14 @@ adsgram-task{display:block;--adsgram-task-font-size:15px;--adsgram-task-icon-siz
     </div>
     <div class="sec">🎟 <span data-i="promo"></span></div>
     <div class="card"><div class="row"><input class="inp" id="promoIn" placeholder="PROMO2027" style="text-transform:uppercase"><button class="btn sm" onclick="usePromo(this)"><span data-i="activate"></span></button></div></div>
+    <div class="sec">🐞 <span data-i="bug_sec"></span></div>
+    <div class="card">
+      <div class="dim" style="font-size:13px;margin-bottom:8px"><span data-i="bug_desc"></span></div>
+      <textarea class="inp" id="bugTxt" rows="3" maxlength="2000"></textarea>
+      <div class="row" style="margin-top:8px"><label class="btn ghost sm file">📎 <span data-i="bug_photo"></span><input type="file" accept="image/*" id="bugPh" onchange="$('bugPhN').textContent=this.files[0]?.name||''"></label>
+        <span class="dim grow" id="bugPhN" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+        <button class="btn sm" onclick="sendBug(this)"><span data-i="bug_send"></span></button></div>
+    </div>
     <div class="sec">🌐 <span data-i="language"></span></div>
     <div class="card"><div class="seg" id="langSeg" style="margin:0"><button data-l="uz">🇺🇿 O'zbek</button><button data-l="ru">🇷🇺 Русский</button><button data-l="en">🇬🇧 English</button></div>
     </div>
@@ -349,7 +357,7 @@ adsgram-task{display:block;--adsgram-task-font-size:15px;--adsgram-task-icon-siz
       <button class="on" data-t="stat">📊 Statistika</button><button data-t="post">📨 Post</button><button data-t="subs">📢 Majburiy obuna</button>
       <button data-t="tasks">📋 Vazifalar</button><button data-t="items">🎁 Gift/NFT</button><button data-t="auction">🔨 Auksion</button>
       <button data-t="prizes">🏆 Sovg'alar</button><button data-t="req">📦 So'rovlar</button><button data-t="shopa">⭐ Do'kon</button>
-      <button data-t="share">📤 Ulashish</button><button data-t="promo">🎟 Promo</button><button data-t="welcome">👋 /start</button><button data-t="tgsa">✨ TGS</button>
+      <button data-t="share">📤 Ulashish</button><button data-t="promo">🎟 Promo</button><button data-t="bugs">🐞 Bugs</button><button data-t="welcome">👋 /start</button><button data-t="tgsa">✨ TGS</button>
       <button data-t="game">🎮 O'yin</button><button data-t="users">👥 Foydalanuvchilar</button><button data-t="admins">👮 Adminlar</button>
     </div>
 
@@ -432,6 +440,16 @@ adsgram-task{display:block;--adsgram-task-font-size:15px;--adsgram-task-icon-siz
       <label class="fld"><span>Tugma yozuvi (taklif havolasini ochadi)</span><input class="inp" id="shBtn"></label>
       <button class="btn wide" onclick="saveShare()">💾 Saqlash</button>
     </div></div>
+
+    <div class="adm" id="a-bugs">
+      <div class="card" style="margin-bottom:10px">
+        <div class="row" style="margin-bottom:8px"><label class="fld grow" style="margin:0"><span>Tuzatilgan xato uchun mukofot</span><input class="inp" type="number" id="bugRew"></label>
+          <button class="btn sm" style="align-self:flex-end" onclick="saveCfg({bug_reward: $('bugRew').value})">💾</button></div>
+        <button class="btn blue wide" onclick="copyBugs()">📋 Ochiq xatolarni Claude uchun nusxalash</button>
+        <div class="hint">Nusxalangan matnni Claude'ga yuboring — u tuzatadi, bot o'zi yangilanadi. Keyin bu yerda «✅» ni bosing: odamga xabar va mukofot boradi.</div>
+      </div>
+      <div class="card" id="aBugs"></div>
+    </div>
 
     <div class="adm" id="a-promo">
       <div class="card" style="margin-bottom:10px">
@@ -573,7 +591,7 @@ uz: {check:'Tekshirish', subs_title:"Kanallarga obuna bo'ling", subs_desc:"Botda
  inv_empty:"🎒 Inventar bo'sh.<br>Top-10 ga kiring yoki auksionda yuting!", claim_confirm:"Bu sovg'ani Telegram hisobingizga chiqarish so'rovini yuborasizmi?",
  claim_sent:"So'rov yuborildi — admin tez orada beradi", not_subbed:"❌ Hali hamma kanalga obuna bo'lmadingiz", day:'{n}-kun', tomorrow:'Ertaga qaytib keling ✓',
  get_bonus:'Bonusni olish', bad_server:"Server javobi noto'g'ri", cap_title:"Siz robot emasmisiz?", cap_desc:"Javobni tanlang", cap_wrong:"❌ Noto'g'ri, qayta urining",
- promo:'Promokod', activate:'Faollashtirish', lvl2:'2-daraja do\'st:', of_friends:'do\'stlar topganidan', lvl2_cnt:'2-daraja do\'stlar', from_friends:'Do\'stlardan tushgan', ad_title:'Reklama ko\'ring', ad_left:'Bugun qoldi', ad_watch:'Ko\'rish', ad_none:'Hozircha reklama yo\'q, keyinroq urinib ko\'ring', maint_title:'Texnik ishlar olib borilmoqda', maint_desc:"Ilova tez orada yana ishlaydi. Biroz kuting 🙏", maint_retry:'Qayta tekshirish', dev_title:'Boshqa hisob aniqlandi', dev_desc:"Bu qurilmadan boshqa Telegram hisob allaqachon foydalangan. 1 qurilma — 1 hisob.", loading:'Yuklanmoqda...'},
+ bug_sec:'Xatolik topdingizmi?', bug_desc:"Nima ishlamadi? Qayerda va qanday bo'ldi — batafsil yozing. Tuzatilsa, sizga mukofot beriladi 🎁", bug_photo:'Skrinshot', bug_send:'Yuborish', bug_ok:'Rahmat! Xabaringiz yuborildi 🙏', promo:'Promokod', activate:'Faollashtirish', lvl2:'2-daraja do\'st:', of_friends:'do\'stlar topganidan', lvl2_cnt:'2-daraja do\'stlar', from_friends:'Do\'stlardan tushgan', ad_title:'Reklama ko\'ring', ad_left:'Bugun qoldi', ad_watch:'Ko\'rish', ad_none:'Hozircha reklama yo\'q, keyinroq urinib ko\'ring', maint_title:'Texnik ishlar olib borilmoqda', maint_desc:"Ilova tez orada yana ishlaydi. Biroz kuting 🙏", maint_retry:'Qayta tekshirish', dev_title:'Boshqa hisob aniqlandi', dev_desc:"Bu qurilmadan boshqa Telegram hisob allaqachon foydalangan. 1 qurilma — 1 hisob.", loading:'Yuklanmoqda...'},
 ru: {check:'Проверить', subs_title:'Подпишитесь на каналы', subs_desc:'Чтобы пользоваться ботом, подпишитесь на каналы ниже и нажмите «Проверить».',
  tour_badge:'НЕДЕЛЬНЫЙ ТУРНИР', tour_badge2:'БОЛЬШОЙ ТУРНИР', week_refs2:'Друзей в турнире', this_week2:'Текущий', last_week2:'Прошлый', hero_desc2:'До {d} 23:59 топ-10 по приглашённым друзьям получат подарки.', months:'января,февраля,марта,апреля,мая,июня,июля,августа,сентября,октября,ноября,декабря', hero_title:'Приглашай друзей — получай подарки', hero_desc:'Каждый понедельник в 00:00 топ-10 по приглашённым друзьям получают подарки.',
  t_d:'дн', t_h:'ч', t_m:'мин', t_s:'сек', week_refs:'Друзья за неделю', your_rank:'Ваше место', invite_btn:'Пригласить друга',
@@ -591,7 +609,7 @@ ru: {check:'Проверить', subs_title:'Подпишитесь на кан�
  inv_empty:'🎒 Инвентарь пуст.<br>Попадите в топ-10 или выиграйте аукцион!', claim_confirm:'Отправить запрос на вывод подарка в Telegram?',
  claim_sent:'Запрос отправлен — админ скоро выдаст', not_subbed:'❌ Вы подписались не на все каналы', day:'{n} день', tomorrow:'Возвращайтесь завтра ✓',
  get_bonus:'Забрать бонус', bad_server:'Неверный ответ сервера', cap_title:'Вы не робот?', cap_desc:'Выберите ответ', cap_wrong:'❌ Неверно, попробуйте ещё',
- promo:'Промокод', activate:'Активировать', lvl2:'Друг 2-го уровня:', of_friends:'от заработка друзей', lvl2_cnt:'Друзья 2-го уровня', from_friends:'Получено от друзей', ad_title:'Посмотрите рекламу', ad_left:'Осталось сегодня', ad_watch:'Смотреть', ad_none:'Сейчас нет рекламы, попробуйте позже', maint_title:'Идут технические работы', maint_desc:'Приложение скоро снова заработает. Немного подождите 🙏', maint_retry:'Проверить снова', dev_title:'Обнаружен другой аккаунт', dev_desc:'С этого устройства уже использовался другой Telegram-аккаунт. 1 устройство — 1 аккаунт.', loading:'Загрузка...'},
+ bug_sec:'Нашли ошибку?', bug_desc:'Что не работает? Где и как это случилось — опишите подробно. Если исправим, вы получите награду 🎁', bug_photo:'Скриншот', bug_send:'Отправить', bug_ok:'Спасибо! Сообщение отправлено 🙏', promo:'Промокод', activate:'Активировать', lvl2:'Друг 2-го уровня:', of_friends:'от заработка друзей', lvl2_cnt:'Друзья 2-го уровня', from_friends:'Получено от друзей', ad_title:'Посмотрите рекламу', ad_left:'Осталось сегодня', ad_watch:'Смотреть', ad_none:'Сейчас нет рекламы, попробуйте позже', maint_title:'Идут технические работы', maint_desc:'Приложение скоро снова заработает. Немного подождите 🙏', maint_retry:'Проверить снова', dev_title:'Обнаружен другой аккаунт', dev_desc:'С этого устройства уже использовался другой Telegram-аккаунт. 1 устройство — 1 аккаунт.', loading:'Загрузка...'},
 en: {check:'Check', subs_title:'Join the channels', subs_desc:'To use the bot, join the channels below and tap «Check».',
  tour_badge:'WEEKLY CONTEST', tour_badge2:'BIG CONTEST', week_refs2:'Friends in contest', this_week2:'Current', last_week2:'Previous', hero_desc2:'Until {d} 23:59 the top-10 inviters win gifts.', months:'January,February,March,April,May,June,July,August,September,October,November,December', hero_title:'Invite friends — win gifts', hero_desc:'Every Monday at 00:00 the top-10 inviters win gifts.',
  t_d:'d', t_h:'h', t_m:'min', t_s:'sec', week_refs:'Friends this week', your_rank:'Your rank', invite_btn:'Invite a friend',
@@ -609,7 +627,7 @@ en: {check:'Check', subs_title:'Join the channels', subs_desc:'To use the bot, j
  inv_empty:'🎒 Inventory is empty.<br>Get into the top-10 or win an auction!', claim_confirm:'Send a request to withdraw this gift to Telegram?',
  claim_sent:'Request sent — an admin will deliver it soon', not_subbed:"❌ You haven't joined all channels yet", day:'Day {n}', tomorrow:'Come back tomorrow ✓',
  get_bonus:'Claim bonus', bad_server:'Bad server response', cap_title:'Are you human?', cap_desc:'Pick the answer', cap_wrong:'❌ Wrong, try again',
- promo:'Promo code', activate:'Activate', lvl2:'Level-2 friend:', of_friends:'of friends\' earnings', lvl2_cnt:'Level-2 friends', from_friends:'Earned from friends', ad_title:'Watch an ad', ad_left:'Left today', ad_watch:'Watch', ad_none:'No ads right now, try later', maint_title:'Maintenance in progress', maint_desc:'The app will be back soon. Please wait 🙏', maint_retry:'Check again', dev_title:'Another account detected', dev_desc:'Another Telegram account has already used this device. 1 device — 1 account.', loading:'Loading...'},
+ bug_sec:'Found a bug?', bug_desc:'What went wrong? Where and how did it happen — describe in detail. If we fix it, you get a reward 🎁', bug_photo:'Screenshot', bug_send:'Send', bug_ok:'Thanks! Your report was sent 🙏', promo:'Promo code', activate:'Activate', lvl2:'Level-2 friend:', of_friends:'of friends\' earnings', lvl2_cnt:'Level-2 friends', from_friends:'Earned from friends', ad_title:'Watch an ad', ad_left:'Left today', ad_watch:'Watch', ad_none:'No ads right now, try later', maint_title:'Maintenance in progress', maint_desc:'The app will be back soon. Please wait 🙏', maint_retry:'Check again', dev_title:'Another account detected', dev_desc:'Another Telegram account has already used this device. 1 device — 1 account.', loading:'Loading...'},
 };
 const ERRS = {"Avval kanalga obuna bo'ling": {ru: 'Сначала подпишитесь на канал', en: 'Join the channel first'},
   "Bugungi bonus olingan": {ru: 'Бонус уже получен сегодня', en: 'Bonus already claimed today'},
@@ -829,6 +847,15 @@ function renderAdWatch() {
   box.innerHTML = `<div class="task" style="padding:0"><div class="t-ico">📺</div>
     <div class="grow"><h4>${L('ad_title')}</h4><div class="t-meta">+${fmt(m.reward)} <i class="coin sm"></i> · ${L('ad_left')}: ${m.left}</div></div>
     ${m.left > 0 ? `<button class="btn sm" id="adWatchBtn" onclick="watchAd()">${L('ad_watch')}</button>` : '<button class="btn sm done">✓</button>'}</div>`;
+}
+async function sendBug(btn) {
+  const text = $('bugTxt').value.trim(); if (text.length < 5) return toast(L('bug_desc'));
+  const fd = new FormData(); fd.append('text', text); fd.append('page', page); fd.append('platform', (tg?.platform || 'web') + ' ' + (tg?.version || ''));
+  if ($('bugPh').files[0]) fd.append('photo', $('bugPh').files[0]);
+  btn.disabled = true;
+  try { await api('/api/bug', fd, true); $('bugTxt').value = ''; $('bugPh').value = ''; $('bugPhN').textContent = ''; toast(L('bug_ok')); haptic('medium'); }
+  catch (e) { toast(e.message); }
+  btn.disabled = false;
 }
 async function usePromo(btn) {
   const code = $('promoIn').value.trim(); if (!code) return;
@@ -1070,7 +1097,7 @@ async function loadAdmin() {
     ['⭐ Stars tushum', s.stars], ['🪙 Jami UltraCoin', fmt(s.total_uc)], ['📦 So\'rovlar', s.requests], ['⛔ Bloklangan', s.banned]]
     .map(([l, v]) => `<div class="stat"><small>${l}</small><b>${v}</b></div>`).join('');
   $('pTpl').innerHTML = '<option value="">— tanlang —</option>' + c.post_templates.map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('');
-  rPromos(); rAdmins(); rSubs(); rTasks(); rItems(); rAuctions(); rPrizes(); rShop(); rShare(); rTgs();
+  rPromos(); rBugs(); rAdmins(); rSubs(); rTasks(); rItems(); rAuctions(); rPrizes(); rShop(); rShare(); rTgs();
   $('wText').value = c.welcome_text; $('wBtn').value = c.welcome_button; $('wStyle').value = c.button_style || ''; $('wEmoji').value = c.button_emoji_id || '';
   $('wInfo').textContent = c.welcome_photo ? '✓ Rasm o\'rnatilgan' : 'assets/welcome.jpg';
   $('gEn').value = c.energy_max; $('gRe').value = c.regen; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gRef2').value = c.ref2_bonus ?? 500; $('gRefPct').value = c.ref_percent ?? 10; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gAdBlock').value = c.adsgram_task || ''; $('gMtTag').value = c.monetag_tag || ''; $('gRaPub').value = c.richads_pub || ''; $('gTdApp').value = c.tads_app || ''; $('gTdWid').value = c.tads_widget || ''; $('gRaApp').value = c.richads_app || ''; $('gMtRew').value = c.monetag_reward ?? 300; $('gMtDay').value = c.monetag_daily ?? 10; $('gAdRew').value = c.adsgram_reward ?? 500; $('gAdDay').value = c.adsgram_daily ?? 10; $('gMaint').checked = !!c.maintenance; $('gMaintTxt').value = c.maint_text || ''; $('gDev').checked = !!c.device_limit;
@@ -1177,6 +1204,31 @@ async function addNft(btn) {
   catch (e) { toast(e.message); }
   btn.disabled = false;
 }
+function rBugs() {
+  $('bugRew').value = A.config.bug_reward ?? 500;
+  const st = {new: '🆕', fixed: '✅', rejected: '⛔'};
+  $('aBugs').innerHTML = (A.bugs || []).map(b => `<div class="urow" style="flex-wrap:wrap;align-items:flex-start">
+    <div class="grow who" style="min-width:0"><b>${st[b.status]} #${b.id} · ${esc(b.name || b.user_id)}${b.username ? ' @' + esc(b.username) : ''}</b>
+      <small>${new Date(b.created * 1000).toLocaleString()} · ${esc(b.platform || '?')} · ${esc(b.page || '?')}${b.version ? ' · v' + esc(b.version) : ''}${b.reward ? ' · 🎁 ' + fmt(b.reward) : ''}</small>
+      <div style="font-size:13px;margin-top:4px;white-space:pre-wrap;word-break:break-word">${esc(b.text)}</div>
+      ${b.photo ? `<a href="${esc(asset(b.photo))}" target="_blank" style="font-size:12px">🖼 Skrinshot</a>` : ''}</div>
+    <div class="row" style="gap:4px">${b.status !== 'fixed' ? `<button class="mini" onclick="setBug(${b.id},'fixed')">✅</button>` : ''}
+      ${b.status === 'new' ? `<button class="mini" onclick="setBug(${b.id},'rejected')">⛔</button>` : `<button class="mini" onclick="setBug(${b.id},'new')">↩</button>`}
+      <button class="mini red" onclick="delBug(${b.id})">✕</button></div></div>`).join('') || '<div class="empty">Xato xabarlari yo\'q 🎉</div>';
+}
+async function setBug(id, status) {
+  let reward = 0;
+  if (status === 'fixed') { const r = prompt('Mukofot (UltraCoin, 0 — yo\'q):', A.config.bug_reward ?? 500); if (r === null) return; reward = +r || 0; }
+  try { await api('/api/admin/bug', {id, status, reward}); toast('Saqlandi ✓'); loadAdmin(); } catch (e) { toast(e.message); }
+}
+async function delBug(id) { if (!confirm('#' + id + ' o\'chirilsinmi?')) return; await api('/api/admin/bug', {id, delete: 1}).catch(e => toast(e.message)); loadAdmin(); }
+function copyBugs() {
+  const open = (A.bugs || []).filter(b => b.status === 'new');
+  if (!open.length) return toast('Ochiq xato yo\'q 🎉');
+  const t = 'UltraCoin botida foydalanuvchilar xabar bergan xatolar. Iltimos, tuzat:\n\n' + open.map(b =>
+    `#${b.id} [${b.platform || '?'}, sahifa: ${b.page || '?'}, v${b.version || '?'}]${b.photo ? ' (skrinshot bor)' : ''}\n${b.text}`).join('\n\n');
+  copyText(t, `${open.length} ta xato nusxalandi ✓ — Claude'ga yuboring`);
+}
 function rPromos() {
   if (!$('prCh').value) $('prCh').value = A.config.promo_channel || '';
   $('aPromos').innerHTML = (A.promos || []).map(p => {
@@ -1188,7 +1240,7 @@ function rPromos() {
       <button class="mini red" onclick="delPromo('${esc(p.code)}')">✕</button></div>`;
   }).join('') || '<div class="empty">Promokod yo\'q</div>';
 }
-function copyText(t) { navigator.clipboard?.writeText(t).then(() => toast('Havola nusxalandi ✓'), () => prompt('Havola:', t)); }
+function copyText(t, ok = 'Havola nusxalandi ✓') { navigator.clipboard?.writeText(t).then(() => toast(ok), () => prompt('Nusxalang:', t)) ?? prompt('Nusxalang:', t); }
 async function addPromo(btn) {
   btn.disabled = true;
   try {
