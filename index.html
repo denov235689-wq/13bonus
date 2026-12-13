@@ -3,812 +3,896 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>ULTRACOIN</title>
+<title>UltraCoin</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="assets/lottie.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
 <style>
-/* ===================== SOZLAMALAR ===================== */
 :root{
-  --bg:#07060f; --bg2:#100c24;
-  --card:rgba(255,255,255,.045); --card-b:rgba(255,255,255,.08);
-  --text:#f4f2ff; --dim:#9b97b8;
-  --ultra:#7c5cff; --ultra2:#b44cff; --cyan:#22e4ff; --lime:#b6ff3b;
-  --gold:#ffd24a; --silver:#cfd6e6; --bronze:#e08a4f;
-  --r:22px;
+  --bg:#08101f; --bg2:#0e1a33; --card:#111d38; --card2:#16244a; --line:rgba(255,214,120,.13);
+  --text:#f3f6ff; --dim:#8e9bbd; --gold:#ffcb57; --gold2:#ff9f1c; --teal:#3fe0c5; --red:#ff6b6b; --blue:#4ea3ff;
+  --r:20px;
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{
-  font-family:'Manrope',sans-serif;color:var(--text);background:var(--bg);
-  overflow-x:hidden;user-select:none;-webkit-user-select:none;
-}
-body::before{
-  content:"";position:fixed;inset:0;z-index:-1;
-  background:
-    radial-gradient(60% 40% at 15% 0%,rgba(124,92,255,.35),transparent 70%),
-    radial-gradient(50% 35% at 100% 30%,rgba(34,228,255,.18),transparent 70%),
-    radial-gradient(60% 40% at 50% 110%,rgba(180,76,255,.25),transparent 70%),
-    linear-gradient(var(--bg),var(--bg2));
-}
-body::after{ /* nozik setka */
-  content:"";position:fixed;inset:0;z-index:-1;opacity:.07;
-  background-image:linear-gradient(rgba(255,255,255,.6) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.6) 1px,transparent 1px);
-  background-size:32px 32px;
-  mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);
-}
-.app{max-width:480px;margin:0 auto;padding:14px 16px 120px;min-height:100%}
-.brand{font-family:'Unbounded',sans-serif}
+html,body{min-height:100%}
+body{font-family:'Nunito',sans-serif;color:var(--text);background:var(--bg);overflow-x:hidden;user-select:none;-webkit-user-select:none}
+body::before{content:"";position:fixed;inset:0;z-index:-2;
+  background:radial-gradient(70% 45% at 50% -5%,rgba(78,163,255,.28),transparent 70%),
+             radial-gradient(50% 30% at 100% 40%,rgba(255,203,87,.10),transparent 70%),
+             linear-gradient(var(--bg2),var(--bg) 60%)}
+.snow{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 20%,#fff,transparent),
+  radial-gradient(1.5px 1.5px at 40% 70%,#fff,transparent),radial-gradient(1px 1px at 85% 60%,#fff,transparent),
+  radial-gradient(1px 1px at 10% 85%,#fff,transparent),radial-gradient(1.5px 1.5px at 60% 90%,#fff,transparent);
+  background-size:320px 320px;animation:snow 30s linear infinite}
+@keyframes snow{to{background-position:0 640px}}
+.app{max-width:480px;margin:0 auto;padding:12px 14px 118px}
+h1,h2,h3,.hd{font-family:'Montserrat',sans-serif}
+.gold{color:var(--gold)}.dim{color:var(--dim)}.teal{color:var(--teal)}
+.row{display:flex;align-items:center;gap:10px}.sb{justify-content:space-between}.grow{flex:1;min-width:0}
+.hidden{display:none!important}
 
-/* ---------- Yuqori panel ---------- */
-.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
-.logo{display:flex;align-items:center;gap:10px;font-family:'Unbounded';font-weight:900;font-size:17px;letter-spacing:.5px}
-.logo-mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;
-  background:conic-gradient(from 210deg,var(--cyan),var(--ultra),var(--ultra2),var(--cyan));
-  box-shadow:0 0 18px rgba(124,92,255,.6)}
-.logo-mark svg{width:18px;height:18px}
-.logo span{background:linear-gradient(90deg,#fff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
-.top-right{display:flex;align-items:center;gap:8px}
-.bal{display:flex;align-items:center;gap:7px;padding:6px 12px 6px 6px;border-radius:99px;background:var(--card);border:1px solid var(--card-b);font-weight:800;font-size:15px}
-.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;
-  background:linear-gradient(135deg,var(--ultra),var(--cyan));overflow:hidden}
-.avatar img{width:100%;height:100%;object-fit:cover}
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.logo{display:flex;align-items:center;gap:9px;font:900 17px 'Montserrat'}
+.logo .mk{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:900 16px 'Montserrat';color:#3a2500;
+  background:radial-gradient(circle at 35% 30%,#fff3c4,var(--gold) 45%,var(--gold2));box-shadow:0 0 16px rgba(255,203,87,.45)}
+.pill{display:flex;align-items:center;gap:7px;padding:5px 12px 5px 5px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:900;font-size:15px;cursor:pointer}
+.pill .plus{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#3a2500;font-size:15px;margin-left:2px}
+.ava{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:linear-gradient(135deg,var(--blue),var(--teal));overflow:hidden;flex:none}
+.ava img{width:100%;height:100%;object-fit:cover}
+.coin{width:22px;height:22px;border-radius:50%;flex:none;display:inline-grid;place-items:center;font:900 11px 'Montserrat';color:#3a2500;
+  background:radial-gradient(circle at 35% 30%,#fff3c4,var(--gold) 45%,var(--gold2));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)}
+.coin::after{content:"U"}.coin.sm{width:16px;height:16px;font-size:8px}
 
-/* tanga belgisi */
-.uc{width:22px;height:22px;border-radius:50%;flex:none;display:inline-grid;place-items:center;
-  background:radial-gradient(circle at 35% 30%,#fff 0 8%,var(--cyan) 30%,var(--ultra) 75%);
-  box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
-.uc::after{content:"U";font:900 11px 'Unbounded';color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
-.uc.sm{width:16px;height:16px}.uc.sm::after{font-size:8px}
-
-/* ---------- Umumiy ---------- */
-.card{background:var(--card);border:1px solid var(--card-b);border-radius:var(--r);padding:18px;backdrop-filter:blur(14px)}
-.sec{font:700 11px 'Unbounded';letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin:24px 4px 12px}
-.btn{border:0;cursor:pointer;font:800 14px 'Manrope';border-radius:14px;padding:11px 18px;color:#0b0820;background:#fff;transition:transform .1s,opacity .2s}
+/* cards */
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.sec{font:800 12px 'Montserrat';letter-spacing:1.5px;color:var(--dim);text-transform:uppercase;margin:22px 4px 10px}
+.btn{border:0;cursor:pointer;font:900 14px 'Nunito';border-radius:14px;padding:11px 16px;color:#2b1c00;
+  background:linear-gradient(180deg,#ffe08a,var(--gold) 50%,var(--gold2));box-shadow:0 4px 14px rgba(255,159,28,.25);transition:transform .1s}
 .btn:active{transform:scale(.96)}
-.btn.grad{color:#fff;background:linear-gradient(90deg,var(--ultra),var(--ultra2))}
-.btn.ghost{background:rgba(255,255,255,.08);color:var(--text)}
-.btn.done{background:rgba(182,255,59,.12);color:var(--lime);pointer-events:none}
+.btn.blue{background:linear-gradient(180deg,#7cc0ff,var(--blue));color:#04203f;box-shadow:0 4px 14px rgba(78,163,255,.25)}
+.btn.ghost{background:rgba(255,255,255,.07);color:var(--text);box-shadow:none}
+.btn.done{background:rgba(63,224,197,.12);color:var(--teal);box-shadow:none;pointer-events:none}
 .btn:disabled{opacity:.45;pointer-events:none}
-.btn.wide{width:100%;padding:15px}
-.page{display:none;animation:fade .25s ease}
-.page.on{display:block}
-@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.btn.wide{width:100%;padding:14px}
+.btn.sm{padding:8px 12px;font-size:12px;border-radius:11px}
+.page{display:none;animation:fade .25s}.page.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+.badge{display:inline-flex;align-items:center;gap:5px;font:800 10px 'Montserrat';letter-spacing:1px;padding:5px 9px;border-radius:99px;background:rgba(255,203,87,.12);color:var(--gold)}
+.badge.nft{background:rgba(78,163,255,.15);color:var(--blue)}
+.empty{text-align:center;color:var(--dim);padding:22px 10px;font-size:14px}
+.tgs{display:inline-block}
+.tgs svg{width:100%!important;height:100%!important}
 
-/* ---------- Turnir banneri ---------- */
-.hero{position:relative;overflow:hidden;padding:22px 20px;border-radius:26px;
-  background:linear-gradient(135deg,rgba(124,92,255,.55),rgba(34,228,255,.18) 60%,rgba(180,76,255,.35));
-  border:1px solid rgba(255,255,255,.14)}
-.hero::after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;
-  background:radial-gradient(circle,rgba(255,255,255,.25),transparent 65%)}
-.tag{display:inline-flex;align-items:center;gap:6px;font:700 10px 'Unbounded';letter-spacing:1.5px;padding:6px 10px;border-radius:99px;background:rgba(0,0,0,.3);color:var(--lime)}
-.tag i{width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 8px var(--lime);animation:pulse 1.4s infinite}
-@keyframes pulse{50%{opacity:.3}}
-.hero h1{font:900 26px/1.15 'Unbounded';margin:14px 0 6px}
-.hero p{color:rgba(255,255,255,.75);font-size:14px;line-height:1.45}
-.timer{display:flex;gap:8px;margin:18px 0}
-.timer div{flex:1;text-align:center;padding:10px 0;border-radius:14px;background:rgba(0,0,0,.32)}
-.timer b{display:block;font:800 22px 'Unbounded'}
-.timer small{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1px}
-.my-rank{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;background:rgba(0,0,0,.3);margin-bottom:14px}
-.my-rank b{font:800 18px 'Unbounded'}
-.my-rank span{color:var(--dim);font-size:12px}
+/* hero */
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:18px;border:1px solid rgba(255,203,87,.3);
+  background:radial-gradient(90% 80% at 100% 0%,rgba(255,203,87,.22),transparent 60%),linear-gradient(160deg,#1b2d5c,#101b38)}
+.hero .ic{position:absolute;right:10px;top:10px;width:84px;height:84px;font-size:58px;display:grid;place-items:center}
+.hero h1{font-size:22px;line-height:1.2;margin:12px 90px 6px 0}
+.hero p{color:#c3cde6;font-size:13px;line-height:1.45;margin-right:70px}
+.timer{display:flex;gap:6px;margin:14px 0}
+.timer div{flex:1;text-align:center;padding:8px 0;border-radius:12px;background:rgba(0,0,0,.28)}
+.timer b{display:block;font:900 19px 'Montserrat'}.timer small{font-size:10px;color:var(--dim);text-transform:uppercase}
+.mystat{display:flex;gap:8px;margin-bottom:12px}
+.mystat div{flex:1;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.25)}
+.mystat small{font-size:11px;color:var(--dim)}.mystat b{display:block;font:900 20px 'Montserrat'}
 
-/* podium */
-.podium{display:flex;align-items:flex-end;gap:10px;margin-top:6px}
-.pod{flex:1;text-align:center;border-radius:18px 18px 10px 10px;padding:12px 6px 10px;background:var(--card);border:1px solid var(--card-b)}
-.pod .ico{font-size:30px;line-height:1}
-.pod .pl{font:900 12px 'Unbounded';margin:6px 0 2px}
-.pod .pz{font-size:11px;color:var(--dim);line-height:1.3}
-.pod.p1{padding-top:22px;border-color:rgba(255,210,74,.45);background:linear-gradient(rgba(255,210,74,.14),transparent)}
-.pod.p1 .pl{color:var(--gold)}.pod.p2 .pl{color:var(--silver)}.pod.p3 .pl{color:var(--bronze)}
+/* list / leaderboard */
+.seg{display:flex;padding:4px;border-radius:14px;background:rgba(0,0,0,.25);margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;color:var(--dim);font:800 12px 'Nunito';padding:9px 4px;border-radius:10px;cursor:pointer}
+.seg button.on{background:var(--card2);color:var(--text)}
+.li{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;margin-bottom:6px;background:rgba(255,255,255,.03)}
+.li.me{background:rgba(255,203,87,.1);border:1px solid rgba(255,203,87,.35)}
+.pos{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:9px;font:900 12px 'Montserrat';background:rgba(255,255,255,.07)}
+.p1{background:linear-gradient(#ffe08a,var(--gold2));color:#3a2500}.p2{background:#d5dcec;color:#1d2436}.p3{background:#e3955b;color:#2b1200}
+.who b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who small{font-size:11px;color:var(--dim)}
+.pts{font:900 13px 'Montserrat';white-space:nowrap}
 
-/* kunlik bonus */
-.streak{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:14px 0}
-.day{border-radius:12px;padding:8px 0;text-align:center;background:rgba(255,255,255,.05);border:1px solid transparent;font-size:10px;color:var(--dim)}
-.day b{display:block;font:800 12px 'Unbounded';color:var(--text);margin-top:3px}
-.day.got{background:rgba(182,255,59,.1);color:var(--lime)}
-.day.today{border-color:var(--cyan);box-shadow:0 0 12px rgba(34,228,255,.35)}
-.row-h{display:flex;align-items:center;justify-content:space-between}
-.row-h h3{font-size:16px}
-.muted{color:var(--dim);font-size:13px}
+/* daily */
+.streak{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:12px 0}
+.day{border-radius:11px;padding:7px 0;text-align:center;background:rgba(255,255,255,.05);font-size:10px;color:var(--dim);border:1px solid transparent}
+.day b{display:block;font:900 11px 'Montserrat';color:var(--text);margin-top:2px}
+.day.got{background:rgba(63,224,197,.12);color:var(--teal)}.day.today{border-color:var(--gold);box-shadow:0 0 10px rgba(255,203,87,.35)}
 
-/* ---------- Tap ---------- */
-.tap-wrap{display:flex;flex-direction:column;align-items:center;padding-top:8px}
-.tap-score{font:900 40px 'Unbounded';display:flex;align-items:center;gap:10px}
-.tap-score .uc{width:36px;height:36px}.tap-score .uc::after{font-size:17px}
-.tap-sub{color:var(--dim);font-size:13px;margin-top:4px}
-.orb{position:relative;width:270px;height:270px;margin:34px 0 30px;border-radius:50%;cursor:pointer;touch-action:manipulation}
-.orb .ring{position:absolute;inset:-14px;border-radius:50%;background:conic-gradient(var(--cyan),var(--ultra),var(--ultra2),var(--cyan));filter:blur(18px);opacity:.55;animation:spin 8s linear infinite}
-.orb .core{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;
-  background:radial-gradient(circle at 35% 28%,#fff 0 4%,#9ff3ff 12%,var(--ultra) 55%,#2a1670 100%);
-  box-shadow:inset 0 -18px 40px rgba(0,0,0,.45),inset 0 10px 30px rgba(255,255,255,.25),0 20px 60px rgba(124,92,255,.5);
-  transition:transform .08s}
-.orb .core span{font:900 92px 'Unbounded';color:#fff;text-shadow:0 6px 20px rgba(0,0,0,.35)}
-.orb.hit .core{transform:scale(.95)}
-@keyframes spin{to{transform:rotate(360deg)}}
-.float{position:fixed;pointer-events:none;font:900 26px 'Unbounded';color:#fff;text-shadow:0 0 12px var(--cyan);animation:up .9s ease-out forwards;z-index:50}
+/* tasks */
+.task{display:flex;align-items:center;gap:12px;padding:13px 0}.task+.task{border-top:1px solid var(--line)}
+.t-ico{width:44px;height:44px;flex:none;border-radius:14px;display:grid;place-items:center;font-size:21px;background:rgba(255,203,87,.1);border:1px solid var(--line)}
+.task h4{font-size:15px;margin-bottom:3px}
+.t-meta{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--dim)}.t-meta b{color:var(--gold)}
+.bar{height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:7px}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold2),var(--gold))}
+
+/* tap */
+.tapw{display:flex;flex-direction:column;align-items:center}
+.bigbal{font:900 38px 'Montserrat';display:flex;align-items:center;gap:10px;margin-top:6px}
+.bigbal .coin{width:34px;height:34px;font-size:16px}
+.orb{position:relative;width:260px;height:260px;margin:30px 0 26px;cursor:pointer;touch-action:manipulation;display:grid;place-items:center}
+.orb .glow{position:absolute;inset:-10px;border-radius:50%;background:radial-gradient(circle,rgba(255,203,87,.45),transparent 65%);animation:pulse 2.4s infinite}
+@keyframes pulse{50%{transform:scale(1.06);opacity:.7}}
+.orb .face{position:relative;width:100%;height:100%;border-radius:50%;display:grid;place-items:center;font:900 100px 'Montserrat';color:#5a3a00;
+  background:radial-gradient(circle at 35% 28%,#fff6d6 0 6%,#ffd86b 30%,var(--gold2) 75%,#b86a00);
+  box-shadow:inset 0 -16px 30px rgba(120,60,0,.45),inset 0 10px 24px rgba(255,255,255,.5),0 18px 50px rgba(255,159,28,.35);transition:transform .07s}
+.orb .face.tgsface{background:none;box-shadow:none}
+.orb.hit .face{transform:scale(.95)}
+.float{position:fixed;pointer-events:none;font:900 26px 'Montserrat';color:var(--gold);text-shadow:0 2px 10px rgba(0,0,0,.5);animation:up .9s ease-out forwards;z-index:50}
 @keyframes up{to{transform:translateY(-110px);opacity:0}}
-.energy{width:100%}
-.energy .lbl{display:flex;justify-content:space-between;font-weight:700;font-size:13px;margin-bottom:8px}
-.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
-.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--cyan),var(--lime));transition:width .2s}
 
-/* ---------- Vazifalar ---------- */
-.task{display:flex;align-items:center;gap:14px;padding:14px 0}
-.task+.task{border-top:1px solid var(--card-b)}
-.t-ico{width:46px;height:46px;flex:none;border-radius:14px;display:grid;place-items:center;font-size:20px;background:rgba(124,92,255,.16);border:1px solid rgba(124,92,255,.3)}
-.t-body{flex:1;min-width:0}
-.t-body h4{font-size:15px;margin-bottom:4px}
-.t-meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
-.t-meta b{color:var(--lime)}
-.t-bar{height:4px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
-.t-bar i{display:block;height:100%;background:var(--cyan);border-radius:99px}
+/* auction & inventory */
+.auc{display:flex;gap:12px;padding:14px;margin-bottom:10px}
+.media{width:84px;height:84px;flex:none;border-radius:16px;background:radial-gradient(circle,rgba(255,203,87,.18),rgba(0,0,0,.25));display:grid;place-items:center;overflow:hidden;font-size:40px}
+.media img{width:100%;height:100%;object-fit:contain}
+.auc h4{font-size:15px;margin:4px 0}
+.bidrow{display:flex;gap:6px;margin-top:8px}
+.inv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.inv .it{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:16px;padding:8px;text-align:center}
+.inv .it .media{width:100%;height:auto;aspect-ratio:1;margin-bottom:6px}
+.inv .it b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inv .it small{font-size:10px;color:var(--dim)}
+.shop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.shop button{border:1px solid var(--line);background:rgba(0,0,0,.22);color:var(--text);border-radius:16px;padding:12px 4px;cursor:pointer;font-family:'Nunito'}
+.shop b{display:flex;align-items:center;justify-content:center;gap:4px;font:900 15px 'Montserrat'}
+.shop span{display:block;margin-top:6px;font-weight:900;color:var(--gold);font-size:13px}
 
-/* ---------- Top ---------- */
-.seg{display:flex;padding:4px;border-radius:14px;background:var(--card);border:1px solid var(--card-b);margin-bottom:14px}
-.seg button{flex:1;border:0;background:none;color:var(--dim);font:700 13px 'Manrope';padding:10px;border-radius:10px;cursor:pointer}
-.seg button.on{background:rgba(255,255,255,.1);color:var(--text)}
-.lb-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-.lb-head .muted b{color:var(--text)}
-.lb{list-style:none}
-.lb li{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:16px;margin-bottom:6px;background:rgba(255,255,255,.03)}
-.lb li.me{background:linear-gradient(90deg,rgba(124,92,255,.35),rgba(34,228,255,.12));border:1px solid rgba(124,92,255,.5)}
-.pos{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:10px;font:800 13px 'Unbounded';background:rgba(255,255,255,.07)}
-.lb li:nth-child(1) .pos{background:var(--gold);color:#2a1d00}
-.lb li:nth-child(2) .pos{background:var(--silver);color:#1b2030}
-.lb li:nth-child(3) .pos{background:var(--bronze);color:#2b1200}
-.ava{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px}
-.who{flex:1;min-width:0}
-.who b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.who small{font-size:11px;color:var(--dim)}
-.pts{font:800 13px 'Unbounded';display:flex;align-items:center;gap:5px}
-.prize-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.prize{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);font-size:13px}
-.prize b{font:800 12px 'Unbounded';color:var(--cyan);width:42px}
+/* profile */
+.prof{text-align:center}
+.prof .ava{width:74px;height:74px;margin:0 auto 10px;font-size:28px;box-shadow:0 0 0 3px var(--gold)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.stat{padding:11px 6px;border-radius:14px;background:rgba(0,0,0,.22);text-align:center}
+.stat b{display:block;font:900 16px 'Montserrat'}.stat small{font-size:11px;color:var(--dim)}
+.inp{width:100%;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--text);border-radius:12px;padding:11px 12px;font:700 14px 'Nunito';outline:none;user-select:text;-webkit-user-select:text}
+.inp:focus{border-color:var(--gold)}
+textarea.inp{min-height:110px;resize:vertical;font-weight:600}
+select.inp{appearance:auto}
 
-/* ---------- Profil ---------- */
-.prof{text-align:center;padding:26px 18px}
-.prof .avatar{width:78px;height:78px;margin:0 auto 12px;font-size:30px;box-shadow:0 0 0 4px rgba(124,92,255,.35)}
-.prof h2{font:800 20px 'Unbounded'}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
-.stat{padding:12px 6px;border-radius:14px;background:rgba(255,255,255,.04)}
-.stat b{display:block;font:800 16px 'Unbounded'}
-.stat small{font-size:11px;color:var(--dim)}
-.ref{display:flex;gap:8px;margin-top:12px}
-.ref input{flex:1;min-width:0;border:1px solid var(--card-b);background:rgba(0,0,0,.3);color:var(--text);border-radius:12px;padding:0 12px;font:600 12px 'Manrope'}
+/* nav */
+.nav{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:calc(100% - 24px);max-width:456px;display:flex;align-items:center;
+  padding:7px;border-radius:24px;background:rgba(12,22,44,.9);backdrop-filter:blur(16px);border:1px solid var(--line);z-index:20}
+.nav button{flex:1;border:0;background:none;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:3px;font:800 11px 'Nunito';padding:7px 0;border-radius:16px;cursor:pointer}
+.nav button .i{font-size:20px;line-height:1;filter:grayscale(.6);opacity:.75}
+.nav button.on{color:var(--gold)}.nav button.on .i{filter:none;opacity:1}
+.nav .mid{position:relative;top:-16px}
+.nav .mid .c{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:900 24px 'Montserrat';color:#5a3a00;
+  background:radial-gradient(circle at 35% 30%,#fff3c4,var(--gold) 45%,var(--gold2));box-shadow:0 0 0 5px var(--bg),0 8px 22px rgba(255,159,28,.5)}
 
-/* ---------- Pastki menyu ---------- */
-.nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:calc(100% - 28px);max-width:452px;
-  display:flex;align-items:center;justify-content:space-around;padding:8px;border-radius:24px;
-  background:rgba(16,12,36,.82);backdrop-filter:blur(18px);border:1px solid var(--card-b);z-index:20}
-.nav button{flex:1;border:0;background:none;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:4px;font:700 11px 'Manrope';padding:8px 0;border-radius:16px;cursor:pointer;transition:color .2s}
-.nav button svg{width:22px;height:22px}
-.nav button.on{color:var(--text)}
-.nav button.on svg{filter:drop-shadow(0 0 6px var(--cyan));stroke:var(--cyan)}
-.nav .mid{position:relative;top:-18px}
-.nav .mid .orb-s{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font:900 24px 'Unbounded';color:#fff;
-  background:radial-gradient(circle at 35% 28%,#fff 0 5%,#9ff3ff 14%,var(--ultra) 60%,#2a1670);
-  box-shadow:0 0 0 5px var(--bg2),0 8px 24px rgba(124,92,255,.7)}
-
-.gate{position:fixed;inset:0;z-index:90;display:grid;place-items:center;text-align:center;background:var(--bg)}
-/* ---------- Admin ---------- */
-.adm-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
-.adm-tabs::-webkit-scrollbar{display:none}
-.adm-tabs button{flex:none;border:1px solid var(--card-b);background:var(--card);color:var(--dim);font:700 12px 'Manrope';padding:9px 13px;border-radius:12px;cursor:pointer}
-.adm-tabs button.on{background:linear-gradient(90deg,var(--ultra),var(--ultra2));color:#fff;border-color:transparent}
-.adm{display:none}.adm.on{display:block}
-.fld{display:block;margin-bottom:12px}
-.fld>span{display:block;font-size:12px;color:var(--dim);margin-bottom:5px;font-weight:600}
-.inp{width:100%;border:1px solid var(--card-b);background:rgba(0,0,0,.3);color:var(--text);border-radius:12px;padding:11px 12px;font:600 14px 'Manrope';outline:none;user-select:text;-webkit-user-select:text}
-.inp:focus{border-color:var(--ultra)}
-textarea.inp{min-height:110px;resize:vertical;font-weight:500}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.g7{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.g7 .inp{padding:9px 6px;text-align:center;font-size:13px}
-.st-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.st-grid .stat{text-align:left;padding:14px}
-.st-grid .stat b{font-size:20px}
-.tcard{border:1px solid var(--card-b);border-radius:16px;padding:12px;margin-bottom:10px;background:rgba(0,0,0,.18)}
-.tcard .hd{display:flex;gap:8px;margin-bottom:10px}
-.tcard .hd .inp:first-child{width:52px;flex:none;text-align:center;padding:10px 4px}
-.mini{border:0;cursor:pointer;border-radius:10px;padding:8px 11px;font:700 12px 'Manrope';background:rgba(255,255,255,.08);color:var(--text)}
-.mini.red{background:rgba(239,68,68,.15);color:#ff7b7b}
-.mini.ok{background:rgba(182,255,59,.12);color:var(--lime)}
-.urow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--card-b)}
-.urow:first-child{border-top:0}
-.urow .who small{display:block}
-.save-bar{position:sticky;bottom:96px;margin-top:14px;z-index:5}
-.hint{font-size:12px;color:var(--dim);line-height:1.5;margin-top:6px}
-.hint code{background:rgba(255,255,255,.08);padding:1px 5px;border-radius:5px}
-.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-90px);padding:12px 18px;border-radius:14px;background:#fff;color:#0b0820;font-weight:800;font-size:14px;z-index:99;transition:transform .3s;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+/* overlays */
+.ov{position:fixed;inset:0;z-index:90;display:grid;place-items:center;text-align:center;padding:24px;background:var(--bg)}
+.ov .tgsbox{width:180px;height:180px;margin:0 auto 14px;font-size:90px;display:grid;place-items:center}
+.ov h2{font-size:22px}
+.loadbar{width:200px;height:5px;border-radius:99px;background:rgba(255,255,255,.08);margin:18px auto 0;overflow:hidden}
+.loadbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width linear}
+.toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-90px);padding:12px 18px;border-radius:14px;background:#fff;color:#14203d;font-weight:900;font-size:14px;z-index:99;transition:transform .3s;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:90%}
 .toast.on{transform:translate(-50%,0)}
+
+/* admin */
+.atabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.atabs::-webkit-scrollbar{display:none}
+.atabs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--dim);font:800 12px 'Nunito';padding:9px 12px;border-radius:12px;cursor:pointer}
+.atabs button.on{background:var(--gold);color:#2b1c00;border-color:transparent}
+.adm{display:none}.adm.on{display:block}
+.fld{display:block;margin-bottom:11px}.fld>span{display:block;font-size:12px;color:var(--dim);margin-bottom:5px;font-weight:700}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.g4 .inp{padding:9px 4px;text-align:center}
+.box{border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;background:rgba(0,0,0,.18)}
+.mini{border:0;cursor:pointer;border-radius:10px;padding:7px 10px;font:800 12px 'Nunito';background:rgba(255,255,255,.08);color:var(--text)}
+.mini.red{background:rgba(255,107,107,.15);color:var(--red)}.mini.ok{background:rgba(63,224,197,.13);color:var(--teal)}
+.hint{font-size:12px;color:var(--dim);line-height:1.5;margin-top:6px}.hint code{background:rgba(255,255,255,.08);padding:1px 5px;border-radius:5px}
+.savebar{position:sticky;bottom:92px;margin-top:12px;z-index:5}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sgrid .stat{text-align:left;padding:13px}.sgrid .stat b{font-size:19px}
+.urow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.urow:first-child{border-top:0}
+.file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 </style>
 </head>
 <body>
-<div class="app">
+<div class="snow"></div>
 
-  <!-- Yuqori panel -->
+<!-- Kirish ekrani -->
+<div class="ov" id="intro"><div>
+  <div class="tgsbox" id="introTgs">🪙</div>
+  <h2 class="gold">UltraCoin</h2>
+  <p class="dim" id="introMsg" style="margin-top:6px">Yuklanmoqda...</p>
+  <div class="loadbar"><i id="introBar"></i></div>
+</div></div>
+
+<!-- Majburiy obuna -->
+<div class="ov hidden" id="subs"><div style="width:100%;max-width:360px">
+  <div style="font-size:64px">📢</div>
+  <h2 style="margin:8px 0">Kanallarga obuna bo'ling</h2>
+  <p class="dim" style="font-size:14px;margin-bottom:16px">Botdan foydalanish uchun quyidagi kanallarga obuna bo'lib, «Tekshirish» ni bosing.</p>
+  <div id="subsList"></div>
+  <button class="btn wide" style="margin-top:8px" onclick="load(true)">✅ Tekshirish</button>
+</div></div>
+
+<div class="app">
   <header class="top">
-    <div class="logo">
-      <div class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M6 4v9a6 6 0 0 0 12 0V4"/></svg></div>
-      <span>ULTRACOIN</span>
-    </div>
-    <div class="top-right">
-      <div class="bal"><i class="uc"></i><span id="balTop">0</span></div>
-      <div class="avatar" id="avaTop">U</div>
+    <div class="logo"><div class="mk">U</div><span>Ultra<span class="gold">Coin</span></span></div>
+    <div class="row" style="gap:8px">
+      <div class="pill" onclick="go('profile','shop')"><i class="coin"></i><span id="balTop">0</span><span class="plus">+</span></div>
+      <div class="ava" id="avaTop" onclick="go('profile')">U</div>
     </div>
   </header>
 
-  <!-- ===================== BOSH ===================== -->
+  <!-- BOSH -->
   <section class="page on" id="p-home">
     <div class="hero">
-      <div class="tag"><i></i>HAFTALIK TURNIR</div>
-      <h1>Top-10 ga kir —<br>sovg'ani ol</h1>
-      <p>Har dushanba 00:00 da reyting yangilanadi. Eng ko'p UltraCoin yig'gan 10 kishi sovg'a oladi.</p>
-      <div class="timer" id="timer">
-        <div><b id="tD">0</b><small>kun</small></div>
-        <div><b id="tH">00</b><small>soat</small></div>
-        <div><b id="tM">00</b><small>daqiqa</small></div>
-        <div><b id="tS">00</b><small>soniya</small></div>
-      </div>
-      <div class="my-rank">
-        <div><span>Sizning o'rningiz</span><br><b id="homeRank">—</b></div>
-        <div style="text-align:right"><span>Hafta ochkosi</span><br><b id="homeWeek">0</b></div>
-      </div>
-      <button class="btn wide" onclick="go('top')">Reytingni ko'rish</button>
+      <div class="ic" data-slot="trophy" data-fb="🏆"></div>
+      <span class="badge">● HAFTALIK TURNIR</span>
+      <h1>Ko'p do'st olib kel — sovg'ani ol</h1>
+      <p>Har dushanba 00:00 da eng ko'p do'st taklif qilgan 10 kishi sovg'a oladi.</p>
+      <div class="timer"><div><b id="tD">0</b><small>kun</small></div><div><b id="tH">00</b><small>soat</small></div><div><b id="tM">00</b><small>daq</small></div><div><b id="tS">00</b><small>son</small></div></div>
+      <div class="mystat"><div><small>Bu hafta do'stlar</small><b id="hRefs">0</b></div><div><small>O'rningiz</small><b id="hRank" class="gold">—</b></div></div>
+      <button class="btn wide" onclick="share()">👥 Do'stni taklif qilish</button>
     </div>
 
-    <div class="sec">Bu hafta sovg'alari</div>
-    <div class="podium" id="podium"></div>
+    <div class="sec">Top-10 reyting</div>
+    <div class="card">
+      <div class="seg" id="lbSeg">
+        <button class="on" data-v="now">Bu hafta</button><button data-v="prev">O'tgan hafta</button><button data-v="prizes">Sovg'alar</button>
+      </div>
+      <div id="lb"></div>
+      <div id="lbMe"></div>
+    </div>
 
     <div class="sec">Kunlik bonus</div>
     <div class="card">
-      <div class="row-h"><h3>Har kuni kiring</h3><span class="muted" id="streakTxt">0 / 7</span></div>
+      <div class="row sb"><div class="row"><span data-slot="daily" data-fb="📦" style="width:34px;height:34px;font-size:26px;display:grid;place-items:center"></span><h3 style="font-size:16px">Har kuni kiring</h3></div><span class="dim" id="streakTxt">0 / 7</span></div>
       <div class="streak" id="streak"></div>
-      <button class="btn grad wide" id="dailyBtn" onclick="claimDaily()">Bonusni olish</button>
+      <button class="btn wide" id="dailyBtn" onclick="claimDaily()">Bonusni olish</button>
     </div>
   </section>
 
-  <!-- ===================== VAZIFALAR ===================== -->
+  <!-- VAZIFALAR -->
   <section class="page" id="p-tasks">
-    <div class="sec" style="margin-top:4px">Vazifalar</div>
+    <div class="sec" style="margin-top:2px">Vazifalar</div>
     <div class="card" id="taskList"></div>
-
     <div class="sec">Do'st taklif qilish</div>
-    <div class="card">
-      <div class="task" style="padding:0">
-        <div class="t-ico">👥</div>
-        <div class="t-body">
-          <h4>Do'stingizni olib keling</h4>
-          <div class="t-meta">Har bir do'st uchun <b>+2 000</b> <i class="uc sm"></i></div>
-        </div>
-        <button class="btn" onclick="shareRef()">Taklif</button>
-      </div>
-    </div>
+    <div class="card"><div class="task" style="padding:0">
+      <div class="t-ico">👥</div>
+      <div class="grow"><h4>Do'stingizni olib keling</h4><div class="t-meta">Har bir do'st uchun <b id="refBonus">+0</b><i class="coin sm"></i></div></div>
+      <button class="btn sm" onclick="share()">Taklif</button>
+    </div></div>
   </section>
 
-  <!-- ===================== TAP ===================== -->
+  <!-- TANGA -->
   <section class="page" id="p-tap">
-    <div class="tap-wrap">
-      <div class="tap-score"><i class="uc"></i><span id="balTap">0</span></div>
-      <div class="tap-sub">Har bir bosish = <b id="perTap">1</b> UltraCoin · haftalik reytingga qo'shiladi</div>
-      <div class="orb" id="orb"><div class="ring"></div><div class="core"><span>U</span></div></div>
-      <div class="energy card">
-        <div class="lbl"><span>⚡ Energiya</span><span><span id="enTxt">0</span> / <span id="enMax">0</span></span></div>
-        <div class="bar"><i id="enBar"></i></div>
+    <div class="tapw">
+      <div class="bigbal"><i class="coin"></i><span id="balTap">0</span></div>
+      <div class="dim" style="font-size:13px">Har bir bosish = <b class="gold" id="perTap">1</b> UltraCoin</div>
+      <div class="orb" id="orb"><div class="glow"></div><div class="face" id="orbFace">U</div></div>
+      <div class="card" style="width:100%">
+        <div class="row sb" style="font-weight:800;font-size:13px;margin-bottom:8px"><span>⚡ Energiya</span><span><span id="enTxt">0</span> / <span id="enMax">0</span></span></div>
+        <div class="bar" style="height:9px;margin:0"><i id="enBar" style="background:linear-gradient(90deg,var(--teal),var(--blue))"></i></div>
       </div>
     </div>
   </section>
 
-  <!-- ===================== TOP ===================== -->
-  <section class="page" id="p-top">
-    <div class="seg">
-      <button class="on" data-v="now" onclick="lbView('now',this)">Bu hafta</button>
-      <button data-v="prev" onclick="lbView('prev',this)">O'tgan hafta</button>
-      <button data-v="prizes" onclick="lbView('prizes',this)">Sovg'alar</button>
-    </div>
-    <div class="card">
-      <div class="lb-head">
-        <h3 id="lbTitle" class="brand" style="font-size:15px">TOP 10</h3>
-        <span class="muted" id="lbSub"></span>
-      </div>
-      <ol class="lb" id="lb"></ol>
-      <div class="prize-list" id="prizeList" style="display:none"></div>
-    </div>
-    <div class="card" id="meBox" style="margin-top:10px"></div>
+  <!-- AUKSION -->
+  <section class="page" id="p-auction">
+    <div class="row sb" style="margin:2px 4px 12px"><h3 style="font-size:18px">🔨 Auksion</h3><span class="dim" style="font-size:12px">UltraCoin bilan stavka qiling</span></div>
+    <div id="aucList"></div>
+    <div class="sec">Tugagan auksionlar</div>
+    <div id="aucDone"></div>
   </section>
 
-  <!-- ===================== PROFIL ===================== -->
+  <!-- PROFIL -->
   <section class="page" id="p-profile">
     <div class="card prof">
-      <div class="avatar" id="avaBig">U</div>
-      <h2 id="pName">Foydalanuvchi</h2>
-      <div class="muted" id="pUser"></div>
+      <div class="ava" id="avaBig">U</div>
+      <h2 id="pName" style="font-size:19px">—</h2>
+      <div class="dim" id="pUser" style="font-size:13px"></div>
       <div class="stats">
-        <div class="stat"><b id="sBal">0</b><small>Balans</small></div>
-        <div class="stat"><b id="sTaps">0</b><small>Bosishlar</small></div>
+        <div class="stat"><b id="sBal">0</b><small>UltraCoin</small></div>
+        <div class="stat"><b id="sRefs">0</b><small>Do'stlar</small></div>
         <div class="stat"><b id="sBest">—</b><small>Eng yaxshi o'rin</small></div>
       </div>
     </div>
+    <div class="sec">🎒 Inventar</div>
+    <div class="card"><div id="inv"></div></div>
+    <div class="sec" id="shopSec">⭐ UltraCoin sotib olish</div>
+    <div class="card"><div class="shop" id="shop"></div><div class="hint" style="text-align:center">Telegram Stars orqali to'lanadi</div></div>
     <div class="sec">Taklif havolasi</div>
     <div class="card">
-      <div class="muted">Do'stingiz shu havola orqali kirsa, ikkalangiz ham bonus olasiz.</div>
-      <div class="ref"><input id="refLink" readonly><button class="btn" onclick="copyRef()">Nusxa</button></div>
+      <div class="row"><input class="inp" id="refLink" readonly><button class="btn sm" onclick="copyRef()">Nusxa</button></div>
+      <button class="btn blue wide" style="margin-top:10px" onclick="share()">📤 Do'stlarga ulashish</button>
     </div>
-    <button class="btn grad wide" id="adminBtn" style="display:none;margin-top:14px" onclick="go('admin')">⚙️ Admin panel</button>
+    <button class="btn ghost wide hidden" id="adminBtn" style="margin-top:14px" onclick="go('admin')">⚙️ Admin panel</button>
   </section>
-  <!-- ===================== ADMIN ===================== -->
+
+  <!-- ADMIN -->
   <section class="page" id="p-admin">
-    <div class="row-h" style="margin:4px 4px 14px"><h3 class="brand" style="font-size:16px">⚙️ ADMIN PANEL</h3><button class="mini" onclick="go('profile')">← Orqaga</button></div>
-    <div class="adm-tabs" id="admTabs">
-      <button class="on" data-t="stat">📊 Statistika</button>
-      <button data-t="tasks">📋 Vazifalar</button>
-      <button data-t="prizes">🏆 Sovg'alar</button>
-      <button data-t="game">🎮 O'yin</button>
-      <button data-t="welcome">👋 Kutib olish</button>
-      <button data-t="users">👥 Foydalanuvchilar</button>
-      <button data-t="winners">🎁 G'oliblar</button>
-      <button data-t="send">📨 Xabar yuborish</button>
+    <div class="row sb" style="margin:2px 4px 12px"><h3 style="font-size:17px">⚙️ Admin panel</h3><button class="mini" onclick="go('profile')">← Orqaga</button></div>
+    <div class="atabs" id="atabs">
+      <button class="on" data-t="stat">📊 Statistika</button><button data-t="post">📨 Post</button><button data-t="subs">📢 Majburiy obuna</button>
+      <button data-t="tasks">📋 Vazifalar</button><button data-t="items">🎁 Gift/NFT</button><button data-t="auction">🔨 Auksion</button>
+      <button data-t="prizes">🏆 Sovg'alar</button><button data-t="req">📦 So'rovlar</button><button data-t="shopa">⭐ Do'kon</button>
+      <button data-t="share">📤 Ulashish</button><button data-t="welcome">👋 /start</button><button data-t="tgsa">✨ TGS</button>
+      <button data-t="game">🎮 O'yin</button><button data-t="users">👥 Foydalanuvchilar</button>
     </div>
 
-    <div class="adm on" id="a-stat"><div class="st-grid" id="admStats"></div></div>
+    <div class="adm on" id="a-stat"><div class="sgrid" id="aStats"></div></div>
+
+    <div class="adm" id="a-post"><div class="card">
+      <label class="fld"><span>Tayyor shablon</span><select class="inp" id="pTpl" onchange="useTpl()"></select></label>
+      <label class="fld"><span>Matn (HTML: &lt;b&gt;, &lt;i&gt;, &lt;a href&gt;, &lt;tg-emoji emoji-id="..."&gt;)</span><textarea class="inp" id="pText" style="min-height:160px"></textarea></label>
+      <div class="fld"><span>Rasm / video / gif</span>
+        <div class="row"><label class="btn ghost sm file">📎 Fayl tanlash<input type="file" accept="image/*,video/*" onchange="upMedia(this,'post')"></label>
+        <span class="dim grow" id="pMediaInfo" style="font-size:12px">Yo'q</span><button class="mini red" onclick="P.media=null;pMediaInfo()">✕</button></div></div>
+      <label class="fld"><span>Tugmalar — har qatorda bitta: <code>Matn | https://havola</code> yoki <code>Matn | app</code></span><textarea class="inp" id="pBtns" style="min-height:70px" placeholder="🚀 Botga kirish | app"></textarea></label>
+      <div class="g2"><button class="btn ghost" onclick="postSend(true)">👁 Menga sinash</button><button class="btn ghost" onclick="saveTpl()">💾 Shablon saqlash</button></div>
+      <button class="btn wide" style="margin-top:8px" onclick="postSend(false)">📨 Hammaga yuborish</button>
+      <div class="hint" id="pStatus"></div>
+    </div></div>
+
+    <div class="adm" id="a-subs">
+      <div id="aSubs"></div>
+      <button class="btn ghost wide" onclick="A.config.required.push({channel:'@',title:'',url:''});rSubs()">+ Kanal qo'shish</button>
+      <div class="hint">Bot har bir kanalda <b>admin</b> bo'lishi shart. Yopiq kanal uchun: kanal ID (-100...) va taklif havolasini yozing. Taklif qilingan do'st faqat shu kanallarga obuna bo'lgach hisoblanadi.</div>
+      <div class="savebar"><button class="btn wide" onclick="saveSubs()">💾 Saqlash</button></div>
+    </div>
 
     <div class="adm" id="a-tasks">
-      <div id="admTasks"></div>
+      <div id="aTasks"></div>
+      <div class="g2"><select class="inp" id="newType">
+        <option value="channel">📣 Kanalga obuna</option><option value="timer">🔗 Havola ochish</option><option value="invite">👥 Kunlik do'st taklif</option>
+        <option value="taps">👆 N marta bosish</option><option value="streak">🔥 N kun ketma-ket</option><option value="share">📤 Ulashish</option></select>
+        <button class="btn ghost" onclick="addTask()">+ Qo'shish</button></div>
+      <div class="savebar"><button class="btn wide" onclick="saveCfg({tasks:readTasks()})">💾 Vazifalarni saqlash</button></div>
+    </div>
+
+    <div class="adm" id="a-items">
+      <div class="card" style="margin-bottom:10px">
+        <h4 style="margin-bottom:10px">Yangi gift / NFT</h4>
+        <label class="fld"><span>Nomi</span><input class="inp" id="iTitle" placeholder="Plush Pepe"></label>
+        <div class="g2"><label class="fld"><span>Turi</span><select class="inp" id="iKind"><option value="gift">🎁 Gift</option><option value="nft">💎 NFT</option></select></label>
+        <label class="fld"><span>Noyoblik / raqam</span><input class="inp" id="iRar" placeholder="#1234 yoki Rare"></label></div>
+        <div class="row" style="margin-bottom:10px"><label class="btn ghost sm file">📎 TGS yoki rasm<input type="file" accept=".tgs,image/*" onchange="upItem(this)"></label><span class="dim grow" id="iFile" style="font-size:12px">Tanlanmagan</span></div>
+        <button class="btn wide" onclick="addItem()">+ Qo'shish</button>
+      </div>
+      <div class="inv" id="aItems"></div>
+    </div>
+
+    <div class="adm" id="a-auction">
+      <div class="card" style="margin-bottom:10px">
+        <h4 style="margin-bottom:10px">Yangi auksion</h4>
+        <label class="fld"><span>Gift / NFT</span><select class="inp" id="auItem"></select></label>
+        <div class="g2"><label class="fld"><span>Boshlang'ich narx</span><input class="inp" type="number" id="auStart" value="1000"></label>
+        <label class="fld"><span>Stavka qadami</span><input class="inp" type="number" id="auStep" value="100"></label></div>
+        <label class="fld"><span>Davomiyligi (soat)</span><input class="inp" type="number" id="auHours" value="24"></label>
+        <button class="btn wide" onclick="addAuction()">🔨 Boshlash</button>
+      </div>
+      <div class="card" id="aAuctions"></div>
+    </div>
+
+    <div class="adm" id="a-prizes"><div class="card" id="aPrizes"></div>
+      <div class="hint">Gift tanlansa — g'olib inventariga avtomatik qo'shiladi.</div>
+      <div class="savebar"><button class="btn wide" onclick="savePrizes()">💾 Saqlash</button></div></div>
+
+    <div class="adm" id="a-req"><div id="aReq"></div></div>
+
+    <div class="adm" id="a-shopa">
+      <div class="card" id="aShop"></div>
+      <button class="btn ghost wide" style="margin-top:8px" onclick="readShop();A.config.stars_packs.push({stars:100,coins:10000});rShop()">+ Paket qo'shish</button>
+      <div class="savebar"><button class="btn wide" onclick="saveCfg({stars_packs:readShop()})">💾 Saqlash</button></div>
+    </div>
+
+    <div class="adm" id="a-share"><div class="card">
+      <div class="fld"><span>Rasm</span><div class="row"><label class="btn ghost sm file">📎 Rasm tanlash<input type="file" accept="image/*" onchange="upMedia(this,'share')"></label>
+        <span class="dim grow" id="shInfo" style="font-size:12px"></span><button class="mini red" onclick="A.config.share.photo='';rShare()">✕</button></div></div>
+      <label class="fld"><span>Matn</span><textarea class="inp" id="shText" style="min-height:170px"></textarea></label>
+      <label class="fld"><span>Tugma yozuvi (taklif havolasini ochadi)</span><input class="inp" id="shBtn"></label>
+      <button class="btn wide" onclick="saveShare()">💾 Saqlash</button>
+    </div></div>
+
+    <div class="adm" id="a-welcome"><div class="card">
+      <label class="fld"><span>/start matni (HTML)</span><textarea class="inp" id="wText" style="min-height:190px"></textarea></label>
+      <label class="fld"><span>Tugma yozuvi</span><input class="inp" id="wBtn"></label>
+      <div class="g2"><label class="fld"><span>Tugma rangi</span><select class="inp" id="wStyle"><option value="success">🟢 Yashil</option><option value="primary">🔵 Ko'k</option><option value="danger">🔴 Qizil</option><option value="">⚪ Oddiy</option></select></label>
+      <label class="fld"><span>Tugma emoji ID</span><input class="inp" id="wEmoji"></label></div>
+      <div class="fld"><span>Rasm</span><div class="row"><label class="btn ghost sm file">📎 Rasm tanlash<input type="file" accept="image/*" onchange="upMedia(this,'welcome')"></label><span class="dim grow" id="wInfo" style="font-size:12px"></span></div></div>
+      <button class="btn wide" onclick="saveWelcome()">💾 Saqlash</button>
+    </div></div>
+
+    <div class="adm" id="a-tgsa"><div class="card" id="aTgs"></div><div class="hint">Faqat .tgs fayl. Yo'q joylarda oddiy emoji ko'rinadi.</div></div>
+
+    <div class="adm" id="a-game"><div class="card">
       <div class="g2">
-        <select class="inp" id="newTaskType">
-          <option value="channel">📣 Kanalga obuna</option>
-          <option value="timer">🔗 Havolani ochish</option>
-          <option value="taps">👆 N marta bosish</option>
-          <option value="streak">🔥 N kun ketma-ket</option>
-          <option value="share">📤 Ulashish</option>
-        </select>
-        <button class="btn ghost" onclick="addTask()">+ Vazifa qo'shish</button>
+        <label class="fld"><span>Maks. energiya</span><input class="inp" type="number" id="gEn"></label>
+        <label class="fld"><span>Tiklanish /soniya</span><input class="inp" type="number" step="0.1" id="gRe"></label>
+        <label class="fld"><span>Har bosish</span><input class="inp" type="number" id="gTap"></label>
+        <label class="fld"><span>Do'st bonusi</span><input class="inp" type="number" id="gRef"></label>
+        <label class="fld"><span>Kirish ekrani (soniya)</span><input class="inp" type="number" id="gIntro"></label>
       </div>
-      <div class="hint">Kanal vazifasi ishlashi uchun botni o'sha kanalga <b>admin</b> qiling, keyin "Tekshirish" tugmasini bosing.</div>
-      <div class="save-bar"><button class="btn grad wide" onclick="saveCfg('tasks')">💾 Vazifalarni saqlash</button></div>
-    </div>
-
-    <div class="adm" id="a-prizes">
-      <div class="card" id="admPrizes"></div>
-      <div class="save-bar"><button class="btn grad wide" onclick="saveCfg('prizes')">💾 Sovg'alarni saqlash</button></div>
-    </div>
-
-    <div class="adm" id="a-game">
-      <div class="card">
-        <div class="g2">
-          <label class="fld"><span>Maks. energiya</span><input class="inp" type="number" id="cEnergy"></label>
-          <label class="fld"><span>Energiya tiklanishi (soniyasiga)</span><input class="inp" type="number" step="0.1" id="cRegen"></label>
-          <label class="fld"><span>Har bosish = UltraCoin</span><input class="inp" type="number" id="cPerTap"></label>
-          <label class="fld"><span>Do'st taklif bonusi (UltraCoin)</span><input class="inp" type="number" id="cRef"></label>
-        </div>
-        <div class="fld"><span>Kunlik bonus (1–7 kun)</span><div class="g7" id="cDaily"></div></div>
-      </div>
-      <div class="save-bar"><button class="btn grad wide" onclick="saveCfg('game')">💾 Saqlash</button></div>
-    </div>
-
-    <div class="adm" id="a-welcome">
-      <div class="card">
-        <label class="fld"><span>/start matni (HTML: &lt;b&gt;qalin&lt;/b&gt;, custom emoji: &lt;tg-emoji emoji-id="ID"&gt;🎁&lt;/tg-emoji&gt;)</span><textarea class="inp" id="cWText" style="min-height:200px"></textarea></label>
-        <label class="fld"><span>Tugma yozuvi</span><input class="inp" id="cWBtn"></label>
-        <div class="g2">
-          <label class="fld"><span>Tugma rangi</span><select class="inp" id="cBStyle"><option value="success">🟢 Yashil</option><option value="primary">🔵 Ko'k</option><option value="danger">🔴 Qizil</option><option value="">⚪ Oddiy</option></select></label>
-          <label class="fld"><span>Tugma emoji ID</span><input class="inp" id="cBEmoji" placeholder="5449857802593901902"></label>
-        </div>
-        <div class="hint">🖼 Rasmni almashtirish: botga rasmni <code>/setphoto</code> izohi bilan yuboring. <span id="wPhotoInfo"></span></div>
-      </div>
-      <div class="save-bar"><button class="btn grad wide" onclick="saveCfg('welcome')">💾 Saqlash</button></div>
-    </div>
+      <div class="fld"><span>Kunlik bonus (1–7 kun)</span><div class="g4" id="gDaily"></div></div>
+      <button class="btn wide" onclick="saveGame()">💾 Saqlash</button>
+    </div></div>
 
     <div class="adm" id="a-users">
-      <div class="ref" style="margin:0 0 10px"><input class="inp" id="uQ" placeholder="ID, @username yoki ism"><button class="btn" onclick="loadUsers()">Qidirish</button></div>
-      <div class="card" id="admUsers"></div>
-    </div>
-
-    <div class="adm" id="a-winners"><div id="admWinners"></div></div>
-
-    <div class="adm" id="a-send">
-      <div class="card">
-        <label class="fld"><span>Barcha foydalanuvchilarga xabar (HTML mumkin)</span><textarea class="inp" id="bText"></textarea></label>
-        <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:12px"><input type="checkbox" id="bBtn" checked> Ilovani ochish tugmasini qo'shish</label>
-        <button class="btn grad wide" onclick="sendBroadcast()">📨 Yuborish</button>
-        <div class="hint" id="bStatus"></div>
-      </div>
+      <div class="row" style="margin-bottom:8px"><input class="inp" id="uQ" placeholder="ID, @username yoki ism"><button class="btn sm" onclick="loadUsers()">Qidirish</button></div>
+      <label class="fld"><span>«🎁 Berish» uchun gift</span><select class="inp" id="uGift"></select></label>
+      <div class="card" id="aUsers"></div>
     </div>
   </section>
-
 </div>
 
-<!-- Pastki menyu -->
 <nav class="nav">
-  <button class="on" data-p="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Bosh</button>
-  <button data-p="tasks" onclick="go('tasks')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Vazifalar</button>
-  <button class="mid" data-p="tap" onclick="go('tap')"><div class="orb-s">U</div></button>
-  <button data-p="top" onclick="go('top')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Top</button>
-  <button data-p="profile" onclick="go('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
+  <button class="on" data-p="home"><span class="i">🏠</span>Bosh</button>
+  <button data-p="tasks"><span class="i">📋</span>Vazifalar</button>
+  <button class="mid" data-p="tap"><div class="c">U</div></button>
+  <button data-p="auction"><span class="i">🔨</span>Auksion</button>
+  <button data-p="profile"><span class="i">👤</span>Profil</button>
 </nav>
-
-<div class="gate" id="gate"><div><div class="logo-mark" style="width:64px;height:64px;margin:0 auto 16px;border-radius:20px"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" style="width:32px;height:32px"><path d="M6 4v9a6 6 0 0 0 12 0V4"/></svg></div><b class="brand">ULTRACOIN</b><p class="muted" id="gateMsg" style="margin-top:8px">Yuklanmoqda...</p></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
-/* =========================================================
-   API manzili. index.html bot.py bilan bir serverda tursa — bo'sh qoldiring.
-   Boshqa joyda (masalan GitHub Pages) tursa: 'https://sizning-server.uz'
-   ========================================================= */
-// Ilova qaysi yo'lda ochilgan bo'lsa (masalan /p/3006/), API ham o'sha yo'l ostida chaqiriladi
-const API_URL = location.pathname.replace(/\/[^/]*$/, '');
-
+const API_URL = location.pathname.replace(/\/[^/]*$/, '');   // /p/3006/ kabi yo'l ostida ham ishlaydi
 const tg = window.Telegram?.WebApp;
-if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#07060f'); tg.setBackgroundColor('#07060f'); } catch (e) {} }
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0e1a33'); tg.setBackgroundColor('#08101f'); } catch (e) {} }
 const haptic = t => { try { tg?.HapticFeedback?.impactOccurred(t || 'light'); } catch (e) {} };
-
 const $ = id => document.getElementById(id);
-const fmt = n => Math.floor(n).toLocaleString('ru-RU').replace(/[\s,]/g, ' ');
+const fmt = n => Math.floor(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const asset = p => API_URL + '/' + p;
 
-async function api(path, body) {
+async function api(path, body, isForm) {
   const r = await fetch(API_URL + path, {
     method: body ? 'POST' : 'GET',
-    headers: { 'Content-Type': 'application/json', 'X-Init-Data': tg?.initData || '' },
-    body: body ? JSON.stringify(body) : undefined,
+    headers: isForm ? {'X-Init-Data': tg?.initData || ''} : {'Content-Type': 'application/json', 'X-Init-Data': tg?.initData || ''},
+    body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
   });
-  const txt = await r.text();
-  let j;
-  try { j = JSON.parse(txt); }
-  catch (e) { throw new Error(`Server ${path} ga JSON emas javob berdi (HTTP ${r.status}): ${txt.slice(0, 80)}`); }
+  const txt = await r.text(); let j;
+  try { j = JSON.parse(txt); } catch (e) { throw new Error(`Server javobi noto'g'ri (HTTP ${r.status})`); }
+  if (r.status === 428) { load(); }
   if (!r.ok) throw new Error(j.error || `Xato (HTTP ${r.status})`);
   return j;
 }
 
-let S = null;          // serverdan kelgan holat
-let G = null;          // o'yin sozlamalari (serverdan)
-let pending = 0;       // hali serverga yuborilmagan bosishlar
-let lbMode = 'now';
+/* ---------- TGS (lottie) ---------- */
+const tgsCache = {}, anims = [];
+async function tgsData(url) {
+  if (!tgsCache[url]) tgsCache[url] = (async () => {
+    const res = await fetch(asset(url));
+    const ds = new DecompressionStream('gzip');
+    return JSON.parse(await new Response(res.body.pipeThrough(ds)).text());
+  })();
+  return tgsCache[url];
+}
+function mountTgs(root = document) {
+  for (let i = anims.length - 1; i >= 0; i--) if (!document.body.contains(anims[i].wrapper)) { anims[i].destroy(); anims.splice(i, 1); }
+  root.querySelectorAll('[data-tgs]:not([data-on])').forEach(async el => {
+    el.dataset.on = 1;
+    try {
+      const data = await tgsData(el.dataset.tgs);
+      el.textContent = '';
+      anims.push(lottie.loadAnimation({container: el, renderer: 'svg', loop: true, autoplay: true, animationData: data}));
+    } catch (e) {}
+  });
+}
+// media: .tgs yoki rasm, bo'lmasa emoji
+function media(path, fb = '🎁') {
+  if (!path) return fb;
+  if (/\.tgs(\?|$)/.test(path) && window.lottie && window.DecompressionStream) return `<div class="tgs" style="width:100%;height:100%" data-tgs="${esc(path)}">${fb}</div>`;
+  if (/\.tgs(\?|$)/.test(path)) return fb;
+  return `<img src="${esc(asset(path))}">`;
+}
+function fillSlots() {   // data-slot elementlariga admin yuklagan TGS lar
+  document.querySelectorAll('[data-slot]').forEach(el => {
+    const p = G?.tgs?.[el.dataset.slot];
+    if (el.dataset.cur === (p || '')) return;
+    el.dataset.cur = p || '';
+    el.innerHTML = media(p, el.dataset.fb);
+  });
+  const coinP = G?.tgs?.coin;
+  $('orbFace').classList.toggle('tgsface', !!coinP);
+  if ($('orbFace').dataset.cur !== (coinP || '')) { $('orbFace').dataset.cur = coinP || ''; $('orbFace').innerHTML = coinP ? media(coinP, 'U') : 'U'; }
+  mountTgs();
+}
 
-/* ---------- Render ---------- */
+/* ---------- Holat ---------- */
+let S = null, G = null, pending = 0, lbMode = 'now', page = 'home';
 function setState(st) {
   S = st; G = st.game;
-  // yuborilmagan bosishlarni ustiga qo'shamiz
-  S.bal += pending * G.per_tap; S.week_pts += pending * G.per_tap; S.taps += pending;
-  S.energy -= pending * G.per_tap; S.today_taps += pending;
+  S.bal += pending * G.per_tap; S.energy -= pending * G.per_tap; S.today_taps += pending;
   render();
 }
-
 function render() {
   ['balTop', 'balTap', 'sBal'].forEach(id => $(id).textContent = fmt(S.bal));
-  $('homeWeek').textContent = fmt(S.week_pts);
-  $('homeRank').textContent = '#' + S.rank;
-  $('sTaps').textContent = fmt(S.taps);
-  $('sBest').textContent = S.best ? '#' + S.best : '—';
-  $('perTap').textContent = G.per_tap;
-  $('enMax').textContent = G.energy_max;
-  renderEnergy(); renderStreak(); renderTasks();
+  $('hRefs').textContent = S.week_refs; $('hRank').textContent = S.week_refs ? '#' + S.rank : '—';
+  $('sRefs').textContent = S.refs; $('sBest').textContent = S.best ? '#' + S.best : '—';
+  $('perTap').textContent = G.per_tap; $('enMax').textContent = G.energy_max; $('refBonus').textContent = '+' + fmt(G.ref_bonus);
+  renderEnergy(); renderStreak(); renderTasks(); fillSlots();
 }
-
 function renderUser() {
-  const u = S.user, init = (u.name || 'U')[0].toUpperCase();
-  for (const id of ['avaTop', 'avaBig']) $(id).innerHTML = u.photo ? `<img src="${esc(u.photo)}">` : esc(init);
-  $('pName').textContent = u.name;
-  $('pUser').textContent = u.username ? '@' + u.username : '';
+  const u = S.user, ini = esc((u.name || 'U')[0].toUpperCase());
+  ['avaTop', 'avaBig'].forEach(id => $(id).innerHTML = u.photo ? `<img src="${esc(u.photo)}">` : ini);
+  $('pName').textContent = u.name; $('pUser').textContent = u.username ? '@' + u.username : '';
   $('refLink').value = S.ref_link;
-  $('podium').innerHTML = [1, 0, 2].map(i => `
-    <div class="pod p${i + 1}"><div class="ico">${G.prizes[i].ico}</div>
-      <div class="pl">${i + 1}-O'RIN</div><div class="pz">${esc(G.prizes[i].name)}</div></div>`).join('');
+  $('adminBtn').classList.toggle('hidden', !S.is_admin);
+  $('shop').innerHTML = G.stars_packs.map((p, i) => `<button onclick="buy(${i})"><b><i class="coin sm"></i>${fmt(p.coins)}</b><span>⭐ ${p.stars}</span></button>`).join('');
+  $('shopSec').classList.toggle('hidden', !G.stars_packs.length); $('shop').parentElement.classList.toggle('hidden', !G.stars_packs.length);
 }
-
-function renderEnergy() {
-  $('enTxt').textContent = Math.floor(S.energy);
-  $('enBar').style.width = (S.energy / G.energy_max * 100) + '%';
-}
-
+function renderEnergy() { $('enTxt').textContent = Math.floor(S.energy); $('enBar').style.width = (S.energy / G.energy_max * 100) + '%'; }
 function renderStreak() {
-  $('streak').innerHTML = G.daily.map((v, i) => {
-    const cls = i < S.daily_filled ? 'got' : (i === S.daily_filled && !S.daily_claimed ? 'today' : '');
-    return `<div class="day ${cls}">${i + 1}-kun<b>${v >= 1000 ? v / 1000 + 'k' : v}</b></div>`;
-  }).join('');
+  $('streak').innerHTML = G.daily.map((v, i) => `<div class="day ${i < S.daily_filled ? 'got' : (i === S.daily_filled && !S.daily_claimed ? 'today' : '')}">${i + 1}-kun<b>${v >= 1000 ? v / 1000 + 'k' : v}</b></div>`).join('');
   $('streakTxt').textContent = `${S.daily_filled} / 7`;
-  const b = $('dailyBtn');
-  b.disabled = S.daily_claimed;
-  b.textContent = S.daily_claimed ? 'Ertaga qaytib keling ✓' : `Bonusni olish · +${fmt(G.daily[S.daily_filled % 7])}`;
+  $('dailyBtn').disabled = S.daily_claimed;
+  $('dailyBtn').textContent = S.daily_claimed ? 'Ertaga qaytib keling ✓' : `Bonusni olish · +${fmt(G.daily[S.daily_filled % 7])}`;
 }
-
 function renderTasks() {
   $('taskList').innerHTML = S.tasks.map(t => {
-    const ready = (t.type === 'taps' || t.type === 'streak') && t.prog >= t.goal && !t.done;
+    const auto = ['taps', 'streak', 'invite'].includes(t.type), ready = auto && t.prog >= t.goal && !t.done;
     const label = {channel: 'Obuna', timer: 'Ochish', share: 'Ulashish'}[t.type];
-    const btn = t.done ? `<button class="btn done">✓</button>`
-      : ready ? `<button class="btn grad" onclick="doTask('${t.id}')">Olish</button>`
-      : !label ? `<button class="btn ghost" onclick="go('${t.type === 'taps' ? 'tap' : 'home'}')">O'tish</button>`
-      : `<button class="btn" id="tb-${t.id}" onclick="doTask('${t.id}')">${label}</button>`;
-    const extra = t.type === 'timer' ? ` · ${t.sec} soniya qoling` : '';
-    return `<div class="task"><div class="t-ico">${t.ico}</div><div class="t-body">
-      <h4>${esc(t.title)}</h4>
-      <div class="t-meta"><b>+${fmt(t.reward)}</b><i class="uc sm"></i>· ${fmt(t.prog)}/${fmt(t.goal)}${extra}</div>
-      <div class="t-bar"><i style="width:${t.prog / t.goal * 100}%"></i></div></div>${btn}</div>`;
-  }).join('');
+    const go2 = {taps: 'tap', streak: 'home', invite: 'share'}[t.type];
+    const btn = t.done ? `<button class="btn sm done">✓</button>`
+      : ready ? `<button class="btn sm" onclick="doTask('${t.id}')">Olish</button>`
+      : auto ? `<button class="btn sm ghost" onclick="${go2 === 'share' ? 'share()' : `go('${go2}')`}">${go2 === 'share' ? 'Taklif' : "O'tish"}</button>`
+      : `<button class="btn sm" id="tb-${t.id}" onclick="doTask('${t.id}')">${label}</button>`;
+    return `<div class="task"><div class="t-ico">${esc(t.ico)}</div><div class="grow"><h4>${esc(t.title)}</h4>
+      <div class="t-meta"><b>+${fmt(t.reward)}</b><i class="coin sm"></i>· ${t.prog}/${t.goal}${t.type === 'timer' ? ` · ${t.sec} soniya` : ''}</div>
+      <div class="bar"><i style="width:${t.prog / t.goal * 100}%"></i></div></div>${btn}</div>`;
+  }).join('') || '<div class="empty">Hozircha vazifa yo\'q</div>';
 }
 
-/* ---------- Kunlik bonus ---------- */
-async function claimDaily() {
+/* ---------- Bonus / vazifalar ---------- */
+async function claimDaily() { try { const r = await api('/api/daily', {}); haptic('medium'); toast(`+${fmt(r.reward)} UltraCoin!`); setState(r.state); } catch (e) { toast(e.message); } }
+function openLink(url) { if (tg?.openTelegramLink && url.startsWith('https://t.me/')) tg.openTelegramLink(url); else if (tg?.openLink) tg.openLink(url); else window.open(url, '_blank'); }
+async function claimTask(id) { try { const r = await api('/api/task', {id}); haptic('medium'); toast(`+${fmt(r.reward)} UltraCoin`); setState(r.state); } catch (e) { toast(e.message); render(); } }
+async function doTask(id) {
+  const t = S.tasks.find(x => x.id === id), btn = $('tb-' + id);
+  if (t.type === 'channel') { if (btn?.dataset.opened) return claimTask(id); openLink(t.url); if (btn) { btn.dataset.opened = 1; btn.textContent = 'Tekshirish'; } }
+  else if (t.type === 'timer') {
+    try { await api('/api/task', {id, action: 'start'}); } catch (e) { return toast(e.message); }
+    openLink(t.url); if (btn) { btn.disabled = true; btn.textContent = '...'; }
+    const back = () => { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', back); claimTask(id); };
+    setTimeout(() => document.addEventListener('visibilitychange', back), 500);
+  } else if (t.type === 'share') { await share(); setTimeout(() => claimTask(id), 1500); }
+  else claimTask(id);
+}
+
+/* ---------- Ulashish / do'kon ---------- */
+async function share() {
   try {
-    const r = await api('/api/daily', {});
-    haptic('medium'); toast(`+${fmt(r.reward)} UltraCoin kunlik bonus!`); setState(r.state);
+    const r = await api('/api/share', {});
+    if (r.id && tg?.shareMessage) { tg.shareMessage(r.id); return; }
+    if (r.id) await api('/api/share', {dm: 1});
+    toast('Post botga yuborildi — uni do\'stlarga forward qiling');
+  } catch (e) {
+    const url = `https://t.me/share/url?url=${encodeURIComponent(S.ref_link)}`;
+    tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url, '_blank');
+  }
+}
+function copyRef() { navigator.clipboard?.writeText(S.ref_link); toast('Havola nusxalandi ✓'); }
+async function buy(i) {
+  try {
+    const r = await api('/api/buy', {i});
+    if (tg?.openInvoice) tg.openInvoice(r.link, st => { if (st === 'paid') { toast('✅ To\'lov qabul qilindi'); setTimeout(() => load(), 1500); } });
+    else openLink(r.link);
   } catch (e) { toast(e.message); }
 }
 
-/* ---------- Vazifalar ---------- */
-function openLink(url) {
-  if (tg?.openTelegramLink && url.startsWith('https://t.me/')) tg.openTelegramLink(url);
-  else if (tg?.openLink) tg.openLink(url); else window.open(url, '_blank');
-}
-async function claimTask(id) {
-  try {
-    const r = await api('/api/task', { id });
-    haptic('medium'); toast(`+${fmt(r.reward)} UltraCoin`); setState(r.state);
-  } catch (e) { toast(e.message); render(); }
-}
-async function doTask(id) {
-  const t = S.tasks.find(x => x.id === id);
-  const btn = $('tb-' + id);
-  if (t.type === 'channel') {
-    if (btn.dataset.opened) return claimTask(id);       // 2-bosish — tekshirish
-    openLink(t.url); btn.dataset.opened = 1; btn.textContent = 'Tekshirish';
-  } else if (t.type === 'timer') {
-    try { await api('/api/task', { id, action: 'start' }); } catch (e) { return toast(e.message); }
-    openLink(t.url);
-    btn.disabled = true; btn.textContent = '...';
-    const back = () => {
-      if (document.visibilityState !== 'visible') return;
-      document.removeEventListener('visibilitychange', back);
-      claimTask(id);
-    };
-    setTimeout(() => document.addEventListener('visibilitychange', back), 500);
-  } else if (t.type === 'share') {
-    shareRef(); setTimeout(() => claimTask(id), 1500);
-  } else {
-    claimTask(id);
-  }
-}
-
 /* ---------- Tap ---------- */
-const orb = $('orb');
-orb.addEventListener('pointerdown', e => {
+$('orb').addEventListener('pointerdown', e => {
   if (!S) return;
-  if (S.energy < G.per_tap) { toast('Energiya tugadi ⚡'); return; }
-  pending++;
-  S.energy -= G.per_tap; S.bal += G.per_tap; S.week_pts += G.per_tap; S.taps++; S.today_taps++;
-  $('balTop').textContent = $('balTap').textContent = fmt(S.bal);
-  renderEnergy(); haptic('light');
-  orb.classList.add('hit'); setTimeout(() => orb.classList.remove('hit'), 80);
+  if (S.energy < G.per_tap) return toast('Energiya tugadi ⚡');
+  pending++; S.energy -= G.per_tap; S.bal += G.per_tap;
+  $('balTop').textContent = $('balTap').textContent = fmt(S.bal); renderEnergy(); haptic('light');
+  $('orb').classList.add('hit'); setTimeout(() => $('orb').classList.remove('hit'), 70);
   const f = document.createElement('div'); f.className = 'float'; f.textContent = '+' + G.per_tap;
-  f.style.left = (e.clientX - 14) + 'px'; f.style.top = (e.clientY - 20) + 'px';
-  document.body.appendChild(f); setTimeout(() => f.remove(), 900);
+  f.style.left = (e.clientX - 14) + 'px'; f.style.top = (e.clientY - 20) + 'px'; document.body.appendChild(f); setTimeout(() => f.remove(), 900);
 });
 let flushing = false;
 async function flushTaps() {
-  if (flushing || !pending) return;
-  flushing = true;
+  if (flushing || !pending) return; flushing = true;
   const n = Math.min(pending, 100); pending -= n;
-  try {
-    const r = await api('/api/tap', { n });
-    setState(r.state);
-  } catch (e) { pending += n; }
+  try { setState((await api('/api/tap', {n})).state); } catch (e) { pending += n; }
   flushing = false;
 }
 
-/* ---------- Top ---------- */
-function lbView(v, el) {
-  lbMode = v;
-  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b === el));
-  renderLB();
-}
-const COLORS = ['#7c5cff', '#22e4ff', '#b44cff', '#ff5c8a', '#ffb020', '#3ddc97', '#5c8aff', '#ff7a45'];
+/* ---------- Reyting ---------- */
+document.querySelectorAll('#lbSeg button').forEach(b => b.onclick = () => { lbMode = b.dataset.v; document.querySelectorAll('#lbSeg button').forEach(x => x.classList.toggle('on', x === b)); renderLB(); });
 async function renderLB() {
-  const isPrize = lbMode === 'prizes';
-  $('lb').style.display = isPrize ? 'none' : 'block';
-  $('prizeList').style.display = isPrize ? 'grid' : 'none';
-  $('meBox').style.display = isPrize ? 'none' : 'block';
-  if (isPrize) {
-    $('lbTitle').textContent = "SOVG'ALAR"; $('lbSub').textContent = 'har hafta';
-    $('prizeList').innerHTML = G.prizes.map((p, i) => `<div class="prize"><b>#${i + 1}</b>${p.ico} ${esc(p.name)}</div>`).join('');
+  if (lbMode === 'prizes') {
+    $('lbMe').innerHTML = '';
+    $('lb').innerHTML = G.prizes.map((p, i) => `<div class="li"><div class="pos ${i < 3 ? 'p' + (i + 1) : ''}">${i + 1}</div><div class="grow who"><b>${esc(p.ico)} ${esc(p.name)}</b></div></div>`).join('');
     return;
   }
-  await flushTaps();
-  let d;
-  try { d = await api('/api/top?w=' + lbMode); } catch (e) { return toast(e.message); }
-  $('lbTitle').textContent = lbMode === 'now' ? 'TOP 10 · BU HAFTA' : "O'TGAN HAFTA";
-  $('lbSub').innerHTML = `Jami: <b>${d.total}</b> o'yinchi`;
-  $('lb').innerHTML = d.top.length ? d.top.map(p => `
-    <li class="${p.me ? 'me' : ''}"><div class="pos">${p.pos}</div>
-      <div class="ava" style="background:${COLORS[p.id % COLORS.length]}">${p.photo ? `<img src="${esc(p.photo)}" style="width:100%;height:100%;border-radius:50%">` : esc((p.name || '?')[0].toUpperCase())}</div>
-      <div class="who"><b>${esc(p.name)}${p.me ? ' (siz)' : ''}</b><small>${G.prizes[p.pos - 1].ico} ${esc(G.prizes[p.pos - 1].name)}</small></div>
-      <div class="pts">${fmt(p.pts)}<i class="uc sm"></i></div></li>`).join('')
-    : `<li class="muted" style="justify-content:center">Hali hech kim yo'q — birinchi bo'ling!</li>`;
-  const me = d.me;
-  $('meBox').innerHTML = me.pos <= 10 && me.pts > 0
-    ? `<div class="row-h"><div><div class="muted">Sizning o'rningiz</div><b class="brand" style="font-size:22px">#${me.pos}</b></div><div style="text-align:right;color:var(--lime);font-weight:800">${lbMode === 'now' ? "Top-10 dasiz! 🔥" : "Sovg'a qo'lga kiritildi 🎉"}</div></div>`
-    : `<div class="row-h"><div><div class="muted">Sizning o'rningiz</div><b class="brand" style="font-size:22px">${me.pts ? '#' + me.pos : '—'}</b></div>${me.gap ? `<div style="text-align:right"><div class="muted">Top-10 gacha</div><b style="color:var(--cyan)">${fmt(me.gap)} UltraCoin</b></div>` : ''}</div>
-       ${lbMode === 'now' ? `<button class="btn grad wide" style="margin-top:12px" onclick="go('tap')">Ochko yig'ish</button>` : ''}`;
+  let d; try { d = await api('/api/top?w=' + lbMode); } catch (e) { return toast(e.message); }
+  $('lb').innerHTML = d.top.map(p => `<div class="li ${p.me ? 'me' : ''}"><div class="pos ${p.pos <= 3 ? 'p' + p.pos : ''}">${p.pos}</div>
+    <div class="ava" style="width:32px;height:32px;font-size:13px">${p.photo ? `<img src="${esc(p.photo)}">` : esc((p.name || '?')[0].toUpperCase())}</div>
+    <div class="grow who"><b>${esc(p.name)}${p.me ? ' (siz)' : ''}</b><small>${esc(G.prizes[p.pos - 1].ico)} ${esc(G.prizes[p.pos - 1].name)}</small></div>
+    <div class="pts">${p.pts} 👥</div></div>`).join('') || `<div class="empty"><div data-slot="empty" data-fb="🏁" style="width:80px;height:80px;margin:0 auto 6px;font-size:44px;display:grid;place-items:center"></div>Hali hech kim yo'q — birinchi bo'ling!</div>`;
+  const m = d.me;
+  $('lbMe').innerHTML = lbMode !== 'now' ? '' : `<div class="row sb" style="margin-top:8px;padding:10px 4px 0;border-top:1px solid var(--line)">
+    <div><small class="dim">Sizning o'rningiz</small><div class="hd" style="font-size:20px">${m.pts ? '#' + m.pos : '—'}</div></div>
+    ${m.pos <= 10 && m.pts ? '<b class="teal">Top-10 dasiz! 🔥</b>' : m.gap ? `<div style="text-align:right"><small class="dim">Top-10 gacha</small><div class="gold hd">${m.gap} ta do'st</div></div>` : '<button class="btn sm" onclick="share()">Taklif qilish</button>'}</div>`;
+  fillSlots();
 }
 
-/* ---------- Taymer (har soniya) ---------- */
+/* ---------- Auksion ---------- */
+let aucData = null;
+async function loadAuctions() {
+  try { aucData = await api('/api/auctions'); } catch (e) { return toast(e.message); }
+  const card = (a, live) => `<div class="card auc"><div class="media">${media(a.item?.media)}</div><div class="grow">
+    <span class="badge ${a.item?.kind === 'nft' ? 'nft' : ''}">${a.item?.kind === 'nft' ? '💎 NFT' : '🎁 GIFT'}${a.item?.rarity ? ' · ' + esc(a.item.rarity) : ''}</span>
+    <h4>${esc(a.item?.title || '—')}</h4>
+    <div class="dim" style="font-size:12px">${a.top_name ? `Yetakchi: <b style="color:var(--text)">${esc(a.top_name)}${a.mine ? ' (siz)' : ''}</b> · <b class="gold">${fmt(a.top_bid)}</b>` : `Boshlang'ich: <b class="gold">${fmt(a.start)}</b>`}</div>
+    ${live ? `<div class="dim" style="font-size:12px;margin-top:2px">⏳ <span data-ends="${a.ends_at}"></span></div>
+    <div class="bidrow"><input class="inp" type="number" id="bid-${a.id}" value="${a.min_bid}" style="padding:8px 10px"><button class="btn sm" onclick="bid(${a.id})">Stavka</button></div>`
+    : `<div class="dim" style="font-size:12px;margin-top:4px">${a.top_name ? '🏆 G\'olib: ' + esc(a.top_name) : 'Stavka bo\'lmadi'}</div>`}
+  </div></div>`;
+  $('aucList').innerHTML = aucData.active.map(a => card(a, true)).join('') || `<div class="card empty"><div data-slot="auction" data-fb="🔨" style="width:90px;height:90px;margin:0 auto 6px;font-size:48px;display:grid;place-items:center"></div>Hozircha faol auksion yo'q</div>`;
+  $('aucDone').innerHTML = aucData.done.map(a => card(a, false)).join('') || '<div class="empty">—</div>';
+  fillSlots(); mountTgs(); tickAuctions();
+}
+function tickAuctions() {
+  document.querySelectorAll('[data-ends]').forEach(el => {
+    const left = el.dataset.ends - Date.now();
+    if (left <= 0) { el.textContent = 'tugadi'; return; }
+    const h = Math.floor(left / 36e5), m = Math.floor(left / 6e4) % 60, s = Math.floor(left / 1e3) % 60;
+    el.textContent = `${h ? h + ' soat ' : ''}${m} daq ${String(s).padStart(2, '0')} son`;
+  });
+}
+async function bid(id) {
+  const amount = +$('bid-' + id).value;
+  if (!confirm(`${fmt(amount)} UltraCoin stavka qilasizmi? Sizdan oshirishsa, qaytariladi.`)) return;
+  try { const r = await api('/api/bid', {id, amount}); haptic('medium'); toast('✅ Stavka qabul qilindi'); setState(r.state); loadAuctions(); } catch (e) { toast(e.message); loadAuctions(); }
+}
+
+/* ---------- Inventar ---------- */
+async function loadInv() {
+  let d; try { d = await api('/api/inventory'); } catch (e) { return; }
+  const st = {own: '', requested: '⏳ So\'ralgan', delivered: '✅ Berilgan'};
+  $('inv').innerHTML = d.items.length ? `<div class="inv">${d.items.map(i => `<div class="it"><div class="media">${media(i.media)}</div>
+    <b>${esc(i.title)}</b><small>${i.kind === 'nft' ? '💎 NFT' : '🎁 Gift'}${i.rarity ? ' · ' + esc(i.rarity) : ''}</small>
+    ${i.status === 'own' ? `<button class="mini ok" style="width:100%;margin-top:6px" onclick="claimItem(${i.inv})">Olish</button>` : `<small style="display:block;margin-top:6px">${st[i.status]}</small>`}</div>`).join('')}</div>`
+    : '<div class="empty">🎒 Inventar bo\'sh.<br>Top-10 ga kiring yoki auksionda yuting!</div>';
+  mountTgs();
+}
+async function claimItem(inv) {
+  if (!confirm('Bu sovg\'ani Telegram hisobingizga chiqarish so\'rovini yuborasizmi?')) return;
+  try { await api('/api/claim', {inv}); toast('So\'rov yuborildi — admin tez orada beradi'); loadInv(); } catch (e) { toast(e.message); }
+}
+
+/* ---------- Taymer ---------- */
 function tick() {
   if (!S) return;
-  S.energy = Math.min(G.energy_max, S.energy + G.regen);
-  renderEnergy();
+  S.energy = Math.min(G.energy_max, S.energy + G.regen); renderEnergy(); tickAuctions();
   const left = Math.max(0, S.week_ends - Date.now());
-  if (left === 0) return load();                       // yangi hafta boshlandi
-  $('tD').textContent = Math.floor(left / 864e5);
-  $('tH').textContent = String(Math.floor(left / 36e5) % 24).padStart(2, '0');
-  $('tM').textContent = String(Math.floor(left / 6e4) % 60).padStart(2, '0');
-  $('tS').textContent = String(Math.floor(left / 1e3) % 60).padStart(2, '0');
+  if (left === 0) return load();
+  $('tD').textContent = Math.floor(left / 864e5); $('tH').textContent = String(Math.floor(left / 36e5) % 24).padStart(2, '0');
+  $('tM').textContent = String(Math.floor(left / 6e4) % 60).padStart(2, '0'); $('tS').textContent = String(Math.floor(left / 1e3) % 60).padStart(2, '0');
 }
 
-/* ---------- Navigatsiya / yordamchi ---------- */
-function go(p) {
+/* ---------- Navigatsiya ---------- */
+document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.p));
+function go(p, anchor) {
+  page = p;
   document.querySelectorAll('.page').forEach(x => x.classList.toggle('on', x.id === 'p-' + p));
-  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
-  if (p === 'top') renderLB();
-  if (p === 'admin') { document.querySelectorAll('.nav button')[4].classList.add('on'); loadAdmin(); }
-  haptic('soft'); window.scrollTo(0, 0);
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.p === (p === 'admin' ? 'profile' : p)));
+  if (p === 'home') renderLB();
+  if (p === 'auction') loadAuctions();
+  if (p === 'profile') loadInv();
+  if (p === 'admin') loadAdmin();
+  haptic('soft');
+  if (anchor) setTimeout(() => $(anchor === 'shop' ? 'shopSec' : anchor)?.scrollIntoView({behavior: 'smooth'}), 50); else window.scrollTo(0, 0);
 }
-function shareRef() {
-  const text = "UltraCoin yig'ib, haftalik Top-10 ga kir va sovg'a ol! 🚀";
-  const url = `https://t.me/share/url?url=${encodeURIComponent(S.ref_link)}&text=${encodeURIComponent(text)}`;
-  tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url, '_blank');
-}
-function copyRef() { navigator.clipboard?.writeText(S.ref_link); toast('Havola nusxalandi ✓'); }
-let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2000); }
+let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2300); }
 
 /* ---------- Ishga tushirish ---------- */
 let booted = false;
-async function load() {
+async function load(manual) {
   try {
-    setState(await api('/api/me'));
-    renderUser();
-    $('adminBtn').style.display = S.is_admin ? 'block' : 'none';
-    $('gate').style.display = 'none';
-    if (!booted) { booted = true; const h = location.hash.slice(1); if (h === 'top' || (h === 'admin' && S.is_admin)) go(h); }
-  } catch (e) {
-    $('gate').style.display = 'grid';
-    $('gateMsg').textContent = e.message;
-  }
+    const st = await api('/api/me');
+    setState(st); renderUser();
+    $('subs').classList.toggle('hidden', !st.required.length);
+    $('subsList').innerHTML = st.required.map(c => `<button class="btn blue wide" style="margin-bottom:8px" onclick="openLink('${esc(c.url)}')">➕ ${esc(c.title)}</button>`).join('');
+    if (manual && st.required.length) toast('❌ Hali hamma kanalga obuna bo\'lmadingiz');
+    return true;
+  } catch (e) { $('introMsg').textContent = e.message; $('intro').classList.remove('hidden'); return false; }
 }
+(async () => {
+  const t0 = Date.now();
+  const ok = await load();
+  if (!ok) return;
+  const sec = Math.max(0, +G.intro_seconds || 0);
+  if (G.tgs.intro && sec) { $('introTgs').innerHTML = media(G.tgs.intro, '🪙'); mountTgs($('intro')); }
+  $('introBar').style.transitionDuration = sec + 's'; requestAnimationFrame(() => $('introBar').style.width = '100%');
+  await new Promise(r => setTimeout(r, Math.max(0, sec * 1000 - (Date.now() - t0))));
+  $('intro').classList.add('hidden'); booted = true;
+  const h = location.hash.slice(1);
+  go(['top', 'home'].includes(h) ? 'home' : (h === 'admin' && S.is_admin) ? 'admin' : ['auction', 'profile', 'tasks', 'tap'].includes(h) ? h : 'home');
+})();
+setInterval(tick, 1000);
+setInterval(flushTaps, 2000);
+setInterval(() => page === 'auction' && loadAuctions(), 15000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushTaps(); else if (S && !$('subs').classList.contains('hidden')) load(); });
+
 /* =========================================================
-   ADMIN PANEL (faqat .env dagi ADMIN_IDS uchun ko'rinadi)
+   ADMIN PANEL
    ========================================================= */
-let A = null;   // admin sozlamalari
-const TYPE_NAMES = {channel: '📣 Kanalga obuna', timer: '🔗 Havolani ochish', taps: '👆 N marta bosish', streak: '🔥 N kun ketma-ket', share: '📤 Ulashish'};
-document.querySelectorAll('#admTabs button').forEach(b => b.onclick = () => admTab(b.dataset.t));
-function admTab(t) {
-  document.querySelectorAll('#admTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+let A = null, P = {media: null}, newItemMedia = null;
+const TYPES = {channel: '📣 Kanalga obuna', timer: '🔗 Havola ochish', taps: '👆 N marta bosish', streak: '🔥 N kun ketma-ket', share: '📤 Ulashish', invite: '👥 Kunlik do\'st taklif'};
+const SLOTS = {intro: 'Kirish ekrani', coin: 'Tanga (bosiladigan)', daily: 'Kunlik bonus', trophy: 'Turnir banneri', auction: 'Auksion bo\'sh', empty: 'Reyting bo\'sh'};
+document.querySelectorAll('#atabs button').forEach(b => b.onclick = () => atab(b.dataset.t));
+function atab(t) {
+  document.querySelectorAll('#atabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   document.querySelectorAll('.adm').forEach(x => x.classList.toggle('on', x.id === 'a-' + t));
   if (t === 'users') loadUsers();
-  if (t === 'winners') loadWinners();
-  if (t === 'stat') loadAdmin();
+  if (t === 'req') loadReq();
 }
 async function loadAdmin() {
   try { A = await api('/api/admin'); } catch (e) { return toast(e.message); }
   const s = A.stats, c = A.config;
-  $('admStats').innerHTML = [
-    ['👥', 'Foydalanuvchilar', s.users], ['🆕', 'Oxirgi 24 soat', '+' + s.new_today],
-    ['🔥', 'Bu hafta faol', s.active_week], ['🤝', 'Taklif orqali', s.refs],
-    ['🪙', 'Jami UltraCoin', fmt(s.total_uc)], ['⛔', 'Bloklangan', s.banned],
-  ].map(([i, l, v]) => `<div class="stat"><small>${i} ${l}</small><b>${v}</b></div>`).join('');
-  renderAdmTasks();
-  $('admPrizes').innerHTML = c.prizes.map((p, i) => `
-    <div class="fld"><span>${i + 1}-o'rin</span><div style="display:flex;gap:8px">
-      <input class="inp" style="width:56px;text-align:center" data-pi="${i}" data-k="ico" value="${esc(p.ico)}">
-      <input class="inp" data-pi="${i}" data-k="name" value="${esc(p.name)}"></div></div>`).join('');
-  $('cEnergy').value = c.energy_max; $('cRegen').value = c.regen; $('cPerTap').value = c.per_tap; $('cRef').value = c.ref_bonus;
-  $('cDaily').innerHTML = c.daily.map((v, i) => `<input class="inp" type="number" data-di="${i}" value="${v}" title="${i + 1}-kun">`).join('');
-  $('cWText').value = c.welcome_text; $('cWBtn').value = c.welcome_button; $('cBStyle').value = c.button_style || ''; $('cBEmoji').value = c.button_emoji_id || '';
-  $('wPhotoInfo').textContent = c.has_custom_photo ? 'Hozir: yuklangan rasm.' : 'Hozir: assets/welcome.jpg';
+  $('aStats').innerHTML = [['👥 Foydalanuvchilar', s.users], ['🆕 24 soatda', '+' + s.new_today], ['🤝 Bu hafta takliflar', s.refs_week],
+    ['⭐ Stars tushum', s.stars], ['🪙 Jami UltraCoin', fmt(s.total_uc)], ['📦 So\'rovlar', s.requests], ['⛔ Bloklangan', s.banned]]
+    .map(([l, v]) => `<div class="stat"><small>${l}</small><b>${v}</b></div>`).join('');
+  $('pTpl').innerHTML = '<option value="">— tanlang —</option>' + c.post_templates.map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('');
+  rSubs(); rTasks(); rItems(); rAuctions(); rPrizes(); rShop(); rShare(); rTgs();
+  $('wText').value = c.welcome_text; $('wBtn').value = c.welcome_button; $('wStyle').value = c.button_style || ''; $('wEmoji').value = c.button_emoji_id || '';
+  $('wInfo').textContent = c.welcome_photo ? '✓ Rasm o\'rnatilgan' : 'assets/welcome.jpg';
+  $('gEn').value = c.energy_max; $('gRe').value = c.regen; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gIntro').value = c.intro_seconds;
+  $('gDaily').innerHTML = c.daily.map(v => `<input class="inp" type="number" value="${v}">`).join('');
+  const opts = A.items.map(i => `<option value="${i.id}">${i.kind === 'nft' ? '💎' : '🎁'} ${esc(i.title)}${i.rarity ? ' ' + esc(i.rarity) : ''}</option>`).join('');
+  $('auItem').innerHTML = opts || '<option value="">Avval Gift/NFT qo\'shing</option>';
+  $('uGift').innerHTML = opts || '<option value="">Gift yo\'q</option>';
 }
-function renderAdmTasks() {
-  $('admTasks').innerHTML = A.config.tasks.map((t, i) => {
-    const f = (k, label, type = 'text', ph = '') => `<label class="fld"><span>${label}</span><input class="inp" type="${type}" data-ti="${i}" data-k="${k}" value="${esc(t[k] ?? '')}" placeholder="${ph}"></label>`;
-    let extra = '';
-    if (t.type === 'channel') extra = `<div style="display:flex;gap:8px;align-items:flex-end">${f('channel', 'Kanal', 'text', '@kanal_nomi')}<button class="mini" style="margin-bottom:12px" onclick="checkChannel(${i})">Tekshirish</button></div>`;
-    if (t.type === 'timer') extra = f('url', 'Havola', 'url', 'https://...') + `<div class="g2">${f('sec', 'Necha soniya qolish', 'number')}${f('limit', 'Kuniga necha marta', 'number')}</div>`;
-    if (t.type === 'taps') extra = f('goal', 'Necha marta bosish (bugun)', 'number');
-    if (t.type === 'streak') extra = f('goal', 'Necha kun ketma-ket', 'number');
-    return `<div class="tcard">
-      <div class="row-h" style="margin-bottom:8px"><small class="muted">${TYPE_NAMES[t.type]}</small>
-        <div style="display:flex;gap:6px">
-          <button class="mini" onclick="moveTask(${i},-1)" ${i ? '' : 'disabled'}>↑</button>
-          <button class="mini" onclick="moveTask(${i},1)" ${i < A.config.tasks.length - 1 ? '' : 'disabled'}>↓</button>
-          <button class="mini red" onclick="delTask(${i})">O'chirish</button></div></div>
-      <div class="hd"><input class="inp" data-ti="${i}" data-k="ico" value="${esc(t.ico)}"><input class="inp" data-ti="${i}" data-k="title" value="${esc(t.title)}" placeholder="Vazifa nomi"></div>
-      ${f('reward', 'Mukofot (UltraCoin)', 'number')}${extra}</div>`;
-  }).join('') || '<div class="card muted" style="margin-bottom:10px;text-align:center">Vazifa yo\'q</div>';
+async function saveCfg(part, quiet) {
+  try { await api('/api/admin/config', {config: part}); if (!quiet) toast('Saqlandi ✓'); haptic('medium'); await loadAdmin(); await load(); } catch (e) { toast(e.message); }
 }
-function readTasks() {
-  document.querySelectorAll('[data-ti]').forEach(el => { A.config.tasks[el.dataset.ti][el.dataset.k] = el.value; });
+async function upload(file, kind, extra = {}) {
+  const fd = new FormData(); fd.append('file', file); fd.append('kind', kind);
+  for (const k in extra) fd.append(k, extra[k]);
+  toast('Yuklanmoqda...');
+  return api('/api/admin/upload', fd, true);
 }
-function addTask() {
-  readTasks();
-  const type = $('newTaskType').value;
-  const base = {channel: {ico: '📣', title: "Kanalga obuna bo'ling", channel: '@'}, timer: {ico: '🔗', title: 'Sahifani oching', url: 'https://', sec: 10, limit: 1},
-    taps: {ico: '👆', title: 'Bugun 500 marta bosing', goal: 500}, streak: {ico: '🔥', title: '7 kun ketma-ket kiring', goal: 7}, share: {ico: '📤', title: "Botni do'stga ulashing"}}[type];
-  A.config.tasks.push({id: '', type, reward: 500, ...base});
-  renderAdmTasks();
-  window.scrollTo(0, document.body.scrollHeight);
+/* post */
+function pMediaInfo() { $('pMediaInfo').textContent = P.media ? `✓ ${P.media.type === 'photo' ? '🖼 Rasm' : P.media.type === 'video' ? '🎬 Video' : '🎞 GIF'}` : 'Yo\'q'; }
+function useTpl() { const t = A.config.post_templates[$('pTpl').value]; if (!t) return; $('pText').value = t.post.text || ''; $('pBtns').value = t.post.buttons || ''; P.media = t.post.media || null; pMediaInfo(); }
+const curPost = () => ({text: $('pText').value, buttons: $('pBtns').value, media: P.media});
+async function saveTpl() {
+  const name = prompt('Shablon nomi:'); if (!name) return;
+  await saveCfg({post_templates: [...A.config.post_templates, {name, post: curPost()}]});
 }
-function delTask(i) { if (!confirm("Vazifani o'chirasizmi?")) return; readTasks(); A.config.tasks.splice(i, 1); renderAdmTasks(); }
-function moveTask(i, d) { readTasks(); const t = A.config.tasks; [t[i], t[i + d]] = [t[i + d], t[i]]; renderAdmTasks(); }
-async function checkChannel(i) {
-  readTasks();
-  try { const r = await api('/api/admin/check-channel', {channel: A.config.tasks[i].channel}); toast(r.msg); } catch (e) { toast(e.message); }
-}
-async function saveCfg(part) {
-  let payload = {};
-  if (part === 'tasks') { readTasks(); payload.tasks = A.config.tasks; }
-  if (part === 'prizes') {
-    payload.prizes = A.config.prizes.map((p, i) => ({
-      ico: document.querySelector(`[data-pi="${i}"][data-k="ico"]`).value,
-      name: document.querySelector(`[data-pi="${i}"][data-k="name"]`).value }));
-  }
-  if (part === 'game') payload = {energy_max: $('cEnergy').value, regen: $('cRegen').value, per_tap: $('cPerTap').value,
-    ref_bonus: $('cRef').value, daily: [...document.querySelectorAll('[data-di]')].map(x => x.value)};
-  if (part === 'welcome') payload = {welcome_text: $('cWText').value, welcome_button: $('cWBtn').value, button_style: $('cBStyle').value, button_emoji_id: $('cBEmoji').value};
-  try {
-    await api('/api/admin/config', {config: payload});
-    toast('Saqlandi ✓'); haptic('medium');
-    await loadAdmin(); setState(await api('/api/me')); renderUser();
-  } catch (e) { toast(e.message); }
-}
-async function loadUsers() {
-  let d; try { d = await api('/api/admin/users?q=' + encodeURIComponent($('uQ').value)); } catch (e) { return toast(e.message); }
-  $('admUsers').innerHTML = d.users.map(u => `
-    <div class="urow"><div class="who"><b>${esc(u.name)}${u.banned ? ' ⛔' : ''}</b>
-      <small>${u.username ? '@' + esc(u.username) + ' · ' : ''}ID ${u.id}</small>
-      <small>🪙 ${fmt(u.bal)} · hafta ${fmt(u.week_pts)} · 👥 ${u.refs}</small></div>
-      <div style="display:flex;flex-direction:column;gap:5px">
-        <button class="mini ok" onclick="userBal(${u.id})">± UltraCoin</button>
-        <button class="mini ${u.banned ? '' : 'red'}" onclick="userBan(${u.id},${!u.banned})">${u.banned ? 'Ochish' : 'Bloklash'}</button></div></div>`).join('')
-    || '<div class="muted" style="text-align:center">Topilmadi</div>';
-}
-async function userBal(id) {
-  const v = prompt('Qancha UltraCoin qo\'shish kerak? (ayirish uchun minus: -500)');
-  if (!v || isNaN(+v)) return;
-  try { await api('/api/admin/user', {id, add: +v}); toast('Bajarildi ✓'); loadUsers(); } catch (e) { toast(e.message); }
-}
-async function userBan(id, banned) {
-  if (!confirm(banned ? 'Bloklaysizmi? U reytingdan chiqadi.' : 'Blokdan chiqarasizmi?')) return;
-  try { await api('/api/admin/user', {id, banned}); toast('Bajarildi ✓'); loadUsers(); } catch (e) { toast(e.message); }
-}
-async function loadWinners() {
-  let d; try { d = await api('/api/admin/winners'); } catch (e) { return toast(e.message); }
-  const who = u => u.username ? `<a style="color:var(--cyan)" onclick="openLink('https://t.me/${esc(u.username)}')">@${esc(u.username)}</a>` : `ID ${u.id}`;
-  const list = (rows, prize) => rows.length ? rows.map(u => `
-    <div class="urow"><div class="pos">${u.pos}</div><div class="who"><b>${esc(u.name)}</b><small>${who(u)} · ${fmt(u.pts)} UltraCoin</small>
-    ${prize ? `<small>🎁 ${esc(u.prize)}</small>` : ''}</div></div>`).join('') : '<div class="muted">Hali yo\'q</div>';
-  $('admWinners').innerHTML = `
-    <div class="sec" style="margin-top:0">O'tgan hafta g'oliblari — sovg'a berish kerak</div><div class="card">${list(d.prev, true)}</div>
-    <div class="sec">Hozirgi Top-10</div><div class="card">${list(d.now, false)}</div>`;
-}
-let bTimer;
-async function sendBroadcast() {
-  const text = $('bText').value.trim();
-  if (!text) return toast('Xabar yozing');
-  if (!confirm('Barcha foydalanuvchilarga yuborilsinmi?')) return;
-  try { await api('/api/admin/broadcast', {text, button: $('bBtn').checked}); } catch (e) { return toast(e.message); }
-  toast('Yuborish boshlandi'); $('bText').value = '';
-  clearInterval(bTimer);
-  bTimer = setInterval(async () => {
-    const s = await api('/api/admin/broadcast', {status: 1}).catch(() => null);
-    if (!s) return;
-    $('bStatus').textContent = `Yuborildi: ${s.sent} / ${s.total} · xato: ${s.failed}${s.running ? ' …' : ' ✓ tugadi'}`;
-    if (!s.running) clearInterval(bTimer);
+let pTimer;
+async function postSend(test) {
+  if (!test && !confirm('Post barcha foydalanuvchilarga yuborilsinmi?')) return;
+  try { await api('/api/admin/post', {post: curPost(), test}); } catch (e) { return toast(e.message); }
+  if (test) return toast('Sizga yuborildi — botni tekshiring');
+  toast('Yuborish boshlandi'); clearInterval(pTimer);
+  pTimer = setInterval(async () => {
+    const s = await api('/api/admin/post', {status: 1}).catch(() => null); if (!s) return;
+    $('pStatus').textContent = `Yuborildi: ${s.sent} / ${s.total} · xato: ${s.failed}${s.running ? ' …' : ' ✓ tugadi'}`;
+    if (!s.running) clearInterval(pTimer);
   }, 1500);
 }
-
-load();
-setInterval(tick, 1000);
-setInterval(flushTaps, 2000);
-document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flushTaps());
+async function upMedia(inp, target) {
+  const f = inp.files[0]; inp.value = ''; if (!f) return;
+  try {
+    const m = await upload(f, 'media');
+    if (target === 'post') { P.media = m; pMediaInfo(); toast('Yuklandi ✓'); }
+    else if (m.type !== 'photo') toast('Faqat rasm yuklang');
+    else if (target === 'share') { A.config.share.photo = m.file_id; rShare(); toast('Yuklandi — «Saqlash» ni bosing'); }
+    else if (target === 'welcome') await saveCfg({welcome_photo: m.file_id});
+  } catch (e) { toast(e.message); }
+}
+/* majburiy obuna */
+function rSubs() {
+  $('aSubs').innerHTML = A.config.required.map((c, i) => `<div class="box">
+    <div class="row sb" style="margin-bottom:8px"><b>${i + 1}-kanal</b><div class="row" style="gap:6px"><button class="mini" onclick="checkCh('sub',${i})">Tekshirish</button><button class="mini red" onclick="readSubs();A.config.required.splice(${i},1);rSubs()">✕</button></div></div>
+    <label class="fld"><span>Kanal (@username yoki -100...)</span><input class="inp" data-s="${i}" data-k="channel" value="${esc(c.channel)}"></label>
+    <div class="g2"><label class="fld"><span>Nomi (tugmada)</span><input class="inp" data-s="${i}" data-k="title" value="${esc(c.title)}"></label>
+    <label class="fld"><span>Havola (yopiq kanal uchun)</span><input class="inp" data-s="${i}" data-k="url" value="${esc(c.url)}" placeholder="ixtiyoriy"></label></div></div>`).join('') || '<div class="card empty" style="margin-bottom:10px">Majburiy obuna o\'chirilgan</div>';
+}
+function readSubs() { document.querySelectorAll('[data-s]').forEach(el => A.config.required[el.dataset.s][el.dataset.k] = el.value); return A.config.required; }
+function saveSubs() { saveCfg({required: readSubs()}); }
+async function checkCh(kind, i) {
+  const ch = kind === 'sub' ? readSubs()[i].channel : readTasks()[i].channel;
+  try { toast((await api('/api/admin/check-channel', {channel: ch})).msg); } catch (e) { toast(e.message); }
+}
+/* vazifalar */
+function rTasks() {
+  $('aTasks').innerHTML = A.config.tasks.map((t, i) => {
+    const f = (k, l, ty = 'text', ph = '') => `<label class="fld"><span>${l}</span><input class="inp" type="${ty}" data-t="${i}" data-k="${k}" value="${esc(t[k] ?? '')}" placeholder="${ph}"></label>`;
+    let x = '';
+    if (t.type === 'channel') x = `<div class="row" style="align-items:flex-end">${f('channel', 'Kanal', 'text', '@kanal')}<button class="mini" style="margin-bottom:11px" onclick="checkCh('task',${i})">Tekshirish</button></div>`;
+    if (t.type === 'timer') x = f('url', 'Havola', 'url', 'https://') + `<div class="g2">${f('sec', 'Necha soniya', 'number')}${f('limit', 'Kuniga necha marta', 'number')}</div>`;
+    if (t.type === 'taps') x = f('goal', 'Necha marta bosish', 'number');
+    if (t.type === 'streak') x = f('goal', 'Necha kun', 'number');
+    if (t.type === 'invite') x = f('goal', 'Bugun nechta do\'st', 'number');
+    return `<div class="box"><div class="row sb" style="margin-bottom:8px"><small class="dim">${TYPES[t.type]}</small><div class="row" style="gap:5px">
+      <button class="mini" onclick="mvTask(${i},-1)" ${i ? '' : 'disabled'}>↑</button><button class="mini" onclick="mvTask(${i},1)" ${i < A.config.tasks.length - 1 ? '' : 'disabled'}>↓</button>
+      <button class="mini red" onclick="readTasks();A.config.tasks.splice(${i},1);rTasks()">✕</button></div></div>
+      <div class="row" style="margin-bottom:11px"><input class="inp" style="width:54px;text-align:center" data-t="${i}" data-k="ico" value="${esc(t.ico)}"><input class="inp" data-t="${i}" data-k="title" value="${esc(t.title)}" placeholder="Nomi"></div>
+      ${f('reward', 'Mukofot (UltraCoin)', 'number')}${x}</div>`;
+  }).join('') || '<div class="card empty" style="margin-bottom:10px">Vazifa yo\'q</div>';
+}
+function readTasks() { document.querySelectorAll('[data-t]').forEach(el => A.config.tasks[el.dataset.t][el.dataset.k] = el.value); return A.config.tasks; }
+function mvTask(i, d) { const t = readTasks(); [t[i], t[i + d]] = [t[i + d], t[i]]; rTasks(); }
+function addTask() {
+  readTasks(); const type = $('newType').value;
+  const base = {channel: {ico: '📣', title: 'Kanalga obuna bo\'ling', channel: '@'}, timer: {ico: '🔗', title: 'Sahifani oching', url: 'https://', sec: 10, limit: 1},
+    invite: {ico: '👥', title: 'Bugun 3 ta do\'st taklif qiling', goal: 3}, taps: {ico: '👆', title: 'Bugun 500 marta bosing', goal: 500},
+    streak: {ico: '🔥', title: '7 kun ketma-ket kiring', goal: 7}, share: {ico: '📤', title: 'Botni ulashing'}}[type];
+  A.config.tasks.push({id: '', type, reward: 500, ...base}); rTasks(); window.scrollTo(0, document.body.scrollHeight);
+}
+/* gift / nft */
+function rItems() {
+  $('aItems').innerHTML = A.items.map(i => `<div class="it"><div class="media">${media(i.media)}</div><b>${esc(i.title)}</b>
+    <small>${i.kind === 'nft' ? '💎 NFT' : '🎁 Gift'} ${esc(i.rarity || '')}</small><button class="mini red" style="width:100%;margin-top:6px" onclick="delItem(${i.id})">O'chirish</button></div>`).join('') || '<div class="empty" style="grid-column:1/-1">Hali yo\'q</div>';
+  mountTgs();
+}
+async function upItem(inp) { const f = inp.files[0]; inp.value = ''; if (!f) return; try { newItemMedia = (await upload(f, 'item')).media; $('iFile').textContent = '✓ ' + f.name; toast('Yuklandi ✓'); } catch (e) { toast(e.message); } }
+async function addItem() {
+  try { await api('/api/admin/item', {title: $('iTitle').value, kind: $('iKind').value, rarity: $('iRar').value, media: newItemMedia}); }
+  catch (e) { return toast(e.message); }
+  newItemMedia = null; $('iTitle').value = $('iRar').value = ''; $('iFile').textContent = 'Tanlanmagan'; toast('Qo\'shildi ✓'); loadAdmin();
+}
+async function delItem(id) { if (!confirm('O\'chirilsinmi?')) return; await api('/api/admin/item', {id, delete: 1}).catch(e => toast(e.message)); loadAdmin(); }
+/* auksion */
+function rAuctions() {
+  const st = {active: '🟢 Faol', done: '✅ Tugagan', cancelled: '⛔ Bekor'};
+  $('aAuctions').innerHTML = A.auctions.map(a => `<div class="urow"><div class="media" style="width:48px;height:48px;font-size:24px">${media(a.item?.media)}</div>
+    <div class="grow who"><b>${esc(a.item?.title || '—')}</b><small>${st[a.status]} · ${a.top_name ? esc(a.top_name) + ' — ' + fmt(a.top_bid) : 'stavka yo\'q'}</small></div>
+    ${a.status === 'active' ? `<button class="mini red" onclick="cancelAu(${a.id})">Bekor</button>` : ''}</div>`).join('') || '<div class="empty">Auksion yo\'q</div>';
+  mountTgs();
+}
+async function addAuction() {
+  try { await api('/api/admin/auction', {item_id: $('auItem').value, start: $('auStart').value, step: $('auStep').value, hours: $('auHours').value}); toast('Auksion boshlandi ✓'); loadAdmin(); }
+  catch (e) { toast(e.message); }
+}
+async function cancelAu(id) { if (!confirm('Bekor qilinsinmi? Stavka egasiga qaytariladi.')) return; await api('/api/admin/auction', {id, cancel: 1}); loadAdmin(); }
+/* sovg'alar */
+function rPrizes() {
+  const opts = sel => '<option value="">— gift yo\'q —</option>' + A.items.map(i => `<option value="${i.id}" ${+sel === i.id ? 'selected' : ''}>${esc(i.title)}</option>`).join('');
+  $('aPrizes').innerHTML = A.config.prizes.map((p, i) => `<div class="fld"><span>${i + 1}-o'rin</span><div class="row" style="margin-bottom:6px">
+    <input class="inp" style="width:54px;text-align:center" id="pi${i}" value="${esc(p.ico)}"><input class="inp" id="pn${i}" value="${esc(p.name)}"></div>
+    <select class="inp" id="pg${i}">${opts(p.item_id)}</select></div>`).join('');
+}
+function savePrizes() { saveCfg({prizes: A.config.prizes.map((_, i) => ({ico: $('pi' + i).value, name: $('pn' + i).value, item_id: $('pg' + i).value || null}))}); }
+/* so'rovlar + g'oliblar */
+async function loadReq() {
+  const w = await api('/api/admin/winners').catch(() => ({prev: [], now: []}));
+  const who = u => u.username ? `@${esc(u.username)}` : `ID ${u.user_id ?? u.id}`;
+  $('aReq').innerHTML = `<div class="card" style="margin-bottom:10px"><h4 style="margin-bottom:6px">📦 Chiqarish so'rovlari</h4>${A.requests.map(r => `<div class="urow"><div class="grow who"><b>${esc(r.title)}</b>
+    <small>${esc(r.name)} · ${who(r)}</small></div><button class="mini ok" onclick="reqDone(${r.id})">Berildi</button></div>`).join('') || '<div class="empty">So\'rov yo\'q</div>'}</div>
+    <div class="card" style="margin-bottom:10px"><h4 style="margin-bottom:6px">🏆 O'tgan hafta g'oliblari</h4>${w.prev.map(u => `<div class="urow"><div class="pos">${u.pos}</div><div class="grow who"><b>${esc(u.name)}</b><small>${who(u)} · ${u.pts} do'st · ${esc(u.prize)}</small></div></div>`).join('') || '<div class="empty">Yo\'q</div>'}</div>
+    <div class="card"><h4 style="margin-bottom:6px">📈 Hozirgi Top-10</h4>${w.now.map(u => `<div class="urow"><div class="pos">${u.pos}</div><div class="grow who"><b>${esc(u.name)}</b><small>${who(u)} · ${u.pts} do'st</small></div></div>`).join('') || '<div class="empty">Yo\'q</div>'}</div>`;
+}
+async function reqDone(id) { await api('/api/admin/request', {id}); toast('Belgilandi ✓'); await loadAdmin(); loadReq(); }
+/* do'kon */
+function rShop() {
+  $('aShop').innerHTML = A.config.stars_packs.map((p, i) => `<div class="row" style="margin-bottom:8px"><span>⭐</span><input class="inp" type="number" data-sp="${i}" data-k="stars" value="${p.stars}">
+    <span>→</span><input class="inp" type="number" data-sp="${i}" data-k="coins" value="${p.coins}"><button class="mini red" onclick="readShop();A.config.stars_packs.splice(${i},1);rShop()">✕</button></div>`).join('') || '<div class="empty">Paket yo\'q — do\'kon yashirin</div>';
+}
+function readShop() { document.querySelectorAll('[data-sp]').forEach(el => A.config.stars_packs[el.dataset.sp][el.dataset.k] = +el.value); return A.config.stars_packs; }
+/* ulashish / start */
+function rShare() { const s = A.config.share; $('shText').value = s.text; $('shBtn').value = s.button; $('shInfo').textContent = s.photo ? '✓ Rasm bor' : 'Rasmsiz'; }
+function saveShare() { saveCfg({share: {photo: A.config.share.photo, text: $('shText').value, button: $('shBtn').value}}); }
+function saveWelcome() { saveCfg({welcome_text: $('wText').value, welcome_button: $('wBtn').value, button_style: $('wStyle').value, button_emoji_id: $('wEmoji').value}); }
+function saveGame() { saveCfg({energy_max: $('gEn').value, regen: $('gRe').value, per_tap: $('gTap').value, ref_bonus: $('gRef').value, intro_seconds: $('gIntro').value, daily: [...$('gDaily').children].map(x => x.value)}); }
+/* tgs */
+function rTgs() {
+  $('aTgs').innerHTML = Object.entries(SLOTS).map(([k, l]) => `<div class="urow"><div class="media" style="width:54px;height:54px;font-size:22px">${media(A.config.tgs[k], '—')}</div>
+    <div class="grow who"><b>${l}</b><small>${A.config.tgs[k] ? '✓ yuklangan' : 'yo\'q'}</small></div>
+    <label class="mini file">Yuklash<input type="file" accept=".tgs" onchange="upTgs(this,'${k}')"></label>
+    ${A.config.tgs[k] ? `<button class="mini red" onclick="saveCfg({tgs_remove:'${k}'})">✕</button>` : ''}</div>`).join('');
+  mountTgs();
+}
+async function upTgs(inp, slot) { const f = inp.files[0]; inp.value = ''; if (!f) return; try { await upload(f, 'tgs', {slot}); toast('Yuklandi ✓'); await loadAdmin(); await load(); } catch (e) { toast(e.message); } }
+/* foydalanuvchilar */
+async function loadUsers() {
+  let d; try { d = await api('/api/admin/users?q=' + encodeURIComponent($('uQ').value)); } catch (e) { return toast(e.message); }
+  $('aUsers').innerHTML = d.users.map(u => `<div class="urow"><div class="grow who"><b>${esc(u.name)}${u.banned ? ' ⛔' : ''}</b>
+    <small>${u.username ? '@' + esc(u.username) + ' · ' : ''}ID ${u.id}</small><small style="display:block">🪙 ${fmt(u.bal)} · 👥 ${u.refs} (hafta ${u.week_refs})</small></div>
+    <div style="display:grid;gap:4px"><button class="mini ok" onclick="uAct(${u.id},'bal')">± UC</button><button class="mini" onclick="uAct(${u.id},'gift')">🎁 Berish</button>
+    <button class="mini ${u.banned ? '' : 'red'}" onclick="uAct(${u.id},${u.banned ? "'unban'" : "'ban'"})">${u.banned ? 'Ochish' : 'Blok'}</button></div></div>`).join('') || '<div class="empty">Topilmadi</div>';
+}
+async function uAct(id, act) {
+  let b = {id};
+  if (act === 'bal') { const v = prompt('Qancha UltraCoin? (ayirish: -500)'); if (!v || isNaN(+v)) return; b.add = +v; }
+  if (act === 'gift') { if (!$('uGift').value) return toast('Avval gift tanlang'); if (!confirm('Tanlangan gift berilsinmi?')) return; b.give_item = +$('uGift').value; }
+  if (act === 'ban' || act === 'unban') { if (!confirm(act === 'ban' ? 'Bloklansinmi?' : 'Blokdan chiqarilsinmi?')) return; b.banned = act === 'ban'; }
+  try { await api('/api/admin/user', b); toast('Bajarildi ✓'); loadUsers(); } catch (e) { toast(e.message); }
+}
 </script>
 </body>
 </html>
