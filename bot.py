@@ -63,6 +63,17 @@ DEFAULT_CONFIG = {
     "ref_percent": 10,     # do'stlar topgan tanganing necha foizi sizga
     "game_banner": "",     # O'yin bo'limi tepasidagi rasm (admin yuklaydi)
     "game_bg": "assets/game_bg.jpg",  # O'yin orqa foni: ramka ichiga belgilar maydoni joylanadi
+    # Qishki sovg'alar kalendari: har kuni bitta quti (o'tkazib yuborilgan kun yonadi)
+    "advent_on": True, "advent_start": "2026-12-13", "advent_end": "2026-12-31",
+    "advent_rewards": [["coins", 200, 30], ["coins", 500, 25], ["coins", 1000, 12], ["coins", 2500, 4],
+                       ["spin", 1, 18], ["spin", 3, 7], ["fs", 10, 4]],   # [tur, miqdor, ehtimol og'irligi]
+    "advent_last": ["fs", 10],   # oxirgi kun — kafolatlangan katta sovg'a
+    # Taklif bosqichlari: [nechta do'st, mukofot turi, miqdor]
+    "ref_goals": [[3, "fs", 10], [10, "coins", 20000], [25, "fs", 30], [50, "coins", 100000], [100, "coins", 300000]],
+    "remind_on": True, "remind_hour": 12,   # kunlik eslatma (Toshkent vaqti), kuniga 1 marta
+    # Maxsus Stars taklifi (cheklangan vaqt, 1 kishiga 1 marta)
+    "offer": {"on": True, "title": "🎄 Yangi yil to'plami", "stars": 99, "coins": 25000, "fs": 10, "old": 12000, "ends": "2026-12-31"},
+    "bigwin_min": 1000,    # «Katta yutuqlar» lentasiga chiqadigan eng kichik yutuq
     "scatter_w": 1.7,      # BONUS (scatter) belgisining ehtimol og'irligi
     "scatter_need": 3,     # nechta BONUS tushsa free spin beriladi
     "fs_count": 10,        # beriladigan free spin soni (bonus ichida yana tushsa +5)
@@ -210,6 +221,9 @@ CREATE TABLE IF NOT EXISTS tasks(user_id INTEGER, task TEXT, day INTEGER, count 
   PRIMARY KEY(user_id, task, day));
 CREATE TABLE IF NOT EXISTS ref_log(user_id INTEGER PRIMARY KEY, ref_id INTEGER, day INTEGER, week INTEGER, ts REAL);
 CREATE INDEX IF NOT EXISTS ref_week ON ref_log(week, ref_id);
+CREATE TABLE IF NOT EXISTS ref_goals(user_id INTEGER, goal INTEGER, ts REAL, PRIMARY KEY(user_id, goal));
+CREATE TABLE IF NOT EXISTS advent(user_id INTEGER, day INTEGER, kind TEXT, amount INTEGER, ts REAL, PRIMARY KEY(user_id, day));
+CREATE TABLE IF NOT EXISTS bigwins(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, amount INTEGER, kind TEXT, ts REAL);
 CREATE TABLE IF NOT EXISTS bugs(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, text TEXT, photo TEXT, page TEXT, platform TEXT, version TEXT, status TEXT DEFAULT 'new', reward INTEGER DEFAULT 0, created REAL);
 CREATE TABLE IF NOT EXISTS promos(code TEXT PRIMARY KEY, reward INTEGER, max_uses INTEGER, used INTEGER DEFAULT 0, expires REAL, created REAL);
 CREATE TABLE IF NOT EXISTS promo_uses(code TEXT, user_id INTEGER, ts REAL, PRIMARY KEY(code, user_id));
@@ -225,7 +239,7 @@ CREATE TABLE IF NOT EXISTS payments(charge_id TEXT PRIMARY KEY, user_id INTEGER,
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, user_id INTEGER, ts REAL);
 """)
-for col in ("fs INTEGER DEFAULT 0", "spins INTEGER DEFAULT 0", "spin_day INTEGER DEFAULT 0", "spin_used INTEGER DEFAULT 0", "refs2 INTEGER DEFAULT 0", "ref_cash REAL DEFAULT 0", "banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0", "verified INTEGER DEFAULT 0", "dup INTEGER DEFAULT 0", "lang TEXT"):
+for col in ("seen INTEGER DEFAULT 0", "fs INTEGER DEFAULT 0", "spins INTEGER DEFAULT 0", "spin_day INTEGER DEFAULT 0", "spin_used INTEGER DEFAULT 0", "refs2 INTEGER DEFAULT 0", "ref_cash REAL DEFAULT 0", "banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0", "verified INTEGER DEFAULT 0", "dup INTEGER DEFAULT 0", "lang TEXT"):
     try:
         db.execute(f"ALTER TABLE users ADD COLUMN {col}")
         if col.startswith("ref_paid"):
@@ -304,7 +318,7 @@ def get_user(uid): return q1("SELECT * FROM users WHERE id=?", uid)
 
 def ensure_user(uid, name, username, photo=None, ref_by=None) -> bool:
     if get_user(uid):
-        db.execute("UPDATE users SET name=?, username=?, photo=COALESCE(?, photo) WHERE id=?", (name, username, photo, uid))
+        db.execute("UPDATE users SET name=?, username=?, photo=COALESCE(?, photo), seen=? WHERE id=?", (name, username, photo, day_id(), uid))
         db.commit()
         return False
     db.execute("INSERT INTO users(id,name,username,photo,energy,energy_ts,ref_by,created) VALUES(?,?,?,?,?,?,?,?)",
@@ -392,6 +406,8 @@ TR = {
            "promo_ok": "🎉 Promokod faollashdi! <b>+{b} UltraCoin</b>", "promo_used": "ℹ️ Bu promokodni allaqachon ishlatgansiz",
            "promo_bad": "❌ Promokod topilmadi", "promo_end": "⌛ Promokod tugagan",
            "bug_fixed": "✅ Siz xabar bergan xato #{id} tuzatildi. Yordamingiz uchun rahmat!",
+           "remind": "🎁 <b>Bugungi sovg'angiz kutmoqda!</b>\n\n📦 Kunlik bonus · 🎄 Qishki quti · 🎰 Bepul aylantirish\n🔥 Ketma-ket kunlar: <b>{s}</b> — uzilib qolmasin!",
+           "remind_btn": "🎁 Sovg'ani olish",
            "maint": "🛠 <b>Texnik ishlar olib borilmoqda</b>\n\nBot tez orada yana ishlaydi. Biroz kuting 🙏"},
     "ru": {"subs": "📢 <b>Чтобы пользоваться ботом, подпишитесь на каналы ниже</b>, затем нажмите «✅ Проверить».",
            "check": "✅ Проверить", "not_subbed": "❌ Вы подписались не на все каналы", "thanks": "✅ Спасибо!",
@@ -401,6 +417,8 @@ TR = {
            "promo_ok": "🎉 Промокод активирован! <b>+{b} UltraCoin</b>", "promo_used": "ℹ️ Вы уже использовали этот промокод",
            "promo_bad": "❌ Промокод не найден", "promo_end": "⌛ Промокод закончился",
            "bug_fixed": "✅ Ошибка #{id}, о которой вы сообщили, исправлена. Спасибо за помощь!",
+           "remind": "🎁 <b>Ваш подарок на сегодня ждёт!</b>\n\n📦 Ежедневный бонус · 🎄 Зимняя коробка · 🎰 Бесплатное вращение\n🔥 Дней подряд: <b>{s}</b> — не прерывайте серию!",
+           "remind_btn": "🎁 Забрать подарок",
            "maint": "🛠 <b>Идут технические работы</b>\n\nБот скоро снова заработает. Немного подождите 🙏"},
     "en": {"subs": "📢 <b>To use the bot, subscribe to the channels below</b>, then tap «✅ Check».",
            "check": "✅ Check", "not_subbed": "❌ You haven't joined all channels yet", "thanks": "✅ Thanks!",
@@ -410,6 +428,8 @@ TR = {
            "promo_ok": "🎉 Promo code activated! <b>+{b} UltraCoin</b>", "promo_used": "ℹ️ You already used this promo code",
            "promo_bad": "❌ Promo code not found", "promo_end": "⌛ Promo code has ended",
            "bug_fixed": "✅ The bug #{id} you reported has been fixed. Thanks for your help!",
+           "remind": "🎁 <b>Your daily gift is waiting!</b>\n\n📦 Daily bonus · 🎄 Winter box · 🎰 Free spin\n🔥 Streak: <b>{s}</b> days — don't break it!",
+           "remind_btn": "🎁 Get gift",
            "maint": "🛠 <b>Maintenance in progress</b>\n\nThe bot will be back soon. Please wait 🙏"},
 }
 
@@ -524,7 +544,7 @@ def state(uid, missing=None):
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
         "tads_app": c.get("tads_app", ""),
-        "spin": spin_info(u), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
+        "spin": spin_info(u), "advent": advent_info(uid), "goals": goals_info(u), "offer": offer_info(uid), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
         "refs2": u["refs2"] or 0, "ref_cash": int(u["ref_cash"] or 0),
         "ref2_bonus": c.get("ref2_bonus", 0), "ref_percent": c.get("ref_percent", 0),
         "monetag": {**ad_net(c), "reward": c.get("monetag_reward", 0),
@@ -837,6 +857,8 @@ async def api_spin(request):
     if sc >= c.get("scatter_need", 3):
         got = 5 if in_bonus else c.get("fs_count", 10)
         db.execute("UPDATE users SET fs=fs+? WHERE id=?", (got, uid))
+    if win >= c.get("bigwin_min", 1000) or got:
+        db.execute("INSERT INTO bigwins(user_id,amount,kind,ts) VALUES(?,?,?,?)", (uid, win, "fs" if got and not win else "slot", time.time()))
     db.commit()
     if win:
         earn(uid, win)
@@ -852,6 +874,130 @@ async def api_buy_bonus(request):
     if not cur.rowcount:
         raise ApiError(f"UltraCoin yetarli emas — {fmt(price)} kerak")
     return J(ok=True, fs=n, state=state(uid))
+
+# ---------- Qishki sovg'alar kalendari ----------
+def _ord(d):
+    try:
+        return datetime.strptime(str(d), "%Y-%m-%d").date().toordinal()
+    except ValueError:
+        return None
+
+def advent_info(uid):
+    c = cfg()
+    a, b, today = _ord(c.get("advent_start")), _ord(c.get("advent_end")), day_id()
+    if not c.get("advent_on") or not a or not b or today < a or today > b:
+        return None
+    got = {r["day"]: (r["kind"], r["amount"]) for r in qa("SELECT day, kind, amount FROM advent WHERE user_id=?", uid)}
+    days = []
+    for d in range(a, b + 1):
+        st = "open" if d in got else "today" if d == today else "missed" if d < today else "locked"
+        days.append({"n": datetime.fromordinal(d).day, "st": st, "r": got.get(d), "last": d == b})
+    return {"days": days}
+
+async def api_advent(request):
+    import random
+    uid = await auth(request)
+    c, today = cfg(), day_id()
+    if not advent_info(uid):
+        raise ApiError("Kalendar yopiq")
+    if q1("SELECT 1 FROM advent WHERE user_id=? AND day=?", uid, today):
+        raise ApiError("Bugungi sovg'a ochilgan — ertaga keling!")
+    if today == _ord(c.get("advent_end")) and c.get("advent_last"):
+        kind, amount = c["advent_last"]
+    else:
+        rw = c["advent_rewards"]
+        kind, amount, _ = random.choices(rw, weights=[x[2] for x in rw])[0]
+    db.execute("INSERT INTO advent(user_id,day,kind,amount,ts) VALUES(?,?,?,?,?)", (uid, today, kind, int(amount), time.time()))
+    if kind == "coins":
+        db.execute("UPDATE users SET bal=bal+? WHERE id=?", (int(amount), uid))
+    elif kind == "spin":
+        db.execute("UPDATE users SET spins=spins+? WHERE id=?", (int(amount), uid))
+    elif kind == "fs":
+        db.execute("UPDATE users SET fs=fs+? WHERE id=?", (int(amount), uid))
+    db.commit()
+    return J(kind=kind, amount=int(amount), state=state(uid))
+
+# ---------- Taklif bosqichlari ----------
+def goals_info(u):
+    done = {r["goal"] for r in qa("SELECT goal FROM ref_goals WHERE user_id=?", u["id"])}
+    return [{"n": g[0], "kind": g[1], "amount": g[2], "st": "done" if g[0] in done else "ready" if (u["refs"] or 0) >= g[0] else "lock"}
+            for g in cfg().get("ref_goals", [])]
+
+def give(uid, kind, amount):
+    col = {"coins": "bal", "spin": "spins", "fs": "fs"}.get(kind)
+    if col:
+        db.execute(f"UPDATE users SET {col}={col}+? WHERE id=?", (int(amount), uid))
+
+async def api_refgoal(request):
+    uid = await auth(request)
+    n = _int((await body(request)).get("n"))
+    g = next((x for x in cfg().get("ref_goals", []) if x[0] == n), None)
+    u = get_user(uid)
+    if not g or (u["refs"] or 0) < n:
+        raise ApiError("Hali yetarli do'st yo'q")
+    try:
+        db.execute("INSERT INTO ref_goals(user_id,goal,ts) VALUES(?,?,?)", (uid, n, time.time()))
+    except sqlite3.IntegrityError:
+        raise ApiError("Allaqachon olingan")
+    give(uid, g[1], g[2]); db.commit()
+    return J(kind=g[1], amount=g[2], state=state(uid))
+
+# ---------- Maxsus Stars taklifi ----------
+def offer_info(uid):
+    o = cfg().get("offer") or {}
+    e = _ord(o.get("ends"))
+    if not o.get("on") or not e or day_id() > e or not o.get("stars"):
+        return None
+    if q1("SELECT 1 FROM payments WHERE user_id=? AND stars=? AND coins=?", uid, o["stars"], o["coins"]):
+        return None                     # 1 kishiga 1 marta
+    ends = datetime.fromordinal(e).replace(tzinfo=TZ) + timedelta(days=1)
+    return {"title": o.get("title", ""), "stars": o["stars"], "coins": o["coins"], "fs": o.get("fs", 0), "old": o.get("old", 0),
+            "ends": int(ends.timestamp() * 1000)}
+
+async def api_offer(request):
+    uid = await auth(request)
+    o = offer_info(uid)
+    if not o:
+        raise ApiError("Taklif tugagan")
+    extra = f" + {o['fs']} free spin" if o["fs"] else ""
+    link = await bot.create_invoice_link(
+        title=o["title"] or "Maxsus taklif", description=f"{fmt(o['coins'])} UltraCoin{extra}",
+        payload=f"buy:{uid}:{o['coins']}:{o['stars']}:{o['fs']}", currency="XTR",
+        prices=[LabeledPrice(label=o["title"] or "Maxsus taklif", amount=int(o["stars"]))])
+    return J(link=link)
+
+# ---------- Kunlik eslatma ----------
+async def remind_loop():
+    while True:
+        try:
+            c, now = cfg(), now_local()
+            if c.get("remind_on") and c.get("remind_hour", 12) <= now.hour < 21 and meta_get("remind_day") != str(day_id()):
+                meta_set("remind_day", day_id())
+                d = day_id()
+                rows = qa("SELECT id, lang, streak FROM users WHERE banned=0 AND seen>=? AND seen<? AND last_daily<?", d - 7, d, d)
+                sent = 0
+                for r in rows:
+                    try:
+                        await bot.send_message(r["id"], tr(r["lang"], "remind", s=r["streak"] or 0), reply_markup=open_kb(tr(r["lang"], "remind_btn")))
+                        sent += 1
+                    except Exception:
+                        pass
+                    await asyncio.sleep(0.06)
+                log.info("Kunlik eslatma: %s/%s", sent, len(rows))
+        except Exception:
+            log.exception("Eslatmada xato")
+        await asyncio.sleep(300)
+
+# ---------- Katta yutuqlar lentasi ----------
+def mask_name(n):
+    n = (n or "Foydalanuvchi").strip()
+    return n[:3] + "***" if len(n) > 3 else n[:1] + "***"
+
+async def api_bigwins(request):
+    await auth(request, subs=False)
+    rows = qa("SELECT w.amount, w.kind, w.ts, u.name, u.photo FROM bigwins w JOIN users u ON u.id=w.user_id "
+              "ORDER BY w.id DESC LIMIT 20")
+    return J(wins=[{"name": mask_name(r["name"]), "amount": r["amount"], "kind": r["kind"], "ago": int(time.time() - r["ts"])} for r in rows])
 
 # ---------- Xatolik haqida xabar (bug report) ----------
 async def api_bug(request):
@@ -1204,6 +1350,19 @@ async def api_admin_save(request):
             if v and v != "assets/game_bg.jpg" and not (v.startswith("assets/items/") and ".." not in v):
                 raise ApiError("Rasm yo'li noto'g'ri")
             c[k] = v
+    for k in ("remind_on",):
+        if k in b:
+            c[k] = bool(b[k])
+    if "offer" in b and isinstance(b["offer"], dict):
+        o = b["offer"]
+        c["offer"] = {"on": bool(o.get("on")), "title": str(o.get("title", ""))[:60], "stars": _int(o.get("stars"), 1, 100000),
+                      "coins": _int(o.get("coins"), 0), "fs": _int(o.get("fs"), 0, 1000), "old": _int(o.get("old"), 0),
+                      "ends": str(o.get("ends", ""))[:10] if _ord(o.get("ends")) else c.get("offer", {}).get("ends", "")}
+    if "advent_on" in b:
+        c["advent_on"] = bool(b["advent_on"])
+    for k in ("advent_start", "advent_end"):
+        if k in b and _ord(b[k]):
+            c[k] = str(b[k])[:10]
     for k in ("bonus_price", "fs_count", "fs_mult", "scatter_need"):
         if k in b:
             c[k] = _int(b[k], 0, 10**9)
@@ -1537,7 +1696,7 @@ def make_app():
     r = app.router
     r.add_get("/", index)
     r.add_get("/api/me", api_me)
-    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/promo", api_promo), ("/api/bug", api_bug), ("/api/spin", api_spin), ("/api/buy_bonus", api_buy_bonus), ("/api/admin/bug", api_admin_bug), ("/api/admin/promo", api_admin_promo), ("/api/claim", api_claim),
+    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/promo", api_promo), ("/api/bug", api_bug), ("/api/spin", api_spin), ("/api/refgoal", api_refgoal), ("/api/offer", api_offer), ("/api/advent", api_advent), ("/api/buy_bonus", api_buy_bonus), ("/api/admin/bug", api_admin_bug), ("/api/admin/promo", api_admin_promo), ("/api/claim", api_claim),
                     ("/api/bid", api_bid), ("/api/captcha", api_captcha), ("/api/buy", api_buy), ("/api/share", api_share),
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),
@@ -1545,7 +1704,7 @@ def make_app():
                     ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post)):
         r.add_post(path, h)
     for path, h in (("/api/top", api_top), ("/api/inventory", api_inventory), ("/api/auctions", api_auctions),
-                    ("/api/admin", api_admin_get), ("/api/admin/users", api_admin_users), ("/api/admin/winners", api_admin_winners)):
+                    ("/api/admin", api_admin_get), ("/api/bigwins", api_bigwins), ("/api/admin/users", api_admin_users), ("/api/admin/winners", api_admin_winners)):
         r.add_get(path, h)
     r.add_route("OPTIONS", "/api/{tail:.*}", lambda req: web.Response())
     r.add_static("/assets", ASSETS)
@@ -1658,15 +1817,18 @@ async def pre_checkout(q: PreCheckoutQuery):
 @router.message(F.successful_payment)
 async def paid(m: Message):
     sp = m.successful_payment
-    _, uid, coins, stars = sp.invoice_payload.split(":")
+    _, uid, coins, stars, *rest = sp.invoice_payload.split(":")
+    fs = int(rest[0]) if rest else 0
     try:
         db.execute("INSERT INTO payments(charge_id,user_id,stars,coins,ts) VALUES(?,?,?,?,?)",
                    (sp.telegram_payment_charge_id, int(uid), int(stars), int(coins), time.time()))
     except sqlite3.IntegrityError:
         return
+    if fs:
+        db.execute("UPDATE users SET fs=fs+? WHERE id=?", (fs, int(uid)))
     db.commit()
     earn(int(uid), int(coins))
-    await m.answer(f"✅ To'lov qabul qilindi! +{fmt(coins)} UltraCoin", reply_markup=open_kb())
+    await m.answer(f"✅ To'lov qabul qilindi! +{fmt(coins)} UltraCoin" + (f" + {fs} free spin 🎁" if fs else ""), reply_markup=open_kb())
 
 # ============================================================
 # HAFTALIK YANGILANISH + AUKSIONLAR
@@ -1834,6 +1996,7 @@ async def main():
     log.info("Server: http://%s:%s | Bot: @%s | Adminlar: %s", HOST, PORT, BOT_USERNAME, all_admins() or "yo'q!")
     asyncio.create_task(background_loop())
     asyncio.create_task(update_loop())
+    asyncio.create_task(remind_loop())
     dp = Dispatcher()
     dp.include_router(router)
     await dp.start_polling(bot)

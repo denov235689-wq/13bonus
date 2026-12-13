@@ -329,6 +329,95 @@ body.skinmode .g-banner{display:none!important}
 .gcard.soon{cursor:default;opacity:.6}.gc-soon{display:grid;place-items:center;font-size:54px;background:linear-gradient(160deg,#143321,#0b1d12)}
 .gcard.soon .gc-name{bottom:16px;text-align:center;font-size:15px}
 </style>
+<style>
+/* ===== Qishki sovg'alar kalendari ===== */
+.advent{margin:18px 0 4px;padding:14px 0 12px;border-radius:24px;position:relative;overflow:hidden;
+  background:radial-gradient(120% 90% at 0% 0%,rgba(250,204,21,.18),transparent 55%),linear-gradient(160deg,#1d4d2f,#0d2617);border:1px solid rgba(250,204,21,.28)}
+.advent:after{content:"";position:absolute;left:0;right:0;top:0;height:10px;pointer-events:none;
+  background:radial-gradient(circle at 6px -2px,#fff 5px,transparent 6px) 0 0/18px 10px repeat-x;opacity:.9}
+.adv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:4px 14px 10px}
+.adv-head b{display:block;font:900 17px 'Montserrat'}.adv-head small{color:var(--dim);font-size:12px}
+.adv-days{flex:none;font-size:11px;font-weight:900;color:#1a1405;background:var(--gold);border-radius:10px;padding:4px 8px}
+.adv-row{display:flex;gap:10px;overflow-x:auto;padding:6px 14px 8px;scroll-snap-type:x mandatory;scrollbar-width:none}.adv-row::-webkit-scrollbar{display:none}
+.abox{flex:none;width:74px;height:96px;border-radius:16px;scroll-snap-align:center;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  padding-bottom:6px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.08);font-weight:900;cursor:default}
+.abox .an{position:absolute;top:5px;left:7px;font:900 12px 'Montserrat';color:rgba(255,255,255,.55)}
+.abox svg{width:52px;height:52px;margin-bottom:auto;margin-top:16px}
+.abox small{font-size:10px;color:var(--dim);text-align:center;line-height:1.1}
+.abox.today{cursor:pointer;border-color:var(--gold);background:radial-gradient(circle at 50% 40%,rgba(250,204,21,.35),rgba(0,0,0,.2) 70%);box-shadow:0 0 18px rgba(250,204,21,.4)}
+.abox.today svg{animation:wob 1.4s ease-in-out infinite;transform-origin:50% 90%}
+.abox.today small{color:#1a1405;background:var(--gold);border-radius:8px;padding:2px 8px;font-size:11px}
+.abox.open{background:linear-gradient(180deg,rgba(74,222,128,.16),rgba(0,0,0,.2))}.abox.open .rw{font:900 15px 'Montserrat';color:var(--gold);margin-top:auto}
+.abox.open .ri{font-size:28px;margin-top:18px}
+.abox.missed{opacity:.38;filter:grayscale(1)}.abox.locked svg{opacity:.55}
+.abox.last{width:86px;border-color:rgba(250,204,21,.6)}
+.abox.boom svg{animation:boom .6s ease-in forwards}
+@keyframes wob{0%,100%{transform:rotate(0)}20%{transform:rotate(-9deg) scale(1.05)}40%{transform:rotate(8deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(3deg)}}
+@keyframes boom{40%{transform:scale(1.25) rotate(-8deg)}100%{transform:scale(0) rotate(30deg);opacity:0}}
+/* sovg'a ochilganda */
+.gift-pop{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(3,10,6,.72);opacity:0;transition:.3s;pointer-events:none}
+.gift-pop.on{opacity:1;pointer-events:auto}
+.gift-pop .gp{text-align:center;transform:scale(.5);transition:.45s cubic-bezier(.3,1.7,.5,1)}.gift-pop.on .gp{transform:scale(1)}
+.gift-pop .rays{position:absolute;left:50%;top:50%;width:520px;height:520px;margin:-260px 0 0 -260px;pointer-events:none;animation:spinr 9s linear infinite;
+  background:repeating-conic-gradient(rgba(250,204,21,.22) 0 10deg,transparent 10deg 24deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%)}
+@keyframes spinr{to{transform:rotate(360deg)}}
+.gift-pop .gi{font-size:86px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.5))}
+.gift-pop b{display:block;font:900 38px 'Montserrat';font-style:italic;color:var(--gold);text-shadow:0 3px 0 #a16207,0 0 26px rgba(250,204,21,.7)}
+.gift-pop small{display:block;font-weight:800;color:#fff;font-size:15px;margin:2px 0 16px}
+/* ===== Effektlar ===== */
+#fxc{position:fixed;inset:0;pointer-events:none;z-index:80}
+.flycoin{position:fixed;z-index:81;width:22px;height:22px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 35% 30%,#fff6c2,#facc15 45%,#b45309);box-shadow:0 0 8px rgba(250,204,21,.8);transition:transform .75s cubic-bezier(.5,-.3,.6,1),opacity .2s .6s}
+.pill.bump{animation:bump .4s}@keyframes bump{40%{transform:scale(1.15)}}
+.btn.wide{position:relative;overflow:hidden}
+.btn.wide:after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;transform:skewX(-20deg);pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:shine 4.5s ease-in-out infinite}
+@keyframes shine{0%,70%{left:-60%}100%{left:130%}}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}}
+/* katta yutuqlar */
+.bw .bwr{display:flex;align-items:center;gap:10px;padding:8px 2px;animation:fade .3s both}.bw .bwr+.bwr{border-top:1px solid var(--line)}
+.bw .bwa{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:900;color:#1a1405;background:linear-gradient(135deg,#fde68a,#4ade80)}
+.bw .bwr b{font-size:14px}.bw .bwr small{display:block;color:var(--dim);font-size:11px}.bw .bwv{margin-left:auto;font:900 15px 'Montserrat';color:var(--gold)}
+/* avto */
+.us-auto{display:block;margin:8px auto 0;padding:6px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;font:800 12px 'Nunito';cursor:pointer}
+.us-auto.on{background:linear-gradient(180deg,#86efac,#16a34a);color:#052e16;border-color:#fff;box-shadow:0 0 14px rgba(74,222,128,.6)}
+#p-game .uspin.skin .us-auto{position:absolute;left:50%;transform:translateX(-50%);top:84.2%;margin:0}
+#p-game .uspin.skin .us-buy{top:89.4%}
+</style>
+<style>
+/* ===== Taklif bosqichlari ===== */
+.goals .gl-bar{height:12px;border-radius:8px;background:rgba(0,0,0,.3);overflow:hidden;margin:6px 0 4px}
+.goals .gl-bar i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#4ade80,#facc15);transition:width 1.2s cubic-bezier(.2,.8,.2,1);
+  background-size:200% 100%;animation:barflow 2.5s linear infinite}
+@keyframes barflow{to{background-position:-200% 0}}
+.goals .gl-txt{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);font-weight:800}
+.goals .gl-row{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:2px;scrollbar-width:none}.goals .gl-row::-webkit-scrollbar{display:none}
+.gstep{flex:none;width:86px;border-radius:16px;padding:10px 6px;text-align:center;background:rgba(0,0,0,.22);border:1px solid var(--line)}
+.gstep .gi{font-size:26px;line-height:1.1}.gstep b{display:block;font:900 14px 'Montserrat';color:var(--gold);margin-top:2px}.gstep small{display:block;font-size:10px;color:var(--dim);margin-top:2px}
+.gstep.lock{opacity:.55}.gstep.done{background:linear-gradient(180deg,rgba(74,222,128,.18),rgba(0,0,0,.2));border-color:rgba(74,222,128,.45)}
+.gstep.ready{border-color:var(--gold);box-shadow:0 0 16px rgba(250,204,21,.45);animation:gpulse 1.4s ease-in-out infinite;cursor:pointer}
+.gstep.ready .gi{animation:wob 1.4s ease-in-out infinite}
+.gstep .gb{margin-top:6px;font-size:11px;font-weight:900;border-radius:8px;padding:3px 0}.gstep.ready .gb{background:var(--gold);color:#1a1405}
+@keyframes gpulse{50%{box-shadow:0 0 26px rgba(250,204,21,.7)}}
+/* ===== Maxsus taklif ===== */
+.offer{position:relative;margin:14px 0 4px;padding:16px 14px 14px;border-radius:24px;cursor:pointer;overflow:hidden;
+  background:radial-gradient(90% 120% at 100% 0%,rgba(255,255,255,.35),transparent 45%),linear-gradient(135deg,#facc15,#f59e0b 45%,#16a34a);
+  color:#1a1405;box-shadow:0 10px 28px rgba(234,179,8,.35);animation:ofglow 3s ease-in-out infinite}
+@keyframes ofglow{50%{box-shadow:0 10px 34px rgba(74,222,128,.5)}}
+.offer:before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent 0 80%,rgba(255,255,255,.35) 88%,transparent 96%);animation:spinr 6s linear infinite;pointer-events:none}
+.offer>*{position:relative}
+.of-badge{position:absolute;top:12px;right:12px;background:#dc2626;color:#fff;font:900 12px 'Montserrat';padding:4px 9px;border-radius:10px;transform:rotate(6deg);box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.of-title{font:900 16px 'Montserrat';margin-right:80px}
+.of-main{display:flex;align-items:center;gap:12px;margin:10px 0}
+.of-coin{width:54px;height:54px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff6c2,#facc15 45%,#b45309);box-shadow:0 0 0 3px rgba(255,255,255,.5),0 6px 14px rgba(0,0,0,.25);animation:coinf 2.4s ease-in-out infinite}
+@keyframes coinf{50%{transform:translateY(-4px) rotateY(180deg)}}
+.of-main b{display:block;font:900 26px 'Montserrat';line-height:1}.of-main small{display:block;font-weight:900;font-size:13px;margin-top:3px}
+.of-main s{opacity:.6;font-weight:800;font-size:12px}
+.of-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.of-timer{font-weight:900;font-size:13px;background:rgba(0,0,0,.18);padding:6px 10px;border-radius:10px;color:#fff}
+.of-btn{border:0;border-radius:14px;padding:11px 16px;font:900 15px 'Nunito';color:#fff;background:linear-gradient(180deg,#166534,#052e16);box-shadow:0 4px 0 #021a0c;cursor:pointer}
+.story-btn{display:inline-block;margin-left:6px;padding:3px 10px;border-radius:10px;border:1px solid #fff;background:rgba(0,0,0,.35);color:#fff;font:800 12px 'Nunito';text-transform:none;font-style:normal;cursor:pointer;vertical-align:middle}
+</style>
 </head>
 <body>
 <div class="snow"></div>
@@ -397,6 +486,16 @@ body.skinmode .g-banner{display:none!important}
       <button class="btn wide" onclick="share()"><span data-slot="share" data-fb="👥" style="width:22px;height:22px;display:inline-grid;place-items:center;vertical-align:middle"></span> <span data-i="invite_btn"></span></button>
     </div>
 
+    <div class="advent hidden" id="advent">
+      <div class="adv-head"><div><b>🎄 <span data-i="adv_title"></span></b><small data-i="adv_sub"></small></div><span class="adv-days" id="advLeft"></span></div>
+      <div class="adv-row" id="advRow"></div>
+    </div>
+    <div class="offer hidden" id="offer" onclick="buyOffer()">
+      <div class="of-badge" id="ofBadge"></div>
+      <div class="of-title" id="ofTitle"></div>
+      <div class="of-main"><span class="of-coin"></span><div><b id="ofCoins"></b><small id="ofExtra"></small></div></div>
+      <div class="of-foot"><span class="of-timer">⏳ <span id="ofTimer"></span></span><button class="of-btn" id="ofBtn"></button></div>
+    </div>
     <div class="sec row" style="gap:6px"><span data-slot="rating" data-fb="🏆" style="width:22px;height:22px;display:inline-grid;place-items:center"></span><span data-i="top10"></span></div>
     <div class="card">
       <div class="seg" id="lbSeg">
@@ -426,6 +525,8 @@ body.skinmode .g-banner{display:none!important}
       </div>
       <div class="gcard soon"><div class="gc-img gc-soon">🎲</div><div class="gc-name"><span data-i="soon"></span></div></div>
     </div>
+    <div class="sec">🔥 <span data-i="bigwins"></span></div>
+    <div class="card bw" id="bigWins"><div class="empty dim" data-i="bw_empty"></div></div>
   </section>
 
   <!-- O'YIN -->
@@ -442,6 +543,7 @@ body.skinmode .g-banner{display:none!important}
         <button class="us-btn" id="spinBtn" onclick="doSpin()" aria-label="Spin"><svg viewBox="0 0 24 24" width="40" height="40"><path fill="currentColor" d="M12 4V1L7.5 5.5 12 10V6.5a5.5 5.5 0 1 1-5.5 5.5H4a8 8 0 1 0 8-8z"/></svg></button>
         <div class="us-cnt"><b id="usBonus">0</b><small data-i="spin_bonus"></small></div>
       </div>
+      <button class="us-auto" id="usAuto" onclick="toggleAuto()">⟳ <span data-i="auto"></span></button>
       <button class="us-buy" id="usBuy" onclick="buyBonus()"></button>
       <div class="us-info" id="spinInfo"></div>
       <details class="us-pays"><summary data-i="spin_table"></summary><div id="spinPays"></div></details>
@@ -454,12 +556,15 @@ body.skinmode .g-banner{display:none!important}
     <div class="card hidden" id="adTask" style="margin-bottom:10px"></div>
     <div class="card hidden" id="adWatch" style="margin-bottom:10px"></div>
     <div class="card" id="taskList"></div>
+    <div class="sec">🏅 <span data-i="goals_sec"></span></div>
+    <div class="card goals" id="goals"></div>
     <div class="sec"><span data-i="invite_sec"></span></div>
     <div class="card"><div class="task" style="padding:0">
       <div class="t-ico">👥</div>
       <div class="grow"><h4><span data-i="invite_title"></span></h4><div class="t-meta"><span data-i="per_friend"></span> <b id="refBonus">+0</b><i class="coin sm"></i></div>
         <div class="t-meta" id="ref2Info" style="margin-top:3px"></div></div>
-      <button class="btn sm" onclick="share()"><span data-i="invite"></span></button>
+      <div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm" onclick="share()"><span data-i="invite"></span></button>
+        <button class="btn sm ghost" onclick="shareStory()">📲 Story</button></div>
     </div></div>
   </section>
 
@@ -689,6 +794,16 @@ body.skinmode .g-banner{display:none!important}
         <div class="g2"><label class="fld"><span>Mukofot (UltraCoin)</span><input class="inp" type="number" id="gAdRew"></label>
         <label class="fld"><span>Kunlik limit (1 kishiga)</span><input class="inp" type="number" id="gAdDay"></label></div>
       </div>
+      <div class="card" style="background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);margin-bottom:12px">
+        <label class="row" style="margin-bottom:8px;font-weight:800;font-size:14px"><input type="checkbox" id="gRemind"> 🔔 Kunlik eslatma (12:00, faqat bugun kirmaganlarga)</label>
+        <label class="row" style="margin-bottom:8px;font-weight:800;font-size:14px"><input type="checkbox" id="gOfOn"> ⭐ Maxsus Stars taklifi (1 kishiga 1 marta)</label>
+        <label class="fld"><span>Taklif nomi</span><input class="inp" id="gOfT"></label>
+        <div class="g2"><label class="fld"><span>Narxi (⭐)</span><input class="inp" type="number" id="gOfS"></label>
+        <label class="fld"><span>UltraCoin</span><input class="inp" type="number" id="gOfC"></label>
+        <label class="fld"><span>+ Free spin</span><input class="inp" type="number" id="gOfF"></label>
+        <label class="fld"><span>Odatdagi narx (taqqoslash uchun)</span><input class="inp" type="number" id="gOfO"></label></div>
+        <label class="fld"><span>Tugash sanasi</span><input class="inp" type="date" id="gOfE"></label>
+      </div>
       <div class="card" style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.35);margin-bottom:12px">
         <label class="row" style="margin-bottom:8px;font-weight:800;font-size:14px"><input type="checkbox" id="gMaint"> 🛠 Texnik ishlar rejimi</label>
         <label class="fld" style="margin:0"><span>Foydalanuvchilarga xabar (ixtiyoriy)</span><textarea class="inp" id="gMaintTxt" rows="2" placeholder="Masalan: 15:00 gacha yangilanish"></textarea></label>
@@ -778,7 +893,7 @@ uz: {check:'Tekshirish', subs_title:"Kanallarga obuna bo'ling", subs_desc:"Botda
  inv_empty:"🎒 Inventar bo'sh.<br>Top-10 ga kiring yoki auksionda yuting!", claim_confirm:"Bu sovg'ani Telegram hisobingizga chiqarish so'rovini yuborasizmi?",
  claim_sent:"So'rov yuborildi — admin tez orada beradi", not_subbed:"❌ Hali hamma kanalga obuna bo'lmadingiz", day:'{n}-kun', tomorrow:'Ertaga qaytib keling ✓',
  get_bonus:'Bonusni olish', bad_server:"Server javobi noto'g'ri", cap_title:"Siz robot emasmisiz?", cap_desc:"Javobni tanlang", cap_wrong:"❌ Noto'g'ri, qayta urining",
- fs_left:'FREE SPIN: {n} ta · yutuq ×{m}', fs_won:'+{n} FREE SPIN!', fs_mult:'Yutuqlar ×{m}', buy_bonus:'Bonus sotib olish', buy_confirm:'{n} ta free spin, yutuqlar ×{m}. Narxi {p} UltraCoin. Sotib olasizmi?', scatter_rule:'{k}+ ta BONUS = {n} free spin (yutuq ×{m})', soon:'Tez kunda', play:'O\'ynash', back:'Orqaga', game_info:'Bepul aylantirish: {n}', spin_rule:'8+ bir xil belgi — yutuq!', spin_go:'Aylantiring!', spin_luck:'Omad!', spin_none:'Ertaga keling yoki do\'st taklif qiling', spin_free:'bepul', spin_bonus:'do\'stlardan', spin_per:'Har bir do\'st = +{n} aylantirish', spin_win:'Yutuq', spin_lose:'Keyingi safar!', spin_table:'Yutuqlar jadvali', bug_sec:'Xatolik topdingizmi?', bug_desc:"Nima ishlamadi? Qayerda va qanday bo'ldi — batafsil yozing. Tuzatilsa, sizga mukofot beriladi 🎁", bug_photo:'Skrinshot', bug_send:'Yuborish', bug_ok:'Rahmat! Xabaringiz yuborildi 🙏', promo:'Promokod', activate:'Faollashtirish', lvl2:'2-daraja do\'st:', of_friends:'do\'stlar topganidan', lvl2_cnt:'2-daraja do\'stlar', from_friends:'Do\'stlardan tushgan', ad_title:'Reklama ko\'ring', ad_left:'Bugun qoldi', ad_watch:'Ko\'rish', ad_none:'Hozircha reklama yo\'q, keyinroq urinib ko\'ring', maint_title:'Texnik ishlar olib borilmoqda', maint_desc:"Ilova tez orada yana ishlaydi. Biroz kuting 🙏", maint_retry:'Qayta tekshirish', dev_title:'Boshqa hisob aniqlandi', dev_desc:"Bu qurilmadan boshqa Telegram hisob allaqachon foydalangan. 1 qurilma — 1 hisob.", loading:'Yuklanmoqda...'},
+ fs_left:'FREE SPIN: {n} ta · yutuq ×{m}', fs_won:'+{n} FREE SPIN!', fs_mult:'Yutuqlar ×{m}', buy_bonus:'Bonus sotib olish', buy_confirm:'{n} ta free spin, yutuqlar ×{m}. Narxi {p} UltraCoin. Sotib olasizmi?', scatter_rule:'{k}+ ta BONUS = {n} free spin (yutuq ×{m})', goals_sec:'Taklif bosqichlari', goals_next:'Keyingi bosqichgacha: {n} do\'st', goals_all:'Hamma bosqichlar olindi 🏆', claim2:'Olish', friends_n:'{n} do\'st', of_buy:'Sotib olish', of_save:'×{n} FOYDA', of_extra:'+ {n} free spin 🎁', of_old:'odatda {n}', story_txt:'🎰 Ultra Slot\'da {n} UltraCoin yutdim! Bepul o\'yna 👇', story_txt2:'🎁 UltraCoin — har kuni bepul sovg\'alar! Qo\'shil 👇', story_btn:'Bepul o\'ynash', share_story:'📲 Storyga ulashish', adv_title:'Qishki sovg\'alar', adv_sub:'Har kuni bitta quti — o\'tkazib yubormang!', adv_left:'{n} kun qoldi', adv_open:'OCH', adv_coins:'UltraCoin', adv_spin:'aylantirish', adv_fs:'free spin', bigwins:'Katta yutuqlar', bw_empty:'Hali yo\'q — birinchi bo\'ling!', bw_bonus:'BONUS tushirdi', ago_s:'hozir', ago_m:'{n} daq oldin', ago_h:'{n} soat oldin', ago_d:'{n} kun oldin', auto:'Avto', soon:'Tez kunda', play:'O\'ynash', back:'Orqaga', game_info:'Bepul aylantirish: {n}', spin_rule:'8+ bir xil belgi — yutuq!', spin_go:'Aylantiring!', spin_luck:'Omad!', spin_none:'Ertaga keling yoki do\'st taklif qiling', spin_free:'bepul', spin_bonus:'do\'stlardan', spin_per:'Har bir do\'st = +{n} aylantirish', spin_win:'Yutuq', spin_lose:'Keyingi safar!', spin_table:'Yutuqlar jadvali', bug_sec:'Xatolik topdingizmi?', bug_desc:"Nima ishlamadi? Qayerda va qanday bo'ldi — batafsil yozing. Tuzatilsa, sizga mukofot beriladi 🎁", bug_photo:'Skrinshot', bug_send:'Yuborish', bug_ok:'Rahmat! Xabaringiz yuborildi 🙏', promo:'Promokod', activate:'Faollashtirish', lvl2:'2-daraja do\'st:', of_friends:'do\'stlar topganidan', lvl2_cnt:'2-daraja do\'stlar', from_friends:'Do\'stlardan tushgan', ad_title:'Reklama ko\'ring', ad_left:'Bugun qoldi', ad_watch:'Ko\'rish', ad_none:'Hozircha reklama yo\'q, keyinroq urinib ko\'ring', maint_title:'Texnik ishlar olib borilmoqda', maint_desc:"Ilova tez orada yana ishlaydi. Biroz kuting 🙏", maint_retry:'Qayta tekshirish', dev_title:'Boshqa hisob aniqlandi', dev_desc:"Bu qurilmadan boshqa Telegram hisob allaqachon foydalangan. 1 qurilma — 1 hisob.", loading:'Yuklanmoqda...'},
 ru: {check:'Проверить', subs_title:'Подпишитесь на каналы', subs_desc:'Чтобы пользоваться ботом, подпишитесь на каналы ниже и нажмите «Проверить».',
  tour_badge:'НЕДЕЛЬНЫЙ ТУРНИР', tour_badge2:'БОЛЬШОЙ ТУРНИР', week_refs2:'Друзей в турнире', this_week2:'Текущий', last_week2:'Прошлый', hero_desc2:'До {d} 23:59 топ-10 по приглашённым друзьям получат подарки.', months:'января,февраля,марта,апреля,мая,июня,июля,августа,сентября,октября,ноября,декабря', hero_title:'Приглашай друзей — получай подарки', hero_desc:'Каждый понедельник в 00:00 топ-10 по приглашённым друзьям получают подарки.',
  t_d:'дн', t_h:'ч', t_m:'мин', t_s:'сек', week_refs:'Друзья за неделю', your_rank:'Ваше место', invite_btn:'Пригласить друга',
@@ -796,7 +911,7 @@ ru: {check:'Проверить', subs_title:'Подпишитесь на кан�
  inv_empty:'🎒 Инвентарь пуст.<br>Попадите в топ-10 или выиграйте аукцион!', claim_confirm:'Отправить запрос на вывод подарка в Telegram?',
  claim_sent:'Запрос отправлен — админ скоро выдаст', not_subbed:'❌ Вы подписались не на все каналы', day:'{n} день', tomorrow:'Возвращайтесь завтра ✓',
  get_bonus:'Забрать бонус', bad_server:'Неверный ответ сервера', cap_title:'Вы не робот?', cap_desc:'Выберите ответ', cap_wrong:'❌ Неверно, попробуйте ещё',
- fs_left:'ФРИСПИНЫ: {n} · выигрыш ×{m}', fs_won:'+{n} ФРИСПИНОВ!', fs_mult:'Выигрыши ×{m}', buy_bonus:'Купить бонус', buy_confirm:'{n} фриспинов, выигрыши ×{m}. Цена {p} UltraCoin. Купить?', scatter_rule:'{k}+ BONUS = {n} фриспинов (выигрыш ×{m})', soon:'Скоро', play:'Играть', back:'Назад', game_info:'Бесплатных вращений: {n}', spin_rule:'8+ одинаковых символов — выигрыш!', spin_go:'Крутите!', spin_luck:'Удачи!', spin_none:'Приходите завтра или пригласите друга', spin_free:'бесплатно', spin_bonus:'от друзей', spin_per:'Каждый друг = +{n} вращение', spin_win:'Выигрыш', spin_lose:'В следующий раз!', spin_table:'Таблица выигрышей', bug_sec:'Нашли ошибку?', bug_desc:'Что не работает? Где и как это случилось — опишите подробно. Если исправим, вы получите награду 🎁', bug_photo:'Скриншот', bug_send:'Отправить', bug_ok:'Спасибо! Сообщение отправлено 🙏', promo:'Промокод', activate:'Активировать', lvl2:'Друг 2-го уровня:', of_friends:'от заработка друзей', lvl2_cnt:'Друзья 2-го уровня', from_friends:'Получено от друзей', ad_title:'Посмотрите рекламу', ad_left:'Осталось сегодня', ad_watch:'Смотреть', ad_none:'Сейчас нет рекламы, попробуйте позже', maint_title:'Идут технические работы', maint_desc:'Приложение скоро снова заработает. Немного подождите 🙏', maint_retry:'Проверить снова', dev_title:'Обнаружен другой аккаунт', dev_desc:'С этого устройства уже использовался другой Telegram-аккаунт. 1 устройство — 1 аккаунт.', loading:'Загрузка...'},
+ fs_left:'ФРИСПИНЫ: {n} · выигрыш ×{m}', fs_won:'+{n} ФРИСПИНОВ!', fs_mult:'Выигрыши ×{m}', buy_bonus:'Купить бонус', buy_confirm:'{n} фриспинов, выигрыши ×{m}. Цена {p} UltraCoin. Купить?', scatter_rule:'{k}+ BONUS = {n} фриспинов (выигрыш ×{m})', goals_sec:'Этапы приглашений', goals_next:'До следующего этапа: {n} друзей', goals_all:'Все этапы получены 🏆', claim2:'Забрать', friends_n:'{n} друзей', of_buy:'Купить', of_save:'×{n} ВЫГОДА', of_extra:'+ {n} фриспинов 🎁', of_old:'обычно {n}', story_txt:'🎰 Выиграл {n} UltraCoin в Ultra Slot! Играй бесплатно 👇', story_txt2:'🎁 UltraCoin — бесплатные подарки каждый день! Присоединяйся 👇', story_btn:'Играть бесплатно', share_story:'📲 Поделиться в истории', adv_title:'Зимние подарки', adv_sub:'Каждый день одна коробка — не пропустите!', adv_left:'осталось {n} дн.', adv_open:'ОТКРЫТЬ', adv_coins:'UltraCoin', adv_spin:'вращ.', adv_fs:'фриспинов', bigwins:'Крупные выигрыши', bw_empty:'Пока нет — будьте первым!', bw_bonus:'поймал БОНУС', ago_s:'сейчас', ago_m:'{n} мин назад', ago_h:'{n} ч назад', ago_d:'{n} дн назад', auto:'Авто', soon:'Скоро', play:'Играть', back:'Назад', game_info:'Бесплатных вращений: {n}', spin_rule:'8+ одинаковых символов — выигрыш!', spin_go:'Крутите!', spin_luck:'Удачи!', spin_none:'Приходите завтра или пригласите друга', spin_free:'бесплатно', spin_bonus:'от друзей', spin_per:'Каждый друг = +{n} вращение', spin_win:'Выигрыш', spin_lose:'В следующий раз!', spin_table:'Таблица выигрышей', bug_sec:'Нашли ошибку?', bug_desc:'Что не работает? Где и как это случилось — опишите подробно. Если исправим, вы получите награду 🎁', bug_photo:'Скриншот', bug_send:'Отправить', bug_ok:'Спасибо! Сообщение отправлено 🙏', promo:'Промокод', activate:'Активировать', lvl2:'Друг 2-го уровня:', of_friends:'от заработка друзей', lvl2_cnt:'Друзья 2-го уровня', from_friends:'Получено от друзей', ad_title:'Посмотрите рекламу', ad_left:'Осталось сегодня', ad_watch:'Смотреть', ad_none:'Сейчас нет рекламы, попробуйте позже', maint_title:'Идут технические работы', maint_desc:'Приложение скоро снова заработает. Немного подождите 🙏', maint_retry:'Проверить снова', dev_title:'Обнаружен другой аккаунт', dev_desc:'С этого устройства уже использовался другой Telegram-аккаунт. 1 устройство — 1 аккаунт.', loading:'Загрузка...'},
 en: {check:'Check', subs_title:'Join the channels', subs_desc:'To use the bot, join the channels below and tap «Check».',
  tour_badge:'WEEKLY CONTEST', tour_badge2:'BIG CONTEST', week_refs2:'Friends in contest', this_week2:'Current', last_week2:'Previous', hero_desc2:'Until {d} 23:59 the top-10 inviters win gifts.', months:'January,February,March,April,May,June,July,August,September,October,November,December', hero_title:'Invite friends — win gifts', hero_desc:'Every Monday at 00:00 the top-10 inviters win gifts.',
  t_d:'d', t_h:'h', t_m:'min', t_s:'sec', week_refs:'Friends this week', your_rank:'Your rank', invite_btn:'Invite a friend',
@@ -814,7 +929,7 @@ en: {check:'Check', subs_title:'Join the channels', subs_desc:'To use the bot, j
  inv_empty:'🎒 Inventory is empty.<br>Get into the top-10 or win an auction!', claim_confirm:'Send a request to withdraw this gift to Telegram?',
  claim_sent:'Request sent — an admin will deliver it soon', not_subbed:"❌ You haven't joined all channels yet", day:'Day {n}', tomorrow:'Come back tomorrow ✓',
  get_bonus:'Claim bonus', bad_server:'Bad server response', cap_title:'Are you human?', cap_desc:'Pick the answer', cap_wrong:'❌ Wrong, try again',
- fs_left:'FREE SPINS: {n} · wins ×{m}', fs_won:'+{n} FREE SPINS!', fs_mult:'Wins ×{m}', buy_bonus:'Buy bonus', buy_confirm:'{n} free spins, wins ×{m}. Price {p} UltraCoin. Buy?', scatter_rule:'{k}+ BONUS = {n} free spins (wins ×{m})', soon:'Coming soon', play:'Play', back:'Back', game_info:'Free spins: {n}', spin_rule:'8+ matching symbols — win!', spin_go:'Spin it!', spin_luck:'Good luck!', spin_none:'Come back tomorrow or invite a friend', spin_free:'free', spin_bonus:'from friends', spin_per:'Each friend = +{n} spin', spin_win:'Win', spin_lose:'Next time!', spin_table:'Paytable', bug_sec:'Found a bug?', bug_desc:'What went wrong? Where and how did it happen — describe in detail. If we fix it, you get a reward 🎁', bug_photo:'Screenshot', bug_send:'Send', bug_ok:'Thanks! Your report was sent 🙏', promo:'Promo code', activate:'Activate', lvl2:'Level-2 friend:', of_friends:'of friends\' earnings', lvl2_cnt:'Level-2 friends', from_friends:'Earned from friends', ad_title:'Watch an ad', ad_left:'Left today', ad_watch:'Watch', ad_none:'No ads right now, try later', maint_title:'Maintenance in progress', maint_desc:'The app will be back soon. Please wait 🙏', maint_retry:'Check again', dev_title:'Another account detected', dev_desc:'Another Telegram account has already used this device. 1 device — 1 account.', loading:'Loading...'},
+ fs_left:'FREE SPINS: {n} · wins ×{m}', fs_won:'+{n} FREE SPINS!', fs_mult:'Wins ×{m}', buy_bonus:'Buy bonus', buy_confirm:'{n} free spins, wins ×{m}. Price {p} UltraCoin. Buy?', scatter_rule:'{k}+ BONUS = {n} free spins (wins ×{m})', goals_sec:'Invite milestones', goals_next:'To next milestone: {n} friends', goals_all:'All milestones claimed 🏆', claim2:'Claim', friends_n:'{n} friends', of_buy:'Buy', of_save:'×{n} VALUE', of_extra:'+ {n} free spins 🎁', of_old:'usually {n}', story_txt:'🎰 I won {n} UltraCoin in Ultra Slot! Play free 👇', story_txt2:'🎁 UltraCoin — free gifts every day! Join 👇', story_btn:'Play free', share_story:'📲 Share to story', adv_title:'Winter gifts', adv_sub:'One box every day — don\'t miss it!', adv_left:'{n} days left', adv_open:'OPEN', adv_coins:'UltraCoin', adv_spin:'spins', adv_fs:'free spins', bigwins:'Big wins', bw_empty:'None yet — be the first!', bw_bonus:'hit the BONUS', ago_s:'now', ago_m:'{n} min ago', ago_h:'{n} h ago', ago_d:'{n} d ago', auto:'Auto', soon:'Coming soon', play:'Play', back:'Back', game_info:'Free spins: {n}', spin_rule:'8+ matching symbols — win!', spin_go:'Spin it!', spin_luck:'Good luck!', spin_none:'Come back tomorrow or invite a friend', spin_free:'free', spin_bonus:'from friends', spin_per:'Each friend = +{n} spin', spin_win:'Win', spin_lose:'Next time!', spin_table:'Paytable', bug_sec:'Found a bug?', bug_desc:'What went wrong? Where and how did it happen — describe in detail. If we fix it, you get a reward 🎁', bug_photo:'Screenshot', bug_send:'Send', bug_ok:'Thanks! Your report was sent 🙏', promo:'Promo code', activate:'Activate', lvl2:'Level-2 friend:', of_friends:'of friends\' earnings', lvl2_cnt:'Level-2 friends', from_friends:'Earned from friends', ad_title:'Watch an ad', ad_left:'Left today', ad_watch:'Watch', ad_none:'No ads right now, try later', maint_title:'Maintenance in progress', maint_desc:'The app will be back soon. Please wait 🙏', maint_retry:'Check again', dev_title:'Another account detected', dev_desc:'Another Telegram account has already used this device. 1 device — 1 account.', loading:'Loading...'},
 };
 const ERRS = {"Avval kanalga obuna bo'ling": {ru: 'Сначала подпишитесь на канал', en: 'Join the channel first'},
   "Bugungi bonus olingan": {ru: 'Бонус уже получен сегодня', en: 'Bonus already claimed today'},
@@ -927,7 +1042,7 @@ function render() {
   $('ref2Info').innerHTML = (S.ref2_bonus ? `${L('lvl2')} <b>+${fmt(S.ref2_bonus)}</b><i class="coin sm"></i>` : '') + (S.ref_percent ? ` · <b>${S.ref_percent}%</b> ${L('of_friends')}` : '')
     + `<br><span class="dim">${L('lvl2_cnt')}: ${S.refs2 || 0} · ${L('from_friends')}: ${fmt(S.ref_cash || 0)}</span>`;
   $('perTap').textContent = G.per_tap; $('enMax').textContent = G.energy_max; $('refBonus').textContent = '+' + fmt(G.ref_bonus);
-  renderEnergy(); renderStreak(); renderTasks(); fillSlots(); renderTour(); renderSpin();
+  renderEnergy(); renderStreak(); renderTasks(); fillSlots(); renderTour(); renderSpin(); renderAdvent(); renderGoals(); renderOffer();
 }
 function renderTour() {   // admin sana qo'ygan bo'lsa — katta turnir matni
   const b = document.querySelector('[data-i^="tour_badge"]'), p = document.querySelector('[data-i^="hero_desc"]');
@@ -1067,6 +1182,159 @@ function gameMode(on) {   // O'yin sahifasi: orqa fon rasmi (ramkali skin) + qor
   try { if (on) { tg.BackButton.show(); tg.BackButton.onClick(backHome); } else { tg.BackButton.hide(); tg.BackButton.offClick(backHome); } } catch (e) {}
 }
 function backHome() { go('games'); }
+/* ===== Effektlar: konfetti, uchuvchi tangalar, balans sanash ===== */
+function confetti(n = 120) {
+  let c = $('fxc');
+  if (!c) { c = document.createElement('canvas'); c.id = 'fxc'; document.body.appendChild(c); }
+  const x = c.getContext('2d'), W = c.width = innerWidth * devicePixelRatio, H = c.height = innerHeight * devicePixelRatio;
+  const cols = ['#facc15', '#4ade80', '#f472b6', '#60a5fa', '#fff', '#fb923c'];
+  const ps = Array.from({length: n}, () => ({x: W / 2 + (Math.random() - .5) * W * .3, y: H * .45, vx: (Math.random() - .5) * 26 * devicePixelRatio,
+    vy: (-Math.random() * 24 - 8) * devicePixelRatio, s: (5 + Math.random() * 6) * devicePixelRatio, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[Math.random() * cols.length | 0]}));
+  let t = 0;
+  (function f() {
+    x.clearRect(0, 0, W, H); t++;
+    ps.forEach(p => { p.vy += .9 * devicePixelRatio; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.globalAlpha = Math.max(0, 1 - t / 110); x.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .66); x.restore(); });
+    if (t < 110) requestAnimationFrame(f); else x.clearRect(0, 0, W, H);
+  })();
+}
+function coinFly(src, n = 10) {
+  const tgt = document.querySelector('.top .pill') || $('balTop'); if (!src || !tgt) return;
+  const a = src.getBoundingClientRect(), b = tgt.getBoundingClientRect();
+  if (!b.width) return;
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('div'); el.className = 'flycoin';
+    const sx = a.left + a.width / 2 + (Math.random() - .5) * 60, sy = a.top + a.height / 2 + (Math.random() - .5) * 40;
+    el.style.left = sx + 'px'; el.style.top = sy + 'px'; document.body.appendChild(el);
+    setTimeout(() => { el.style.transform = `translate(${b.left + 18 - sx}px,${b.top + b.height / 2 - 11 - sy}px) scale(.6)`; el.style.opacity = 0; }, 30 + i * 45);
+    setTimeout(() => el.remove(), 1100 + i * 45);
+  }
+  setTimeout(() => { tgt.classList.remove('bump'); void tgt.offsetWidth; tgt.classList.add('bump'); haptic('light'); }, 800);
+}
+function rollBal(from, to) {
+  if (!(to > from)) return;
+  const t0 = performance.now(), d = 900, ids = ['balTop', 'balTap', 'sBal'];
+  (function f(t) { const k = Math.min(1, (t - t0) / d), v = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+    ids.forEach(id => $(id) && ($(id).textContent = fmt(v))); if (k < 1) requestAnimationFrame(f); })(t0);
+}
+function rewardFx(r, src, big) {   // mukofotdan keyin: holat + tangalar + konfetti
+  const old = S?.bal; if (r.state) setState(r.state);
+  if (S && old != null && S.bal > old) { rollBal(old, S.bal); coinFly(src, Math.min(14, 5 + Math.log10(S.bal - old + 1) * 2 | 0)); }
+  if (big) confetti();
+}
+/* ===== Qishki sovg'alar ===== */
+function giftSvg(c1, c2, rib = '#facc15') {
+  return `<svg viewBox="0 0 64 64"><rect x="9" y="27" width="46" height="31" rx="5" fill="${c1}"/><rect x="9" y="27" width="46" height="8" fill="rgba(0,0,0,.15)"/>
+  <rect x="6" y="19" width="52" height="11" rx="4" fill="${c2}"/><rect x="28" y="19" width="8" height="39" fill="${rib}"/>
+  <path d="M32 19c-3-9-15-11-15-4 0 4 8 5 15 4zm0 0c3-9 15-11 15-4 0 4-8 5-15 4z" fill="${rib}"/><circle cx="32" cy="19" r="3" fill="#fff6c2"/>
+  <circle cx="16" cy="44" r="1.6" fill="rgba(255,255,255,.5)"/><circle cx="46" cy="50" r="1.4" fill="rgba(255,255,255,.4)"/></svg>`;
+}
+const GIFT_COL = [['#dc2626', '#ef4444'], ['#16a34a', '#22c55e'], ['#2563eb', '#3b82f6'], ['#9333ea', '#a855f7'], ['#db2777', '#ec4899'], ['#ea580c', '#f97316']];
+const advIcon = k => ({coins: '🪙', spin: '🎰', fs: '🎁'})[k] || '🎁';
+const advLabel = (k, a) => k === 'coins' ? `+${fmt(a)}` : `+${a}`;
+function renderAdvent() {
+  const ad = S.advent, box = $('advent');
+  if (!ad) { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  const sig = JSON.stringify(ad.days) + LANG; if (box.dataset.sig === sig) return; box.dataset.sig = sig;
+  const left = ad.days.filter(d => d.st === 'locked' || d.st === 'today').length;
+  $('advLeft').textContent = L('adv_left').replace('{n}', left);
+  const first = !$('advRow').children.length;
+  $('advRow').innerHTML = ad.days.map((d, i) => {
+    const [c1, c2] = d.last ? ['#ca8a04', '#facc15'] : GIFT_COL[i % GIFT_COL.length];
+    if (d.st === 'open') return `<div class="abox open${d.last ? ' last' : ''}"><span class="an">${d.n}</span><span class="ri">${advIcon(d.r[0])}</span><span class="rw">${advLabel(d.r[0], d.r[1])}</span><small>${L('adv_' + d.r[0])}</small></div>`;
+    return `<div class="abox ${d.st}${d.last ? ' last' : ''}" ${d.st === 'today' ? 'id="advToday" onclick="openAdvent(this)"' : ''}><span class="an">${d.n}</span>
+      ${giftSvg(c1, c2, d.last ? '#fff' : '#facc15')}${d.st === 'today' ? `<small>${L('adv_open')}</small>` : d.st === 'missed' ? '<small>✕</small>' : '<small>🔒</small>'}</div>`;
+  }).join('');
+  if (first) setTimeout(() => { const t = $('advToday') || $('advRow').querySelector('.open:last-of-type'); t?.scrollIntoView({inline: 'center', block: 'nearest'}); }, 50);
+}
+let advBusy = false;
+async function openAdvent(el) {
+  if (advBusy) return; advBusy = true;
+  el.classList.add('boom'); haptic('medium');
+  let r;
+  try { [r] = await Promise.all([api('/api/advent', {}), sleep(600)]); }
+  catch (e) { el.classList.remove('boom'); advBusy = false; return toast(e.message); }
+  let pop = $('giftPop');
+  if (!pop) { document.body.insertAdjacentHTML('beforeend', '<div class="gift-pop" id="giftPop" onclick="this.classList.remove(\'on\')"><div class="rays"></div><div class="gp"></div></div>'); pop = $('giftPop'); }
+  pop.querySelector('.gp').innerHTML = `<div class="gi">${advIcon(r.kind)}</div><b>${advLabel(r.kind, r.amount)}</b><small>${L('adv_' + r.kind)}</small><button class="btn">OK</button>`;
+  pop.classList.add('on'); confetti(160); haptic('heavy');
+  await new Promise(res => pop.addEventListener('click', res, {once: true}));
+  rewardFx(r, $('advent'));
+  advBusy = false;
+}
+/* ===== Taklif bosqichlari ===== */
+const goalIcon = k => ({coins: '🪙', spin: '🎰', fs: '🎁'})[k] || '🎁';
+function renderGoals() {
+  const gs = S.goals, box = $('goals'); if (!gs || !gs.length) { box.classList.add('hidden'); return; }
+  const sig = JSON.stringify(gs) + S.refs + LANG; if (box.dataset.sig === sig) return; box.dataset.sig = sig;
+  box.classList.remove('hidden');
+  const next = gs.find(g => g.st === 'lock'), prev = [...gs].reverse().find(g => g.st !== 'lock');
+  const from = prev ? prev.n : 0, to = next ? next.n : from, pct = next ? Math.min(100, (S.refs - from) / Math.max(1, to - from) * 100) : 100;
+  box.innerHTML = `<div class="gl-txt"><span>👥 ${L('friends_n').replace('{n}', S.refs)}</span><span>${next ? L('goals_next').replace('{n}', next.n - S.refs) : L('goals_all')}</span></div>
+    <div class="gl-bar"><i id="glBar"></i></div>
+    <div class="gl-row">${gs.map(g => `<div class="gstep ${g.st}" ${g.st === 'ready' ? `onclick="claimGoal(${g.n}, this)"` : ''}>
+      <div class="gi">${g.st === 'done' ? '✅' : goalIcon(g.kind)}</div><b>${g.kind === 'coins' ? fmt(g.amount) : '+' + g.amount}</b><small>${L(g.kind === 'coins' ? 'adv_coins' : 'adv_' + g.kind)}</small>
+      <div class="gb">${g.st === 'ready' ? L('claim2') : g.st === 'done' ? '✓' : '👥 ' + g.n}</div></div>`).join('')}</div>`;
+  requestAnimationFrame(() => requestAnimationFrame(() => { $('glBar').style.width = pct + '%'; }));
+}
+async function claimGoal(n, el) {
+  try { const r = await api('/api/refgoal', {n}); haptic('heavy'); toast(`🏅 ${r.kind === 'coins' ? '+' + fmt(r.amount) + ' UltraCoin' : '+' + r.amount + ' ' + L('adv_' + r.kind)}`); rewardFx(r, el, true); }
+  catch (e) { toast(e.message); }
+}
+/* ===== Maxsus taklif ===== */
+let ofT;
+function renderOffer() {
+  const o = S.offer, box = $('offer');
+  clearInterval(ofT);
+  if (!o) { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  $('ofTitle').textContent = o.title;
+  $('ofCoins').textContent = fmt(o.coins) + ' UltraCoin';
+  $('ofExtra').innerHTML = (o.fs ? L('of_extra').replace('{n}', o.fs) : '') + (o.old ? ` <s>${L('of_old').replace('{n}', fmt(o.old))}</s>` : '');
+  $('ofBadge').textContent = o.old ? L('of_save').replace('{n}', Math.max(2, Math.round(o.coins / o.old))) : 'HOT';
+  $('ofBtn').textContent = `⭐ ${o.stars} — ${L('of_buy')}`;
+  const tick = () => { const s = Math.max(0, o.ends - Date.now()) / 1000 | 0, d = s / 86400 | 0, h = s / 3600 % 24 | 0, m = s / 60 % 60 | 0, ss = s % 60;
+    $('ofTimer').textContent = (d ? d + 'd ' : '') + [h, m, ss].map(x => String(x).padStart(2, '0')).join(':'); };
+  tick(); ofT = setInterval(tick, 1000);
+}
+async function buyOffer() {
+  try {
+    const r = await api('/api/offer', {});
+    if (tg?.openInvoice) tg.openInvoice(r.link, st => { if (st === 'paid') { toast(L('paid')); confetti(180); setTimeout(() => load(), 1500); } });
+    else openLink(r.link);
+  } catch (e) { toast(e.message); }
+}
+/* ===== Storyga ulashish ===== */
+function shareStory(amount) {
+  const media = new URL(asset('assets/story.jpg'), location.href).href;
+  const text = amount ? L('story_txt').replace('{n}', fmt(amount)) : L('story_txt2');
+  const prem = tg?.initDataUnsafe?.user?.is_premium;
+  try {
+    if (tg?.shareToStory) { tg.shareToStory(media, prem ? {text, widget_link: {url: S.ref_link, name: L('story_btn')}} : {text: text + ' ' + S.ref_link}); haptic('medium'); return; }
+  } catch (e) {}
+  share();
+}
+/* ===== Katta yutuqlar ===== */
+function ago(s) { return s < 60 ? L('ago_s') : s < 3600 ? L('ago_m').replace('{n}', s / 60 | 0) : s < 86400 ? L('ago_h').replace('{n}', s / 3600 | 0) : L('ago_d').replace('{n}', s / 86400 | 0); }
+async function loadBigWins() {
+  try {
+    const r = await api('/api/bigwins');
+    if (!r.wins.length) return;
+    $('bigWins').innerHTML = r.wins.map((w, i) => `<div class="bwr" style="animation-delay:${i * 40}ms"><div class="bwa">${esc(w.name[0] || '?')}</div>
+      <div><b>${esc(w.name)}</b><small>Ultra Slot · ${ago(w.ago)}</small></div>
+      <div class="bwv">${w.amount ? '+' + fmt(w.amount) : '🎁 ' + L('bw_bonus')}</div></div>`).join('');
+  } catch (e) {}
+}
+/* ===== Avto-aylantirish ===== */
+let autoOn = false;
+function toggleAuto() { autoOn = !autoOn; $('usAuto').classList.toggle('on', autoOn); haptic('soft'); if (autoOn && !spinning) doSpin(); }
+function autoNext() {
+  const sp = S?.spin, n = sp ? sp.free + sp.bonus + sp.fs : 0;
+  if (!autoOn) return;
+  if (!n || page !== 'game') { autoOn = false; $('usAuto').classList.remove('on'); return; }
+  setTimeout(() => { if (autoOn && !spinning && page === 'game') doSpin(); }, 700);
+}
 /* ---------- Ultra Spin (6×5, 8+ bir xil — yutuq, yutganlar yorilib yangisi tushadi) ---------- */
 let spinning = false, usDrawn = false;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1110,6 +1378,7 @@ function renderSpin() {
   $('spinBtn').disabled = !n; $('spinBtn').classList.toggle('fsmode', sp.fs > 0);
   if (sp.fs) $('spinRes').innerHTML = `🎁 ${L('fs_left').replace('{n}', sp.fs).replace('{m}', sp.mult)}`;
   $('usBuy').classList.toggle('hidden', !sp.price || sp.fs > 0);
+  $('usAuto').classList.toggle('hidden', n < 2 && !autoOn);
   $('usBuy').innerHTML = `${L('buy_bonus')}<small>${fmt(sp.price)} UltraCoin</small>`;
   $('spinInfo').textContent = n ? L('spin_per').replace('{n}', sp.friend) : L('spin_none');
   $('spinPays').innerHTML = `<table><tr><td></td><td>8-9</td><td>10-11</td><td>12+</td></tr>${sp.symbols.map((x, i) =>
@@ -1141,8 +1410,11 @@ async function doSpin() {
   $('spinBtn').classList.remove('go');
   const won = res.win || total;
   $('spinRes').innerHTML = won ? `🎉 ${L('spin_win')}: <span style="color:#fde68a">+${fmt(won)}</span>${res.mult > 1 ? ` <small>(×${res.mult})</small>` : ''}` : L('spin_lose');
+  if (won >= 1000 && !autoOn) $('spinRes').insertAdjacentHTML('beforeend', `<button class="story-btn" onclick="shareStory(${won})">📲 Story</button>`);
   if (res.fs_won) await fsBig(res.fs_won);
-  spinning = false; setState(res.state);
+  spinning = false;
+  rewardFx(res, $('spinRes'), won >= 1000 || res.fs_won);
+  autoNext();
 }
 async function sendBug(btn) {
   const text = $('bugTxt').value.trim(); if (text.length < 5) return toast(L('bug_desc'));
@@ -1156,7 +1428,7 @@ async function sendBug(btn) {
 async function usePromo(btn) {
   const code = $('promoIn').value.trim(); if (!code) return;
   btn.disabled = true;
-  try { const r = await api('/api/promo', {code}); setState(r.state); $('promoIn').value = ''; toast(`🎉 +${fmt(r.reward)} UltraCoin`); haptic('medium'); }
+  try { const r = await api('/api/promo', {code}); rewardFx(r, btn, true); $('promoIn').value = ''; toast(`🎉 +${fmt(r.reward)} UltraCoin`); haptic('medium'); }
   catch (e) { toast(e.message); }
   btn.disabled = false;
 }
@@ -1168,7 +1440,7 @@ async function watchAd() {
   mtBusy = true; $('adWatchBtn')?.setAttribute('disabled', '');
   try {
     await f({ymid: String(S.user.id)});
-    const r = await api('/api/adwatch', {}); setState(r.state); toast(`+${fmt(r.reward)} UltraCoin`); haptic('medium');
+    const r = await api('/api/adwatch', {}); rewardFx(r, $('adWatch')); toast(`+${fmt(r.reward)} UltraCoin`); haptic('medium');
     if (!rich) f({type: 'preload', ymid: String(S.user.id)}).catch(() => {});
   } catch (e) { toast(typeof e === 'string' ? e : e?.message || L('ad_none')); }
   mtBusy = false; $('adWatchBtn')?.removeAttribute('disabled');
@@ -1190,9 +1462,9 @@ function renderTasks() {
 }
 
 /* ---------- Bonus / vazifalar ---------- */
-async function claimDaily() { try { const r = await api('/api/daily', {}); haptic('medium'); toast(`+${fmt(r.reward)} UltraCoin!`); setState(r.state); } catch (e) { toast(e.message); } }
+async function claimDaily() { try { const r = await api('/api/daily', {}); haptic('medium'); toast(`+${fmt(r.reward)} UltraCoin!`); rewardFx(r, $('dailyBtn'), true); } catch (e) { toast(e.message); } }
 function openLink(url) { if (tg?.openTelegramLink && url.startsWith('https://t.me/')) tg.openTelegramLink(url); else if (tg?.openLink) tg.openLink(url); else window.open(url, '_blank'); }
-async function claimTask(id) { try { const r = await api('/api/task', {id}); haptic('medium'); toast(`+${fmt(r.reward)} UltraCoin`); setState(r.state); } catch (e) { toast(e.message); render(); } }
+async function claimTask(id) { try { const src = $('tb-' + id); const r = await api('/api/task', {id}); haptic('medium'); toast(`+${fmt(r.reward)} UltraCoin`); rewardFx(r, src || $('taskList')); } catch (e) { toast(e.message); render(); } }
 async function doTask(id) {
   const t = S.tasks.find(x => x.id === id), btn = $('tb-' + id);
   if (t.type === 'channel') { if (btn?.dataset.opened) return claimTask(id); openLink(t.url); if (btn) { btn.dataset.opened = 1; btn.textContent = L('check'); } }
@@ -1330,7 +1602,8 @@ function go(p, anchor) {
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.p === (p === 'admin' ? 'profile' : p === 'game' ? 'games' : p)));
   if (p === 'home') renderLB();
   if (p === 'tasks' && S) { renderAdTask(); renderAdWatch(); }
-  if (p === 'games') renderGames();
+  if (p === 'games') { renderGames(); loadBigWins(); }
+  if (p !== 'game' && autoOn) { autoOn = false; $('usAuto').classList.remove('on'); }
   gameMode(p === 'game');
   if (p === 'auction') loadAuctions();
   if (p === 'profile') loadInv();
@@ -1398,7 +1671,7 @@ async function loadAdmin() {
   rPromos(); rBugs(); $('gaBan').textContent = c.game_banner ? '✓ Yuklangan' : '— yo\'q'; $('gaBg').textContent = c.game_bg ? '✓ Yuklangan' : '— yo\'q'; rAdmins(); rSubs(); rTasks(); rItems(); rAuctions(); rPrizes(); rShop(); rShare(); rTgs();
   $('wText').value = c.welcome_text; $('wBtn').value = c.welcome_button; $('wStyle').value = c.button_style || ''; $('wEmoji').value = c.button_emoji_id || '';
   $('wInfo').textContent = c.welcome_photo ? '✓ Rasm o\'rnatilgan' : 'assets/welcome.jpg';
-  $('gEn').value = c.energy_max; $('gRe').value = c.regen; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gRef2').value = c.ref2_bonus ?? 500; $('gSpinD').value = c.spin_daily ?? 1; $('gBonP').value = c.bonus_price ?? 5000; $('gFsN').value = c.fs_count ?? 10; $('gFsM').value = c.fs_mult ?? 3; $('gSpinF').value = c.spin_friend ?? 1; $('gRefPct').value = c.ref_percent ?? 10; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gAdBlock').value = c.adsgram_task || ''; $('gMtTag').value = c.monetag_tag || ''; $('gRaPub').value = c.richads_pub || ''; $('gTdApp').value = c.tads_app || ''; $('gTdWid').value = c.tads_widget || ''; $('gRaApp').value = c.richads_app || ''; $('gMtRew').value = c.monetag_reward ?? 300; $('gMtDay').value = c.monetag_daily ?? 10; $('gAdRew').value = c.adsgram_reward ?? 500; $('gAdDay').value = c.adsgram_daily ?? 10; $('gMaint').checked = !!c.maintenance; $('gMaintTxt').value = c.maint_text || ''; $('gDev').checked = !!c.device_limit;
+  $('gEn').value = c.energy_max; $('gRe').value = c.regen; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gRef2').value = c.ref2_bonus ?? 500; $('gSpinD').value = c.spin_daily ?? 1; $('gBonP').value = c.bonus_price ?? 5000; $('gFsN').value = c.fs_count ?? 10; $('gFsM').value = c.fs_mult ?? 3; $('gSpinF').value = c.spin_friend ?? 1; $('gRefPct').value = c.ref_percent ?? 10; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gRemind').checked = c.remind_on !== false; const of = c.offer || {}; $('gOfOn').checked = !!of.on; $('gOfT').value = of.title || ''; $('gOfS').value = of.stars || ''; $('gOfC').value = of.coins || ''; $('gOfF').value = of.fs || 0; $('gOfO').value = of.old || 0; $('gOfE').value = of.ends || ''; $('gAdBlock').value = c.adsgram_task || ''; $('gMtTag').value = c.monetag_tag || ''; $('gRaPub').value = c.richads_pub || ''; $('gTdApp').value = c.tads_app || ''; $('gTdWid').value = c.tads_widget || ''; $('gRaApp').value = c.richads_app || ''; $('gMtRew').value = c.monetag_reward ?? 300; $('gMtDay').value = c.monetag_daily ?? 10; $('gAdRew').value = c.adsgram_reward ?? 500; $('gAdDay').value = c.adsgram_daily ?? 10; $('gMaint').checked = !!c.maintenance; $('gMaintTxt').value = c.maint_text || ''; $('gDev').checked = !!c.device_limit;
   $('gDaily').innerHTML = c.daily.map(v => `<input class="inp" type="number" value="${v}">`).join('');
   const opts = A.items.map(i => `<option value="${i.id}">${i.kind === 'nft' ? '💎' : '🎁'} ${esc(i.title)}${i.rarity ? ' ' + esc(i.rarity) : ''}</option>`).join('');
   $('auItem').innerHTML = opts || '<option value="">Avval Gift/NFT qo\'shing</option>';
@@ -1601,7 +1874,7 @@ function readShop() { document.querySelectorAll('[data-sp]').forEach(el => A.con
 function rShare() { const s = A.config.share; $('shText').value = s.text; $('shBtn').value = s.button; $('shInfo').textContent = s.photo ? '✓ Rasm bor' : 'Rasmsiz'; }
 function saveShare() { saveCfg({share: {photo: A.config.share.photo, text: $('shText').value, button: $('shBtn').value}}); }
 function saveWelcome() { saveCfg({welcome_text: $('wText').value, welcome_button: $('wBtn').value, button_style: $('wStyle').value, button_emoji_id: $('wEmoji').value}); }
-function saveGame() { saveCfg({energy_max: $('gEn').value, regen: $('gRe').value, per_tap: $('gTap').value, ref_bonus: $('gRef').value, ref2_bonus: $('gRef2').value, spin_daily: $('gSpinD').value, bonus_price: $('gBonP').value, fs_count: $('gFsN').value, fs_mult: $('gFsM').value, spin_friend: $('gSpinF').value, ref_percent: $('gRefPct').value, intro_seconds: $('gIntro').value, tour_end: $('gTour').value, captcha: $('gCap').checked, adsgram_task: $('gAdBlock').value.trim(), monetag_tag: $('gMtTag').value.trim(), richads_pub: $('gRaPub').value.trim(), tads_app: $('gTdApp').value.trim(), tads_widget: $('gTdWid').value.trim(), richads_app: $('gRaApp').value.trim(), monetag_reward: $('gMtRew').value, monetag_daily: $('gMtDay').value, adsgram_reward: $('gAdRew').value, adsgram_daily: $('gAdDay').value, maintenance: $('gMaint').checked, maint_text: $('gMaintTxt').value, device_limit: $('gDev').checked, daily: [...$('gDaily').children].map(x => x.value)}); }
+function saveGame() { saveCfg({energy_max: $('gEn').value, regen: $('gRe').value, per_tap: $('gTap').value, ref_bonus: $('gRef').value, ref2_bonus: $('gRef2').value, spin_daily: $('gSpinD').value, bonus_price: $('gBonP').value, fs_count: $('gFsN').value, fs_mult: $('gFsM').value, spin_friend: $('gSpinF').value, ref_percent: $('gRefPct').value, intro_seconds: $('gIntro').value, tour_end: $('gTour').value, captcha: $('gCap').checked, remind_on: $('gRemind').checked, offer: {on: $('gOfOn').checked, title: $('gOfT').value, stars: $('gOfS').value, coins: $('gOfC').value, fs: $('gOfF').value, old: $('gOfO').value, ends: $('gOfE').value}, adsgram_task: $('gAdBlock').value.trim(), monetag_tag: $('gMtTag').value.trim(), richads_pub: $('gRaPub').value.trim(), tads_app: $('gTdApp').value.trim(), tads_widget: $('gTdWid').value.trim(), richads_app: $('gRaApp').value.trim(), monetag_reward: $('gMtRew').value, monetag_daily: $('gMtDay').value, adsgram_reward: $('gAdRew').value, adsgram_daily: $('gAdDay').value, maintenance: $('gMaint').checked, maint_text: $('gMaintTxt').value, device_limit: $('gDev').checked, daily: [...$('gDaily').children].map(x => x.value)}); }
 /* tgs */
 function rTgs() {
   $('aTgs').innerHTML = Object.entries(SLOTS).map(([k, l]) => `<div class="urow"><div class="media" style="width:54px;height:54px;font-size:22px">${media(A.config.tgs[k], '—', TGSD[k])}</div>
