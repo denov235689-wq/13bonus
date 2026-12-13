@@ -190,6 +190,7 @@ body::after{ /* nozik setka */
   background:radial-gradient(circle at 35% 28%,#fff 0 5%,#9ff3ff 14%,var(--ultra) 60%,#2a1670);
   box-shadow:0 0 0 5px var(--bg2),0 8px 24px rgba(124,92,255,.7)}
 
+.gate{position:fixed;inset:0;z-index:90;display:grid;place-items:center;text-align:center;background:var(--bg)}
 .toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-90px);padding:12px 18px;border-radius:14px;background:#fff;color:#0b0820;font-weight:800;font-size:14px;z-index:99;transition:transform .3s;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .toast.on{transform:translate(-50%,0)}
 </style>
@@ -317,295 +318,249 @@ body::after{ /* nozik setka */
   <button data-p="profile" onclick="go('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
 </nav>
 
+<div class="gate" id="gate"><div><div class="logo-mark" style="width:64px;height:64px;margin:0 auto 16px;border-radius:20px"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" style="width:32px;height:32px"><path d="M6 4v9a6 6 0 0 0 12 0V4"/></svg></div><b class="brand">ULTRACOIN</b><p class="muted" id="gateMsg" style="margin-top:8px">Yuklanmoqda...</p></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
 /* =========================================================
-   SOZLAMALAR — shu yerni o'zingizga moslang
+   API manzili. index.html bot.py bilan bir serverda tursa — bo'sh qoldiring.
+   Boshqa joyda (masalan GitHub Pages) tursa: 'https://sizning-server.uz'
    ========================================================= */
-const CONFIG = {
-  BOT_USERNAME: 'ULTRACOIN_bot',      // botingiz username'i (@ siz)
-  CHANNEL_URL:  'https://t.me/ULTRACOIN', // kanal havolasi
-  TZ_OFFSET:    5,                     // Toshkent = UTC+5 (hafta shu vaqt bo'yicha yangilanadi)
-  ENERGY_MAX:   1000,
-  ENERGY_REGEN: 2,                     // soniyasiga
-  PER_TAP:      1,
-  DAILY:        [100, 200, 300, 500, 800, 1200, 2000],
-  REF_BONUS:    2000,
-  // Haftalik sovg'alar (1-o'rindan 10-o'ringacha)
-  PRIZES: [
-    {ico:'🏆', name:'Oltin kubok + 1 oy Premium'},
-    {ico:'💎', name:'Olmos sovg\'a + 50 000 UC'},
-    {ico:'🎁', name:'Sirli quti + 30 000 UC'},
-    {ico:'⭐', name:'20 000 UC'},
-    {ico:'⭐', name:'15 000 UC'},
-    {ico:'⭐', name:'10 000 UC'},
-    {ico:'✨', name:'7 000 UC'},
-    {ico:'✨', name:'5 000 UC'},
-    {ico:'✨', name:'3 000 UC'},
-    {ico:'✨', name:'2 000 UC'},
-  ],
-  TASKS: [
-    {id:'channel', ico:'📣', title:'Kanalga obuna bo\'ling', reward:1000, type:'link', url:null},
-    {id:'partner', ico:'🔗', title:'Hamkor sahifasini oching', reward:300, type:'timer', sec:10, limit:10, url:'https://t.me/ULTRACOIN'},
-    {id:'tap500',  ico:'👆', title:'Bugun 500 marta bosing', reward:500, type:'taps', goal:500},
-    {id:'share',   ico:'📤', title:'Botni do\'stga ulashing', reward:400, type:'share'},
-    {id:'daily7',  ico:'🔥', title:'7 kun ketma-ket kiring', reward:3000, type:'streak', goal:7},
-  ],
-};
-CONFIG.TASKS[0].url = CONFIG.CHANNEL_URL;
+const API_URL = '';
 
-/* ========== Telegram ========== */
 const tg = window.Telegram?.WebApp;
-if (tg) { tg.ready(); tg.expand(); try{tg.setHeaderColor('#07060f');tg.setBackgroundColor('#07060f')}catch(e){} }
-const tgUser = tg?.initDataUnsafe?.user || {id: 777000, first_name:'Siz', username:'siz'};
-const haptic = t => { try{ tg?.HapticFeedback?.impactOccurred(t||'light') }catch(e){} };
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#07060f'); tg.setBackgroundColor('#07060f'); } catch (e) {} }
+const haptic = t => { try { tg?.HapticFeedback?.impactOccurred(t || 'light'); } catch (e) {} };
 
-/* ========== Vaqt / hafta ========== */
-const DAY = 864e5;
-const local = () => new Date(Date.now() + CONFIG.TZ_OFFSET*36e5); // UTC getterlari = mahalliy vaqt
-function weekStart(d = local()){ // dushanba 00:00 (mahalliy) UTC-shaklida
-  const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
-  const wd = (x.getUTCDay()+6)%7; return x.getTime() - wd*DAY;
-}
-const weekId = (t = weekStart()) => Math.floor(t / (7*DAY));
-const todayId = () => Math.floor(local().getTime()/DAY);
-
-/* ========== Holat (localStorage) ========== */
-const KEY = 'ultracoin_v1_' + tgUser.id;
-const S = Object.assign({
-  bal:0, taps:0, energy:CONFIG.ENERGY_MAX, lastT:Date.now(),
-  week:weekId(), weekPts:0, best:null, history:{},
-  streak:0, lastDaily:-1, todayTaps:0, tapDay:todayId(),
-  tasks:{},
-}, JSON.parse(localStorage.getItem(KEY) || '{}'));
-const save = () => localStorage.setItem(KEY, JSON.stringify(S));
-
-function rollover(){
-  const w = weekId();
-  if (S.week !== w){                        // yangi hafta — natijani saqlab, nolga tushiramiz
-    S.history[S.week] = S.weekPts;
-    S.week = w; S.weekPts = 0;
-  }
-  if (S.tapDay !== todayId()){ S.tapDay = todayId(); S.todayTaps = 0; S.tasks.tap500 = null; S.tasks.partner = null; }
-  if (S.lastDaily < todayId()-1) S.streak = 0;  // kun o'tkazib yuborilsa — streak uziladi
-}
-function earn(n){ S.bal += n; S.weekPts += n; save(); render(); }
-
-/* ========== Reyting (DEMO) ==========
-   Haqiqiy reyting server (bot backend) dan kelishi kerak.
-   fetchLeaderboard() ni o'z API'ingizga almashtiring. */
-const NAMES = ['Sardor','Malika','Javohir','Dilnoza','Bekzod','Nigora','Aziz','Madina','Shoxrux','Kamola','Otabek','Zarina','Jasur','Sevara','Ulugbek','Mohira','Timur','Laylo'];
-const COLORS = ['#7c5cff','#22e4ff','#b44cff','#ff5c8a','#ffb020','#3ddc97','#5c8aff','#ff7a45'];
-function rng(seed){ return () => (seed = (seed*16807) % 2147483647, (seed-1)/2147483646); }
-function botsFor(wid, progress){
-  const r = rng(wid*7919+13), used = new Set(), out=[];
-  for (let i=0;i<14;i++){
-    let n; do { n = NAMES[Math.floor(r()*NAMES.length)] } while(used.has(n)); used.add(n);
-    const full = Math.round((90000 - i*5200) * (0.8 + r()*0.4));
-    out.push({id:'b'+i, name:n + (r()>.5 ? '_'+Math.floor(r()*99) : ''), pts:Math.round(full*progress), color:COLORS[i%COLORS.length]});
-  }
-  return out;
-}
-async function fetchLeaderboard(which){
-  const ws = weekStart(), prog = Math.min(1, Math.max(.03, (local().getTime()-ws)/(7*DAY)));
-  const me = {id:'me', name:tgUser.first_name, pts:S.weekPts, color:'#22e4ff', me:true};
-  if (which === 'prev'){
-    const prevPts = S.history[weekId()-1] || 0;
-    return rank([...botsFor(weekId()-1, 1), {...me, pts:prevPts}]);
-  }
-  return rank([...botsFor(weekId(), prog), me]);
-}
-const rank = arr => arr.sort((a,b)=>b.pts-a.pts).map((p,i)=>({...p, pos:i+1}));
-
-/* ========== Render ========== */
 const $ = id => document.getElementById(id);
-const fmt = n => Math.floor(n).toLocaleString('ru-RU').replace(/,/g,' ');
+const fmt = n => Math.floor(n).toLocaleString('ru-RU').replace(/[\s,]/g, ' ');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(path, body) {
+  const r = await fetch(API_URL + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', 'X-Init-Data': tg?.initData || '' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Xato');
+  return j;
+}
+
+let S = null;          // serverdan kelgan holat
+let G = null;          // o'yin sozlamalari (serverdan)
+let pending = 0;       // hali serverga yuborilmagan bosishlar
 let lbMode = 'now';
 
-function render(){
-  ['balTop','balTap','sBal'].forEach(id => $(id).textContent = fmt(S.bal));
-  $('homeWeek').textContent = fmt(S.weekPts);
+/* ---------- Render ---------- */
+function setState(st) {
+  S = st; G = st.game;
+  // yuborilmagan bosishlarni ustiga qo'shamiz
+  S.bal += pending * G.per_tap; S.week_pts += pending * G.per_tap; S.taps += pending;
+  S.energy -= pending * G.per_tap; S.today_taps += pending;
+  render();
+}
+
+function render() {
+  ['balTop', 'balTap', 'sBal'].forEach(id => $(id).textContent = fmt(S.bal));
+  $('homeWeek').textContent = fmt(S.week_pts);
+  $('homeRank').textContent = '#' + S.rank;
   $('sTaps').textContent = fmt(S.taps);
-  $('sBest').textContent = S.best ? '#'+S.best : '—';
-  $('perTap').textContent = CONFIG.PER_TAP;
-  $('enTxt').textContent = Math.floor(S.energy); $('enMax').textContent = CONFIG.ENERGY_MAX;
-  $('enBar').style.width = (S.energy/CONFIG.ENERGY_MAX*100)+'%';
-  renderStreak(); renderTasks();
+  $('sBest').textContent = S.best ? '#' + S.best : '—';
+  $('perTap').textContent = G.per_tap;
+  $('enMax').textContent = G.energy_max;
+  renderEnergy(); renderStreak(); renderTasks();
 }
 
-function renderUser(){
-  const init = (tgUser.first_name||'U')[0].toUpperCase();
-  for (const id of ['avaTop','avaBig']){
-    $(id).innerHTML = tgUser.photo_url ? `<img src="${tgUser.photo_url}">` : init;
-  }
-  $('pName').textContent = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ');
-  $('pUser').textContent = tgUser.username ? '@'+tgUser.username : '';
-  $('refLink').value = refLink();
+function renderUser() {
+  const u = S.user, init = (u.name || 'U')[0].toUpperCase();
+  for (const id of ['avaTop', 'avaBig']) $(id).innerHTML = u.photo ? `<img src="${esc(u.photo)}">` : esc(init);
+  $('pName').textContent = u.name;
+  $('pUser').textContent = u.username ? '@' + u.username : '';
+  $('refLink').value = S.ref_link;
+  $('podium').innerHTML = [1, 0, 2].map(i => `
+    <div class="pod p${i + 1}"><div class="ico">${G.prizes[i].ico}</div>
+      <div class="pl">${i + 1}-O'RIN</div><div class="pz">${esc(G.prizes[i].name)}</div></div>`).join('');
 }
 
-function renderPodium(){
-  const order = [1,0,2];
-  $('podium').innerHTML = order.map(i => `
-    <div class="pod p${i+1}"><div class="ico">${CONFIG.PRIZES[i].ico}</div>
-      <div class="pl">${i+1}-O'RIN</div><div class="pz">${CONFIG.PRIZES[i].name}</div></div>`).join('');
+function renderEnergy() {
+  $('enTxt').textContent = Math.floor(S.energy);
+  $('enBar').style.width = (S.energy / G.energy_max * 100) + '%';
 }
 
-function renderStreak(){
-  const claimedToday = S.lastDaily === todayId();
-  const cur = claimedToday ? S.streak-1 : S.streak % 7;
-  $('streak').innerHTML = CONFIG.DAILY.map((v,i)=>{
-    const cls = i < (claimedToday ? S.streak%7||7 : S.streak%7) ? 'got' : (i===cur && !claimedToday ? 'today':'');
-    return `<div class="day ${cls}">${i+1}-kun<b>${v>=1000? v/1000+'k':v}</b></div>`;
+function renderStreak() {
+  $('streak').innerHTML = G.daily.map((v, i) => {
+    const cls = i < S.daily_filled ? 'got' : (i === S.daily_filled && !S.daily_claimed ? 'today' : '');
+    return `<div class="day ${cls}">${i + 1}-kun<b>${v >= 1000 ? v / 1000 + 'k' : v}</b></div>`;
   }).join('');
-  $('streakTxt').textContent = `${S.streak%7 || (S.streak?7:0)} / 7`;
+  $('streakTxt').textContent = `${S.daily_filled} / 7`;
   const b = $('dailyBtn');
-  b.disabled = claimedToday;
-  b.textContent = claimedToday ? 'Ertaga qaytib keling ✓' : `Bonusni olish · +${fmt(CONFIG.DAILY[S.streak%7])}`;
+  b.disabled = S.daily_claimed;
+  b.textContent = S.daily_claimed ? 'Ertaga qaytib keling ✓' : `Bonusni olish · +${fmt(G.daily[S.daily_filled % 7])}`;
 }
 
-function claimDaily(){
-  if (S.lastDaily === todayId()) return;
-  const amt = CONFIG.DAILY[S.streak % 7];
-  S.streak++; S.lastDaily = todayId();
-  haptic('medium'); toast(`+${fmt(amt)} UC kunlik bonus!`); earn(amt);
-}
-
-/* ----- Vazifalar ----- */
-function taskState(t){
-  const st = S.tasks[t.id] || {};
-  if (t.type==='taps')   return {prog:Math.min(S.todayTaps,t.goal), goal:t.goal, done:st.done};
-  if (t.type==='streak') return {prog:Math.min(S.streak,t.goal), goal:t.goal, done:st.done};
-  if (t.type==='timer')  return {prog:st.count||0, goal:t.limit, done:(st.count||0)>=t.limit};
-  return {prog:st.done?1:0, goal:1, done:st.done};
-}
-function renderTasks(){
-  $('taskList').innerHTML = CONFIG.TASKS.map(t=>{
-    const s = taskState(t);
-    const ready = (t.type==='taps'||t.type==='streak') && s.prog>=s.goal && !s.done;
-    let btn = s.done ? `<button class="btn done">✓</button>`
+function renderTasks() {
+  $('taskList').innerHTML = S.tasks.map(t => {
+    const ready = (t.type === 'taps' || t.type === 'streak') && t.prog >= t.goal && !t.done;
+    const label = {channel: 'Obuna', timer: 'Ochish', share: 'Ulashish'}[t.type];
+    const btn = t.done ? `<button class="btn done">✓</button>`
       : ready ? `<button class="btn grad" onclick="doTask('${t.id}')">Olish</button>`
-      : (t.type==='taps'||t.type==='streak') ? `<button class="btn ghost" onclick="go('${t.type==='taps'?'tap':'home'}')">O'tish</button>`
-      : `<button class="btn" id="tb-${t.id}" onclick="doTask('${t.id}')">${t.type==='timer'?'Ochish':t.type==='share'?'Ulashish':'Obuna'}</button>`;
-    const extra = t.type==='timer' ? ` · ${t.sec} soniya qoling` : '';
+      : !label ? `<button class="btn ghost" onclick="go('${t.type === 'taps' ? 'tap' : 'home'}')">O'tish</button>`
+      : `<button class="btn" id="tb-${t.id}" onclick="doTask('${t.id}')">${label}</button>`;
+    const extra = t.type === 'timer' ? ` · ${t.sec} soniya qoling` : '';
     return `<div class="task"><div class="t-ico">${t.ico}</div><div class="t-body">
-      <h4>${t.title}</h4>
-      <div class="t-meta"><b>+${fmt(t.reward)}</b><i class="uc sm"></i>· ${fmt(s.prog)}/${fmt(s.goal)}${extra}</div>
-      <div class="t-bar"><i style="width:${s.prog/s.goal*100}%"></i></div></div>${btn}</div>`;
+      <h4>${esc(t.title)}</h4>
+      <div class="t-meta"><b>+${fmt(t.reward)}</b><i class="uc sm"></i>· ${fmt(t.prog)}/${fmt(t.goal)}${extra}</div>
+      <div class="t-bar"><i style="width:${t.prog / t.goal * 100}%"></i></div></div>${btn}</div>`;
   }).join('');
 }
-function openLink(url){ if (tg?.openTelegramLink && url.startsWith('https://t.me/')) tg.openTelegramLink(url); else if (tg?.openLink) tg.openLink(url); else window.open(url,'_blank'); }
-function doTask(id){
-  const t = CONFIG.TASKS.find(x=>x.id===id), st = S.tasks[id] = S.tasks[id] || {};
-  if (t.type==='link'){
+
+/* ---------- Kunlik bonus ---------- */
+async function claimDaily() {
+  try {
+    const r = await api('/api/daily', {});
+    haptic('medium'); toast(`+${fmt(r.reward)} UC kunlik bonus!`); setState(r.state);
+  } catch (e) { toast(e.message); }
+}
+
+/* ---------- Vazifalar ---------- */
+function openLink(url) {
+  if (tg?.openTelegramLink && url.startsWith('https://t.me/')) tg.openTelegramLink(url);
+  else if (tg?.openLink) tg.openLink(url); else window.open(url, '_blank');
+}
+async function claimTask(id) {
+  try {
+    const r = await api('/api/task', { id });
+    haptic('medium'); toast(`+${fmt(r.reward)} UC`); setState(r.state);
+  } catch (e) { toast(e.message); render(); }
+}
+async function doTask(id) {
+  const t = S.tasks.find(x => x.id === id);
+  const btn = $('tb-' + id);
+  if (t.type === 'channel') {
+    if (btn.dataset.opened) return claimTask(id);       // 2-bosish — tekshirish
+    openLink(t.url); btn.dataset.opened = 1; btn.textContent = 'Tekshirish';
+  } else if (t.type === 'timer') {
+    try { await api('/api/task', { id, action: 'start' }); } catch (e) { return toast(e.message); }
     openLink(t.url);
-    // Haqiqiy tekshiruv: bot backend getChatMember orqali obunani tasdiqlashi kerak.
-    setTimeout(()=>{ st.done = true; toast(`+${fmt(t.reward)} UC`); earn(t.reward); }, 3000);
-  } else if (t.type==='timer'){
-    openLink(t.url);
-    const opened = Date.now(), btn = $('tb-'+id);
-    if (btn){ btn.disabled = true; btn.textContent = '...'; }
+    btn.disabled = true; btn.textContent = '...';
     const back = () => {
       if (document.visibilityState !== 'visible') return;
       document.removeEventListener('visibilitychange', back);
-      if (Date.now()-opened >= t.sec*1000){ st.count = (st.count||0)+1; toast(`+${fmt(t.reward)} UC`); earn(t.reward); }
-      else { toast(`Kamida ${t.sec} soniya qoling`); render(); }
+      claimTask(id);
     };
-    document.addEventListener('visibilitychange', back);
-    setTimeout(()=>{ if(document.visibilityState==='visible'){ document.removeEventListener('visibilitychange', back); render(); } }, 1500);
-  } else if (t.type==='share'){
-    shareRef(); setTimeout(()=>{ st.done = true; toast(`+${fmt(t.reward)} UC`); earn(t.reward); }, 1500);
+    setTimeout(() => document.addEventListener('visibilitychange', back), 500);
+  } else if (t.type === 'share') {
+    shareRef(); setTimeout(() => claimTask(id), 1500);
   } else {
-    st.done = true; haptic('medium'); toast(`+${fmt(t.reward)} UC`); earn(t.reward);
+    claimTask(id);
   }
-  save();
 }
 
-/* ----- Tap ----- */
+/* ---------- Tap ---------- */
 const orb = $('orb');
-orb.addEventListener('pointerdown', e=>{
-  if (S.energy < CONFIG.PER_TAP){ toast('Energiya tugadi ⚡'); return; }
-  S.energy -= CONFIG.PER_TAP; S.taps++; S.todayTaps++;
-  earn(CONFIG.PER_TAP); haptic('light');
-  orb.classList.add('hit'); setTimeout(()=>orb.classList.remove('hit'),80);
-  const f = document.createElement('div'); f.className='float'; f.textContent='+'+CONFIG.PER_TAP;
-  f.style.left=(e.clientX-14)+'px'; f.style.top=(e.clientY-20)+'px';
-  document.body.appendChild(f); setTimeout(()=>f.remove(),900);
+orb.addEventListener('pointerdown', e => {
+  if (!S) return;
+  if (S.energy < G.per_tap) { toast('Energiya tugadi ⚡'); return; }
+  pending++;
+  S.energy -= G.per_tap; S.bal += G.per_tap; S.week_pts += G.per_tap; S.taps++; S.today_taps++;
+  $('balTop').textContent = $('balTap').textContent = fmt(S.bal);
+  renderEnergy(); haptic('light');
+  orb.classList.add('hit'); setTimeout(() => orb.classList.remove('hit'), 80);
+  const f = document.createElement('div'); f.className = 'float'; f.textContent = '+' + G.per_tap;
+  f.style.left = (e.clientX - 14) + 'px'; f.style.top = (e.clientY - 20) + 'px';
+  document.body.appendChild(f); setTimeout(() => f.remove(), 900);
 });
-function regen(){
-  const now = Date.now(), dt = (now - S.lastT)/1000; S.lastT = now;
-  S.energy = Math.min(CONFIG.ENERGY_MAX, S.energy + dt*CONFIG.ENERGY_REGEN);
+let flushing = false;
+async function flushTaps() {
+  if (flushing || !pending) return;
+  flushing = true;
+  const n = Math.min(pending, 100); pending -= n;
+  try {
+    const r = await api('/api/tap', { n });
+    setState(r.state);
+  } catch (e) { pending += n; }
+  flushing = false;
 }
 
-/* ----- Top ----- */
-function lbView(v, el){
+/* ---------- Top ---------- */
+function lbView(v, el) {
   lbMode = v;
-  document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on', b===el));
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b === el));
   renderLB();
 }
-async function renderLB(){
-  const isPrize = lbMode==='prizes';
-  $('lb').style.display = isPrize ? 'none':'block';
-  $('prizeList').style.display = isPrize ? 'grid':'none';
-  $('meBox').style.display = isPrize ? 'none':'block';
-  if (isPrize){
-    $('lbTitle').textContent = 'SOVG\'ALAR'; $('lbSub').textContent = 'har hafta';
-    $('prizeList').innerHTML = CONFIG.PRIZES.map((p,i)=>`<div class="prize"><b>#${i+1}</b>${p.ico} ${p.name}</div>`).join('');
+const COLORS = ['#7c5cff', '#22e4ff', '#b44cff', '#ff5c8a', '#ffb020', '#3ddc97', '#5c8aff', '#ff7a45'];
+async function renderLB() {
+  const isPrize = lbMode === 'prizes';
+  $('lb').style.display = isPrize ? 'none' : 'block';
+  $('prizeList').style.display = isPrize ? 'grid' : 'none';
+  $('meBox').style.display = isPrize ? 'none' : 'block';
+  if (isPrize) {
+    $('lbTitle').textContent = "SOVG'ALAR"; $('lbSub').textContent = 'har hafta';
+    $('prizeList').innerHTML = G.prizes.map((p, i) => `<div class="prize"><b>#${i + 1}</b>${p.ico} ${esc(p.name)}</div>`).join('');
     return;
   }
-  const list = await fetchLeaderboard(lbMode);
-  const me = list.find(p=>p.me);
-  if (lbMode==='now'){
-    $('homeRank').textContent = '#'+me.pos;
-    if (me.pos<=10 && (!S.best || me.pos<S.best)){ S.best = me.pos; save(); }
+  await flushTaps();
+  let d;
+  try { d = await api('/api/top?w=' + lbMode); } catch (e) { return toast(e.message); }
+  $('lbTitle').textContent = lbMode === 'now' ? 'TOP 10 · BU HAFTA' : "O'TGAN HAFTA";
+  $('lbSub').innerHTML = `Jami: <b>${d.total}</b> o'yinchi`;
+  $('lb').innerHTML = d.top.length ? d.top.map(p => `
+    <li class="${p.me ? 'me' : ''}"><div class="pos">${p.pos}</div>
+      <div class="ava" style="background:${COLORS[p.id % COLORS.length]}">${p.photo ? `<img src="${esc(p.photo)}" style="width:100%;height:100%;border-radius:50%">` : esc((p.name || '?')[0].toUpperCase())}</div>
+      <div class="who"><b>${esc(p.name)}${p.me ? ' (siz)' : ''}</b><small>${G.prizes[p.pos - 1].ico} ${esc(G.prizes[p.pos - 1].name)}</small></div>
+      <div class="pts">${fmt(p.pts)}<i class="uc sm"></i></div></li>`).join('')
+    : `<li class="muted" style="justify-content:center">Hali hech kim yo'q — birinchi bo'ling!</li>`;
+  const me = d.me;
+  $('meBox').innerHTML = me.pos <= 10 && me.pts > 0
+    ? `<div class="row-h"><div><div class="muted">Sizning o'rningiz</div><b class="brand" style="font-size:22px">#${me.pos}</b></div><div style="text-align:right;color:var(--lime);font-weight:800">${lbMode === 'now' ? "Top-10 dasiz! 🔥" : "Sovg'a qo'lga kiritildi 🎉"}</div></div>`
+    : `<div class="row-h"><div><div class="muted">Sizning o'rningiz</div><b class="brand" style="font-size:22px">${me.pts ? '#' + me.pos : '—'}</b></div>${me.gap ? `<div style="text-align:right"><div class="muted">Top-10 gacha</div><b style="color:var(--cyan)">${fmt(me.gap)} UC</b></div>` : ''}</div>
+       ${lbMode === 'now' ? `<button class="btn grad wide" style="margin-top:12px" onclick="go('tap')">Ochko yig'ish</button>` : ''}`;
+}
+
+/* ---------- Taymer (har soniya) ---------- */
+function tick() {
+  if (!S) return;
+  S.energy = Math.min(G.energy_max, S.energy + G.regen);
+  renderEnergy();
+  const left = Math.max(0, S.week_ends - Date.now());
+  if (left === 0) return load();                       // yangi hafta boshlandi
+  $('tD').textContent = Math.floor(left / 864e5);
+  $('tH').textContent = String(Math.floor(left / 36e5) % 24).padStart(2, '0');
+  $('tM').textContent = String(Math.floor(left / 6e4) % 60).padStart(2, '0');
+  $('tS').textContent = String(Math.floor(left / 1e3) % 60).padStart(2, '0');
+}
+
+/* ---------- Navigatsiya / yordamchi ---------- */
+function go(p) {
+  document.querySelectorAll('.page').forEach(x => x.classList.toggle('on', x.id === 'p-' + p));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+  if (p === 'top') renderLB();
+  haptic('soft'); window.scrollTo(0, 0);
+}
+function shareRef() {
+  const text = "ULTRACOIN da UC yig'ib, haftalik Top-10 ga kir va sovg'a ol! 🚀";
+  const url = `https://t.me/share/url?url=${encodeURIComponent(S.ref_link)}&text=${encodeURIComponent(text)}`;
+  tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url, '_blank');
+}
+function copyRef() { navigator.clipboard?.writeText(S.ref_link); toast('Havola nusxalandi ✓'); }
+let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2000); }
+
+/* ---------- Ishga tushirish ---------- */
+async function load() {
+  try {
+    setState(await api('/api/me'));
+    renderUser();
+    $('gate').style.display = 'none';
+  } catch (e) {
+    $('gate').style.display = 'grid';
+    $('gateMsg').textContent = e.message;
   }
-  $('lbTitle').textContent = lbMode==='now' ? 'TOP 10 · BU HAFTA' : 'O\'TGAN HAFTA';
-  $('lbSub').innerHTML = `Jami: <b>${list.length}</b> o'yinchi`;
-  $('lb').innerHTML = list.slice(0,10).map(p=>`
-    <li class="${p.me?'me':''}"><div class="pos">${p.pos}</div>
-      <div class="ava" style="background:${p.color}">${p.name[0].toUpperCase()}</div>
-      <div class="who"><b>${p.me?p.name+' (siz)':p.name}</b><small>${CONFIG.PRIZES[p.pos-1].ico} ${CONFIG.PRIZES[p.pos-1].name}</small></div>
-      <div class="pts">${fmt(p.pts)}<i class="uc sm"></i></div></li>`).join('');
-  const gap = me.pos>10 ? list[9].pts - me.pts + 1 : 0;
-  $('meBox').innerHTML = me.pos<=10
-    ? `<div class="row-h"><div><div class="muted">Sizning o'rningiz</div><b class="brand" style="font-size:22px">#${me.pos}</b></div><div style="text-align:right;color:var(--lime);font-weight:800">${lbMode==='now'?'Top-10 dasiz! 🔥':'Sovg\'a qo\'lga kiritildi 🎉'}</div></div>`
-    : `<div class="row-h"><div><div class="muted">Sizning o'rningiz</div><b class="brand" style="font-size:22px">#${me.pos}</b></div><div style="text-align:right"><div class="muted">Top-10 gacha</div><b style="color:var(--cyan)">${fmt(gap)} UC</b></div></div>
-       ${lbMode==='now'?'<button class="btn grad wide" style="margin-top:12px" onclick="go(\'tap\')">Ochko yig\'ish</button>':''}`;
 }
-
-/* ----- Taymer ----- */
-function tick(){
-  rollover(); regen();
-  const left = weekStart() + 7*DAY - local().getTime();
-  const d = Math.floor(left/DAY), h = Math.floor(left/36e5)%24, m = Math.floor(left/6e4)%60, s = Math.floor(left/1e3)%60;
-  $('tD').textContent = d; $('tH').textContent = String(h).padStart(2,'0');
-  $('tM').textContent = String(m).padStart(2,'0'); $('tS').textContent = String(s).padStart(2,'0');
-  $('enTxt').textContent = Math.floor(S.energy);
-  $('enBar').style.width = (S.energy/CONFIG.ENERGY_MAX*100)+'%';
-}
-
-/* ----- Navigatsiya / yordamchi ----- */
-function go(p){
-  document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on', x.id==='p-'+p));
-  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on', b.dataset.p===p));
-  if (p==='top') renderLB();
-  haptic('soft'); window.scrollTo(0,0);
-}
-const refLink = () => `https://t.me/${CONFIG.BOT_USERNAME}?start=ref_${tgUser.id}`;
-function shareRef(){
-  const text = 'ULTRACOIN da UC yig\'ib, haftalik Top-10 ga kir va sovg\'a ol! 🚀';
-  const url = `https://t.me/share/url?url=${encodeURIComponent(refLink())}&text=${encodeURIComponent(text)}`;
-  tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url,'_blank');
-}
-function copyRef(){ navigator.clipboard?.writeText(refLink()); toast('Havola nusxalandi ✓'); }
-let tt; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),1800); }
-
-/* ----- Ishga tushirish ----- */
-rollover(); regen(); save();
-renderUser(); renderPodium(); render(); renderLB(); tick();
+load();
 setInterval(tick, 1000);
-setInterval(save, 5000);
-document.addEventListener('visibilitychange', save);
+setInterval(flushTaps, 2000);
+document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flushTaps());
 </script>
 </body>
 </html>
