@@ -56,15 +56,15 @@ DEFAULT_CONFIG = {
     "ref_bonus": 2000,
     "prizes": [               # 1..10-o'rin
         {"ico": "🏆", "name": "Oltin kubok + 1 oy Premium"},
-        {"ico": "💎", "name": "Olmos sovg'a + 50 000 UC"},
-        {"ico": "🎁", "name": "Sirli quti + 30 000 UC"},
-        {"ico": "⭐", "name": "20 000 UC"},
-        {"ico": "⭐", "name": "15 000 UC"},
-        {"ico": "⭐", "name": "10 000 UC"},
-        {"ico": "✨", "name": "7 000 UC"},
-        {"ico": "✨", "name": "5 000 UC"},
-        {"ico": "✨", "name": "3 000 UC"},
-        {"ico": "✨", "name": "2 000 UC"},
+        {"ico": "💎", "name": "Olmos sovg'a + 50 000 UltraCoin"},
+        {"ico": "🎁", "name": "Sirli quti + 30 000 UltraCoin"},
+        {"ico": "⭐", "name": "20 000 UltraCoin"},
+        {"ico": "⭐", "name": "15 000 UltraCoin"},
+        {"ico": "⭐", "name": "10 000 UltraCoin"},
+        {"ico": "✨", "name": "7 000 UltraCoin"},
+        {"ico": "✨", "name": "5 000 UltraCoin"},
+        {"ico": "✨", "name": "3 000 UltraCoin"},
+        {"ico": "✨", "name": "2 000 UltraCoin"},
     ],
     # Vazifa turlari:
     #   channel — kanalga obuna (bot kanalda admin bo'lishi kerak), maydon: channel="@kanal"
@@ -78,15 +78,17 @@ DEFAULT_CONFIG = {
         {"id": "share", "ico": "📤", "title": "Botni do'stga ulashing", "reward": 400, "type": "share"},
     ],
     "welcome_text": (
-        "🎄 <b>UltraCoin — Hammasi tekin!</b>\n\n"
-        "🎁 Vazifalarni bajaring, <b>UC tanga</b> yig'ing va haftalik "
-        "<b>Top-10</b> ga kirib sovg'alarni yutib oling.\n\n"
-        "🪙 Har kuni tanga\n"
-        "📦 Kunlik bonus\n"
-        "🏆 Har dushanba — yangi g'oliblar\n\n"
-        "👇 Boshlash uchun tugmani bosing"
+        '<tg-emoji emoji-id="5449857802593901902">🎄</tg-emoji> <b>UltraCoin — Hammasi tekin!</b>\n\n'
+        '<tg-emoji emoji-id="5393265462370932787">🎁</tg-emoji> Vazifalarni bajaring, <b>UltraCoin</b> yig\'ing va haftalik '
+        '<b>Top-10</b> ga kirib sovg\'alarni yutib oling.\n\n'
+        '<tg-emoji emoji-id="4918086107695940770">🪙</tg-emoji> Har kuni tanga\n'
+        '<tg-emoji emoji-id="6005639597332110711">📦</tg-emoji> Kunlik bonus\n'
+        '<tg-emoji emoji-id="5469691948681961086">🏆</tg-emoji> Har dushanba — yangi g\'oliblar\n\n'
+        '<tg-emoji emoji-id="5278263456707942882">👇</tg-emoji> Boshlash uchun tugmani bosing'
     ),
-    "welcome_button": "🚀 UltraCoin'ni ochish",
+    "welcome_button": "UltraCoin'ni ochish",
+    "button_style": "success",           # primary (ko'k) | success (yashil) | danger (qizil) | "" (oddiy)
+    "button_emoji_id": "5449857802593901902",  # tugmadagi custom emoji ID (bo'sh = yo'q)
     "welcome_photo": "",      # Telegram file_id (botga /setphoto izohli rasm yuborib o'rnatiladi)
 }
 TASK_TYPES = {"channel", "timer", "taps", "share", "streak"}
@@ -491,6 +493,10 @@ async def api_admin_save(request):
         c["tasks"] = tasks
     if "welcome_text" in b:
         c["welcome_text"] = str(b["welcome_text"])[:1000]
+    if "button_style" in b:
+        c["button_style"] = b["button_style"] if b["button_style"] in ("primary", "success", "danger") else ""
+    if "button_emoji_id" in b:
+        c["button_emoji_id"] = "".join(ch for ch in str(b["button_emoji_id"]) if ch.isdigit())[:32]
     if "welcome_button" in b:
         c["welcome_button"] = str(b["welcome_button"])[:60] or "Ochish"
     if b.get("reset_photo"):
@@ -609,9 +615,13 @@ def make_app() -> web.Application:
 bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode="HTML"))
 router = Router()
 
-def open_kb(text="🚀 ULTRACOIN ni ochish", page=""):
+def open_kb(text="UltraCoin'ni ochish", page=""):
+    c = cfg()
     url = WEBAPP_URL + (f"#{page}" if page else "")
-    return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=text, web_app=WebAppInfo(url=url))]])
+    btn = InlineKeyboardButton(text=text, web_app=WebAppInfo(url=url),
+                               style=c.get("button_style") or None,
+                               icon_custom_emoji_id=c.get("button_emoji_id") or None)
+    return InlineKeyboardMarkup(inline_keyboard=[[btn]])
 
 @router.message(CommandStart())
 async def cmd_start(m: Message, command: CommandObject):
@@ -633,7 +643,7 @@ async def cmd_start(m: Message, command: CommandObject):
         db.commit()
         try:
             await bot.send_message(ref, f"🎉 <b>{html.escape(m.from_user.full_name)}</b> sizning havolangiz orqali qo'shildi! "
-                                        f"+{b:,} UC".replace(",", " "))
+                                        f"+{b:,} UltraCoin".replace(",", " "))
         except Exception:
             pass
     await send_welcome(m)
@@ -644,7 +654,11 @@ async def send_welcome(m: Message):
     photo = c.get("welcome_photo") or (FSInputFile(WELCOME_IMAGE) if WELCOME_IMAGE.exists() else None)
     if not photo:
         return await m.answer(c["welcome_text"], reply_markup=kb)
-    msg = await m.answer_photo(photo, caption=c["welcome_text"], reply_markup=kb)
+    try:
+        msg = await m.answer_photo(photo, caption=c["welcome_text"], reply_markup=kb)
+    except Exception:
+        log.exception("Kutib olish rasmini yuborib bo'lmadi")
+        return await m.answer(c["welcome_text"], reply_markup=kb)
     if not c.get("welcome_photo"):           # fayl bir marta yuklanadi, keyin file_id bilan tez yuboriladi
         c2 = deepcopy(c)
         c2["welcome_photo"] = msg.photo[-1].file_id
@@ -655,7 +669,7 @@ def top_text(w: int, title: str) -> str:
     if not rows:
         return f"{title}\n\nHali hech kim yo'q."
     prizes = cfg()["prizes"]
-    lines = [f"{i + 1}. {prizes[i]['ico']} {html.escape(r['name'] or '')} — {r['pts']:,} UC".replace(",", " ")
+    lines = [f"{i + 1}. {prizes[i]['ico']} {html.escape(r['name'] or '')} — {r['pts']:,} UltraCoin".replace(",", " ")
              for i, r in enumerate(rows)]
     return f"{title}\n\n" + "\n".join(lines)
 
@@ -694,7 +708,7 @@ async def cmd_winners(m: Message):
     for r in rows:
         u = get_user(r["user_id"])
         uname = f"@{u['username']}" if u["username"] else f"<a href='tg://user?id={u['id']}'>{html.escape(u['name'] or '')}</a>"
-        lines.append(f"{r['pos']}. {uname} (<code>{u['id']}</code>) — {r['pts']} UC → {html.escape(r['prize'])}")
+        lines.append(f"{r['pos']}. {uname} (<code>{u['id']}</code>) — {r['pts']} UltraCoin → {html.escape(r['prize'])}")
     await m.answer("🎁 <b>O'tgan hafta g'oliblari</b>\n\n" + "\n".join(lines))
 
 # ============================================================

@@ -244,7 +244,7 @@ textarea.inp{min-height:110px;resize:vertical;font-weight:500}
     <div class="hero">
       <div class="tag"><i></i>HAFTALIK TURNIR</div>
       <h1>Top-10 ga kir —<br>sovg'ani ol</h1>
-      <p>Har dushanba 00:00 da reyting yangilanadi. Eng ko'p UC yig'gan 10 kishi sovg'a oladi.</p>
+      <p>Har dushanba 00:00 da reyting yangilanadi. Eng ko'p UltraCoin yig'gan 10 kishi sovg'a oladi.</p>
       <div class="timer" id="timer">
         <div><b id="tD">0</b><small>kun</small></div>
         <div><b id="tH">00</b><small>soat</small></div>
@@ -291,7 +291,7 @@ textarea.inp{min-height:110px;resize:vertical;font-weight:500}
   <section class="page" id="p-tap">
     <div class="tap-wrap">
       <div class="tap-score"><i class="uc"></i><span id="balTap">0</span></div>
-      <div class="tap-sub">Har bir bosish = <b id="perTap">1</b> UC · haftalik reytingga qo'shiladi</div>
+      <div class="tap-sub">Har bir bosish = <b id="perTap">1</b> UltraCoin · haftalik reytingga qo'shiladi</div>
       <div class="orb" id="orb"><div class="ring"></div><div class="core"><span>U</span></div></div>
       <div class="energy card">
         <div class="lbl"><span>⚡ Energiya</span><span><span id="enTxt">0</span> / <span id="enMax">0</span></span></div>
@@ -379,8 +379,8 @@ textarea.inp{min-height:110px;resize:vertical;font-weight:500}
         <div class="g2">
           <label class="fld"><span>Maks. energiya</span><input class="inp" type="number" id="cEnergy"></label>
           <label class="fld"><span>Energiya tiklanishi (soniyasiga)</span><input class="inp" type="number" step="0.1" id="cRegen"></label>
-          <label class="fld"><span>Har bosish = UC</span><input class="inp" type="number" id="cPerTap"></label>
-          <label class="fld"><span>Do'st taklif bonusi (UC)</span><input class="inp" type="number" id="cRef"></label>
+          <label class="fld"><span>Har bosish = UltraCoin</span><input class="inp" type="number" id="cPerTap"></label>
+          <label class="fld"><span>Do'st taklif bonusi (UltraCoin)</span><input class="inp" type="number" id="cRef"></label>
         </div>
         <div class="fld"><span>Kunlik bonus (1–7 kun)</span><div class="g7" id="cDaily"></div></div>
       </div>
@@ -389,8 +389,12 @@ textarea.inp{min-height:110px;resize:vertical;font-weight:500}
 
     <div class="adm" id="a-welcome">
       <div class="card">
-        <label class="fld"><span>/start matni (HTML: &lt;b&gt;qalin&lt;/b&gt;, &lt;i&gt;qiya&lt;/i&gt;)</span><textarea class="inp" id="cWText" style="min-height:200px"></textarea></label>
+        <label class="fld"><span>/start matni (HTML: &lt;b&gt;qalin&lt;/b&gt;, custom emoji: &lt;tg-emoji emoji-id="ID"&gt;🎁&lt;/tg-emoji&gt;)</span><textarea class="inp" id="cWText" style="min-height:200px"></textarea></label>
         <label class="fld"><span>Tugma yozuvi</span><input class="inp" id="cWBtn"></label>
+        <div class="g2">
+          <label class="fld"><span>Tugma rangi</span><select class="inp" id="cBStyle"><option value="success">🟢 Yashil</option><option value="primary">🔵 Ko'k</option><option value="danger">🔴 Qizil</option><option value="">⚪ Oddiy</option></select></label>
+          <label class="fld"><span>Tugma emoji ID</span><input class="inp" id="cBEmoji" placeholder="5449857802593901902"></label>
+        </div>
         <div class="hint">🖼 Rasmni almashtirish: botga rasmni <code>/setphoto</code> izohi bilan yuboring. <span id="wPhotoInfo"></span></div>
       </div>
       <div class="save-bar"><button class="btn grad wide" onclick="saveCfg('welcome')">💾 Saqlash</button></div>
@@ -525,7 +529,7 @@ function renderTasks() {
 async function claimDaily() {
   try {
     const r = await api('/api/daily', {});
-    haptic('medium'); toast(`+${fmt(r.reward)} UC kunlik bonus!`); setState(r.state);
+    haptic('medium'); toast(`+${fmt(r.reward)} UltraCoin kunlik bonus!`); setState(r.state);
   } catch (e) { toast(e.message); }
 }
 
@@ -537,7 +541,7 @@ function openLink(url) {
 async function claimTask(id) {
   try {
     const r = await api('/api/task', { id });
-    haptic('medium'); toast(`+${fmt(r.reward)} UC`); setState(r.state);
+    haptic('medium'); toast(`+${fmt(r.reward)} UltraCoin`); setState(r.state);
   } catch (e) { toast(e.message); render(); }
 }
 async function doTask(id) {
@@ -620,7 +624,7 @@ async function renderLB() {
   const me = d.me;
   $('meBox').innerHTML = me.pos <= 10 && me.pts > 0
     ? `<div class="row-h"><div><div class="muted">Sizning o'rningiz</div><b class="brand" style="font-size:22px">#${me.pos}</b></div><div style="text-align:right;color:var(--lime);font-weight:800">${lbMode === 'now' ? "Top-10 dasiz! 🔥" : "Sovg'a qo'lga kiritildi 🎉"}</div></div>`
-    : `<div class="row-h"><div><div class="muted">Sizning o'rningiz</div><b class="brand" style="font-size:22px">${me.pts ? '#' + me.pos : '—'}</b></div>${me.gap ? `<div style="text-align:right"><div class="muted">Top-10 gacha</div><b style="color:var(--cyan)">${fmt(me.gap)} UC</b></div>` : ''}</div>
+    : `<div class="row-h"><div><div class="muted">Sizning o'rningiz</div><b class="brand" style="font-size:22px">${me.pts ? '#' + me.pos : '—'}</b></div>${me.gap ? `<div style="text-align:right"><div class="muted">Top-10 gacha</div><b style="color:var(--cyan)">${fmt(me.gap)} UltraCoin</b></div>` : ''}</div>
        ${lbMode === 'now' ? `<button class="btn grad wide" style="margin-top:12px" onclick="go('tap')">Ochko yig'ish</button>` : ''}`;
 }
 
@@ -646,7 +650,7 @@ function go(p) {
   haptic('soft'); window.scrollTo(0, 0);
 }
 function shareRef() {
-  const text = "ULTRACOIN da UC yig'ib, haftalik Top-10 ga kir va sovg'a ol! 🚀";
+  const text = "UltraCoin yig'ib, haftalik Top-10 ga kir va sovg'a ol! 🚀";
   const url = `https://t.me/share/url?url=${encodeURIComponent(S.ref_link)}&text=${encodeURIComponent(text)}`;
   tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url, '_blank');
 }
@@ -686,7 +690,7 @@ async function loadAdmin() {
   $('admStats').innerHTML = [
     ['👥', 'Foydalanuvchilar', s.users], ['🆕', 'Oxirgi 24 soat', '+' + s.new_today],
     ['🔥', 'Bu hafta faol', s.active_week], ['🤝', 'Taklif orqali', s.refs],
-    ['🪙', 'Jami UC', fmt(s.total_uc)], ['⛔', 'Bloklangan', s.banned],
+    ['🪙', 'Jami UltraCoin', fmt(s.total_uc)], ['⛔', 'Bloklangan', s.banned],
   ].map(([i, l, v]) => `<div class="stat"><small>${i} ${l}</small><b>${v}</b></div>`).join('');
   renderAdmTasks();
   $('admPrizes').innerHTML = c.prizes.map((p, i) => `
@@ -695,7 +699,7 @@ async function loadAdmin() {
       <input class="inp" data-pi="${i}" data-k="name" value="${esc(p.name)}"></div></div>`).join('');
   $('cEnergy').value = c.energy_max; $('cRegen').value = c.regen; $('cPerTap').value = c.per_tap; $('cRef').value = c.ref_bonus;
   $('cDaily').innerHTML = c.daily.map((v, i) => `<input class="inp" type="number" data-di="${i}" value="${v}" title="${i + 1}-kun">`).join('');
-  $('cWText').value = c.welcome_text; $('cWBtn').value = c.welcome_button;
+  $('cWText').value = c.welcome_text; $('cWBtn').value = c.welcome_button; $('cBStyle').value = c.button_style || ''; $('cBEmoji').value = c.button_emoji_id || '';
   $('wPhotoInfo').textContent = c.has_custom_photo ? 'Hozir: yuklangan rasm.' : 'Hozir: assets/welcome.jpg';
 }
 function renderAdmTasks() {
@@ -713,7 +717,7 @@ function renderAdmTasks() {
           <button class="mini" onclick="moveTask(${i},1)" ${i < A.config.tasks.length - 1 ? '' : 'disabled'}>↓</button>
           <button class="mini red" onclick="delTask(${i})">O'chirish</button></div></div>
       <div class="hd"><input class="inp" data-ti="${i}" data-k="ico" value="${esc(t.ico)}"><input class="inp" data-ti="${i}" data-k="title" value="${esc(t.title)}" placeholder="Vazifa nomi"></div>
-      ${f('reward', 'Mukofot (UC)', 'number')}${extra}</div>`;
+      ${f('reward', 'Mukofot (UltraCoin)', 'number')}${extra}</div>`;
   }).join('') || '<div class="card muted" style="margin-bottom:10px;text-align:center">Vazifa yo\'q</div>';
 }
 function readTasks() {
@@ -744,7 +748,7 @@ async function saveCfg(part) {
   }
   if (part === 'game') payload = {energy_max: $('cEnergy').value, regen: $('cRegen').value, per_tap: $('cPerTap').value,
     ref_bonus: $('cRef').value, daily: [...document.querySelectorAll('[data-di]')].map(x => x.value)};
-  if (part === 'welcome') payload = {welcome_text: $('cWText').value, welcome_button: $('cWBtn').value};
+  if (part === 'welcome') payload = {welcome_text: $('cWText').value, welcome_button: $('cWBtn').value, button_style: $('cBStyle').value, button_emoji_id: $('cBEmoji').value};
   try {
     await api('/api/admin/config', {config: payload});
     toast('Saqlandi ✓'); haptic('medium');
@@ -758,12 +762,12 @@ async function loadUsers() {
       <small>${u.username ? '@' + esc(u.username) + ' · ' : ''}ID ${u.id}</small>
       <small>🪙 ${fmt(u.bal)} · hafta ${fmt(u.week_pts)} · 👥 ${u.refs}</small></div>
       <div style="display:flex;flex-direction:column;gap:5px">
-        <button class="mini ok" onclick="userBal(${u.id})">± UC</button>
+        <button class="mini ok" onclick="userBal(${u.id})">± UltraCoin</button>
         <button class="mini ${u.banned ? '' : 'red'}" onclick="userBan(${u.id},${!u.banned})">${u.banned ? 'Ochish' : 'Bloklash'}</button></div></div>`).join('')
     || '<div class="muted" style="text-align:center">Topilmadi</div>';
 }
 async function userBal(id) {
-  const v = prompt('Qancha UC qo\'shish kerak? (ayirish uchun minus: -500)');
+  const v = prompt('Qancha UltraCoin qo\'shish kerak? (ayirish uchun minus: -500)');
   if (!v || isNaN(+v)) return;
   try { await api('/api/admin/user', {id, add: +v}); toast('Bajarildi ✓'); loadUsers(); } catch (e) { toast(e.message); }
 }
@@ -775,7 +779,7 @@ async function loadWinners() {
   let d; try { d = await api('/api/admin/winners'); } catch (e) { return toast(e.message); }
   const who = u => u.username ? `<a style="color:var(--cyan)" onclick="openLink('https://t.me/${esc(u.username)}')">@${esc(u.username)}</a>` : `ID ${u.id}`;
   const list = (rows, prize) => rows.length ? rows.map(u => `
-    <div class="urow"><div class="pos">${u.pos}</div><div class="who"><b>${esc(u.name)}</b><small>${who(u)} · ${fmt(u.pts)} UC</small>
+    <div class="urow"><div class="pos">${u.pos}</div><div class="who"><b>${esc(u.name)}</b><small>${who(u)} · ${fmt(u.pts)} UltraCoin</small>
     ${prize ? `<small>🎁 ${esc(u.prize)}</small>` : ''}</div></div>`).join('') : '<div class="muted">Hali yo\'q</div>';
   $('admWinners').innerHTML = `
     <div class="sec" style="margin-top:0">O'tgan hafta g'oliblari — sovg'a berish kerak</div><div class="card">${list(d.prev, true)}</div>
