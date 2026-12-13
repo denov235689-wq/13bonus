@@ -94,7 +94,7 @@ DEFAULT_CONFIG = {
                  "👇 Hoziroq qo'shiling, bu bepul!"),
         "button": "🎁 Sovg'ani olish",
     },
-    "tgs": {"intro": "assets/tgs/intro.tgs", "trophy": "assets/tgs/trophy.tgs", "auction": "assets/tgs/auction.tgs"},
+    "tgs": {k: f"assets/tgs/{k}.tgs" for k in ("intro", "trophy", "auction", "premium", "stars", "navcoin")},  # index.html ichida tayyor
     "captcha": True,       # birinchi kirishda kapcha
     "device_limit": True,  # 1 qurilma = 1 hisob
     "post_templates": [
@@ -114,7 +114,7 @@ DEFAULT_CONFIG = {
 }
 TASK_TYPES = {"channel", "timer", "taps", "share", "streak", "invite"}
 DAILY_TYPES = {"timer", "taps", "invite"}
-TGS_SLOTS = {"intro", "coin", "daily", "trophy", "auction", "empty", "stars", "premium"}
+TGS_SLOTS = {"intro", "coin", "navcoin", "daily", "trophy", "auction", "empty", "stars", "premium"}
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("ultracoin")
@@ -170,7 +170,7 @@ def seed_items():
     if db.execute("SELECT COUNT(*) FROM items").fetchone()[0] or meta_get("seeded"):
         return
     for title, f in (("Teddy Bear", "teddy"), ("Rocket", "rocket"), ("Sirli gift", "gift")):
-        if (ASSETS / "gifts" / f"{f}.tgs").exists():
+        if True:   # TGS index.html ichida joylangan
             db.execute("INSERT INTO items(title,kind,media,rarity,created) VALUES(?,?,?,?,?)",
                        (title, "gift", f"assets/gifts/{f}.tgs", "", time.time()))
     meta_set("seeded", 1)
