@@ -95,7 +95,7 @@ DEFAULT_CONFIG = {
                  "👇 Hoziroq qo'shiling, bu bepul!"),
         "button": "🎁 Sovg'ani olish",
     },
-    "tgs": {k: f"assets/tgs/{k}.tgs" for k in ("intro", "trophy", "auction", "premium", "stars", "navcoin", "daily", "nav_auction", "tapfx")},  # index.html ichida tayyor
+    "tgs": {k: f"assets/tgs/{k}.tgs" for k in ("intro", "trophy", "auction", "premium", "stars", "navcoin", "daily", "nav_auction", "tapfx", "nav_tasks", "share", "rating")},  # index.html ichida tayyor
     "captcha": True,       # birinchi kirishda kapcha
     "device_limit": True,  # 1 qurilma = 1 hisob
     "post_templates": [
@@ -115,7 +115,7 @@ DEFAULT_CONFIG = {
 }
 TASK_TYPES = {"channel", "timer", "taps", "share", "streak", "invite"}
 DAILY_TYPES = {"timer", "taps", "invite"}
-TGS_SLOTS = {"intro", "coin", "navcoin", "nav_auction", "tapfx", "daily", "trophy", "auction", "empty", "stars", "premium"}
+TGS_SLOTS = {"intro", "coin", "navcoin", "nav_auction", "nav_tasks", "share", "rating", "tapfx", "daily", "trophy", "auction", "empty", "stars", "premium"}
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("ultracoin")
