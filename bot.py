@@ -269,6 +269,8 @@ def update_cfg(**kw):
 
 seed_items()
 seed_items_v2()
+if cfg().get("adsgram_task") == "task-65272" and not meta_get("adsgram_off"):   # Adsgram rad etdi — blokni o'chiramiz
+    _c = deepcopy(cfg()); _c["adsgram_task"] = ""; save_cfg(_c); meta_set("adsgram_off", 1)
 
 # ---------- Foydalanuvchilar ----------
 def get_user(uid): return q1("SELECT * FROM users WHERE id=?", uid)
