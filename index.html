@@ -191,6 +191,35 @@ body::after{ /* nozik setka */
   box-shadow:0 0 0 5px var(--bg2),0 8px 24px rgba(124,92,255,.7)}
 
 .gate{position:fixed;inset:0;z-index:90;display:grid;place-items:center;text-align:center;background:var(--bg)}
+/* ---------- Admin ---------- */
+.adm-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.adm-tabs::-webkit-scrollbar{display:none}
+.adm-tabs button{flex:none;border:1px solid var(--card-b);background:var(--card);color:var(--dim);font:700 12px 'Manrope';padding:9px 13px;border-radius:12px;cursor:pointer}
+.adm-tabs button.on{background:linear-gradient(90deg,var(--ultra),var(--ultra2));color:#fff;border-color:transparent}
+.adm{display:none}.adm.on{display:block}
+.fld{display:block;margin-bottom:12px}
+.fld>span{display:block;font-size:12px;color:var(--dim);margin-bottom:5px;font-weight:600}
+.inp{width:100%;border:1px solid var(--card-b);background:rgba(0,0,0,.3);color:var(--text);border-radius:12px;padding:11px 12px;font:600 14px 'Manrope';outline:none;user-select:text;-webkit-user-select:text}
+.inp:focus{border-color:var(--ultra)}
+textarea.inp{min-height:110px;resize:vertical;font-weight:500}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g7{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.g7 .inp{padding:9px 6px;text-align:center;font-size:13px}
+.st-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.st-grid .stat{text-align:left;padding:14px}
+.st-grid .stat b{font-size:20px}
+.tcard{border:1px solid var(--card-b);border-radius:16px;padding:12px;margin-bottom:10px;background:rgba(0,0,0,.18)}
+.tcard .hd{display:flex;gap:8px;margin-bottom:10px}
+.tcard .hd .inp:first-child{width:52px;flex:none;text-align:center;padding:10px 4px}
+.mini{border:0;cursor:pointer;border-radius:10px;padding:8px 11px;font:700 12px 'Manrope';background:rgba(255,255,255,.08);color:var(--text)}
+.mini.red{background:rgba(239,68,68,.15);color:#ff7b7b}
+.mini.ok{background:rgba(182,255,59,.12);color:var(--lime)}
+.urow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--card-b)}
+.urow:first-child{border-top:0}
+.urow .who small{display:block}
+.save-bar{position:sticky;bottom:96px;margin-top:14px;z-index:5}
+.hint{font-size:12px;color:var(--dim);line-height:1.5;margin-top:6px}
+.hint code{background:rgba(255,255,255,.08);padding:1px 5px;border-radius:5px}
 .toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-90px);padding:12px 18px;border-radius:14px;background:#fff;color:#0b0820;font-weight:800;font-size:14px;z-index:99;transition:transform .3s;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .toast.on{transform:translate(-50%,0)}
 </style>
@@ -306,7 +335,84 @@ body::after{ /* nozik setka */
       <div class="muted">Do'stingiz shu havola orqali kirsa, ikkalangiz ham bonus olasiz.</div>
       <div class="ref"><input id="refLink" readonly><button class="btn" onclick="copyRef()">Nusxa</button></div>
     </div>
+    <button class="btn grad wide" id="adminBtn" style="display:none;margin-top:14px" onclick="go('admin')">⚙️ Admin panel</button>
   </section>
+  <!-- ===================== ADMIN ===================== -->
+  <section class="page" id="p-admin">
+    <div class="row-h" style="margin:4px 4px 14px"><h3 class="brand" style="font-size:16px">⚙️ ADMIN PANEL</h3><button class="mini" onclick="go('profile')">← Orqaga</button></div>
+    <div class="adm-tabs" id="admTabs">
+      <button class="on" data-t="stat">📊 Statistika</button>
+      <button data-t="tasks">📋 Vazifalar</button>
+      <button data-t="prizes">🏆 Sovg'alar</button>
+      <button data-t="game">🎮 O'yin</button>
+      <button data-t="welcome">👋 Kutib olish</button>
+      <button data-t="users">👥 Foydalanuvchilar</button>
+      <button data-t="winners">🎁 G'oliblar</button>
+      <button data-t="send">📨 Xabar yuborish</button>
+    </div>
+
+    <div class="adm on" id="a-stat"><div class="st-grid" id="admStats"></div></div>
+
+    <div class="adm" id="a-tasks">
+      <div id="admTasks"></div>
+      <div class="g2">
+        <select class="inp" id="newTaskType">
+          <option value="channel">📣 Kanalga obuna</option>
+          <option value="timer">🔗 Havolani ochish</option>
+          <option value="taps">👆 N marta bosish</option>
+          <option value="streak">🔥 N kun ketma-ket</option>
+          <option value="share">📤 Ulashish</option>
+        </select>
+        <button class="btn ghost" onclick="addTask()">+ Vazifa qo'shish</button>
+      </div>
+      <div class="hint">Kanal vazifasi ishlashi uchun botni o'sha kanalga <b>admin</b> qiling, keyin "Tekshirish" tugmasini bosing.</div>
+      <div class="save-bar"><button class="btn grad wide" onclick="saveCfg('tasks')">💾 Vazifalarni saqlash</button></div>
+    </div>
+
+    <div class="adm" id="a-prizes">
+      <div class="card" id="admPrizes"></div>
+      <div class="save-bar"><button class="btn grad wide" onclick="saveCfg('prizes')">💾 Sovg'alarni saqlash</button></div>
+    </div>
+
+    <div class="adm" id="a-game">
+      <div class="card">
+        <div class="g2">
+          <label class="fld"><span>Maks. energiya</span><input class="inp" type="number" id="cEnergy"></label>
+          <label class="fld"><span>Energiya tiklanishi (soniyasiga)</span><input class="inp" type="number" step="0.1" id="cRegen"></label>
+          <label class="fld"><span>Har bosish = UC</span><input class="inp" type="number" id="cPerTap"></label>
+          <label class="fld"><span>Do'st taklif bonusi (UC)</span><input class="inp" type="number" id="cRef"></label>
+        </div>
+        <div class="fld"><span>Kunlik bonus (1–7 kun)</span><div class="g7" id="cDaily"></div></div>
+      </div>
+      <div class="save-bar"><button class="btn grad wide" onclick="saveCfg('game')">💾 Saqlash</button></div>
+    </div>
+
+    <div class="adm" id="a-welcome">
+      <div class="card">
+        <label class="fld"><span>/start matni (HTML: &lt;b&gt;qalin&lt;/b&gt;, &lt;i&gt;qiya&lt;/i&gt;)</span><textarea class="inp" id="cWText" style="min-height:200px"></textarea></label>
+        <label class="fld"><span>Tugma yozuvi</span><input class="inp" id="cWBtn"></label>
+        <div class="hint">🖼 Rasmni almashtirish: botga rasmni <code>/setphoto</code> izohi bilan yuboring. <span id="wPhotoInfo"></span></div>
+      </div>
+      <div class="save-bar"><button class="btn grad wide" onclick="saveCfg('welcome')">💾 Saqlash</button></div>
+    </div>
+
+    <div class="adm" id="a-users">
+      <div class="ref" style="margin:0 0 10px"><input class="inp" id="uQ" placeholder="ID, @username yoki ism"><button class="btn" onclick="loadUsers()">Qidirish</button></div>
+      <div class="card" id="admUsers"></div>
+    </div>
+
+    <div class="adm" id="a-winners"><div id="admWinners"></div></div>
+
+    <div class="adm" id="a-send">
+      <div class="card">
+        <label class="fld"><span>Barcha foydalanuvchilarga xabar (HTML mumkin)</span><textarea class="inp" id="bText"></textarea></label>
+        <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:12px"><input type="checkbox" id="bBtn" checked> Ilovani ochish tugmasini qo'shish</label>
+        <button class="btn grad wide" onclick="sendBroadcast()">📨 Yuborish</button>
+        <div class="hint" id="bStatus"></div>
+      </div>
+    </div>
+  </section>
+
 </div>
 
 <!-- Pastki menyu -->
@@ -536,6 +642,7 @@ function go(p) {
   document.querySelectorAll('.page').forEach(x => x.classList.toggle('on', x.id === 'p-' + p));
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
   if (p === 'top') renderLB();
+  if (p === 'admin') { document.querySelectorAll('.nav button')[4].classList.add('on'); loadAdmin(); }
   haptic('soft'); window.scrollTo(0, 0);
 }
 function shareRef() {
@@ -547,16 +654,149 @@ function copyRef() { navigator.clipboard?.writeText(S.ref_link); toast('Havola n
 let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2000); }
 
 /* ---------- Ishga tushirish ---------- */
+let booted = false;
 async function load() {
   try {
     setState(await api('/api/me'));
     renderUser();
+    $('adminBtn').style.display = S.is_admin ? 'block' : 'none';
     $('gate').style.display = 'none';
+    if (!booted) { booted = true; const h = location.hash.slice(1); if (h === 'top' || (h === 'admin' && S.is_admin)) go(h); }
   } catch (e) {
     $('gate').style.display = 'grid';
     $('gateMsg').textContent = e.message;
   }
 }
+/* =========================================================
+   ADMIN PANEL (faqat .env dagi ADMIN_IDS uchun ko'rinadi)
+   ========================================================= */
+let A = null;   // admin sozlamalari
+const TYPE_NAMES = {channel: '📣 Kanalga obuna', timer: '🔗 Havolani ochish', taps: '👆 N marta bosish', streak: '🔥 N kun ketma-ket', share: '📤 Ulashish'};
+document.querySelectorAll('#admTabs button').forEach(b => b.onclick = () => admTab(b.dataset.t));
+function admTab(t) {
+  document.querySelectorAll('#admTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.querySelectorAll('.adm').forEach(x => x.classList.toggle('on', x.id === 'a-' + t));
+  if (t === 'users') loadUsers();
+  if (t === 'winners') loadWinners();
+  if (t === 'stat') loadAdmin();
+}
+async function loadAdmin() {
+  try { A = await api('/api/admin'); } catch (e) { return toast(e.message); }
+  const s = A.stats, c = A.config;
+  $('admStats').innerHTML = [
+    ['👥', 'Foydalanuvchilar', s.users], ['🆕', 'Oxirgi 24 soat', '+' + s.new_today],
+    ['🔥', 'Bu hafta faol', s.active_week], ['🤝', 'Taklif orqali', s.refs],
+    ['🪙', 'Jami UC', fmt(s.total_uc)], ['⛔', 'Bloklangan', s.banned],
+  ].map(([i, l, v]) => `<div class="stat"><small>${i} ${l}</small><b>${v}</b></div>`).join('');
+  renderAdmTasks();
+  $('admPrizes').innerHTML = c.prizes.map((p, i) => `
+    <div class="fld"><span>${i + 1}-o'rin</span><div style="display:flex;gap:8px">
+      <input class="inp" style="width:56px;text-align:center" data-pi="${i}" data-k="ico" value="${esc(p.ico)}">
+      <input class="inp" data-pi="${i}" data-k="name" value="${esc(p.name)}"></div></div>`).join('');
+  $('cEnergy').value = c.energy_max; $('cRegen').value = c.regen; $('cPerTap').value = c.per_tap; $('cRef').value = c.ref_bonus;
+  $('cDaily').innerHTML = c.daily.map((v, i) => `<input class="inp" type="number" data-di="${i}" value="${v}" title="${i + 1}-kun">`).join('');
+  $('cWText').value = c.welcome_text; $('cWBtn').value = c.welcome_button;
+  $('wPhotoInfo').textContent = c.has_custom_photo ? 'Hozir: yuklangan rasm.' : 'Hozir: assets/welcome.jpg';
+}
+function renderAdmTasks() {
+  $('admTasks').innerHTML = A.config.tasks.map((t, i) => {
+    const f = (k, label, type = 'text', ph = '') => `<label class="fld"><span>${label}</span><input class="inp" type="${type}" data-ti="${i}" data-k="${k}" value="${esc(t[k] ?? '')}" placeholder="${ph}"></label>`;
+    let extra = '';
+    if (t.type === 'channel') extra = `<div style="display:flex;gap:8px;align-items:flex-end">${f('channel', 'Kanal', 'text', '@kanal_nomi')}<button class="mini" style="margin-bottom:12px" onclick="checkChannel(${i})">Tekshirish</button></div>`;
+    if (t.type === 'timer') extra = f('url', 'Havola', 'url', 'https://...') + `<div class="g2">${f('sec', 'Necha soniya qolish', 'number')}${f('limit', 'Kuniga necha marta', 'number')}</div>`;
+    if (t.type === 'taps') extra = f('goal', 'Necha marta bosish (bugun)', 'number');
+    if (t.type === 'streak') extra = f('goal', 'Necha kun ketma-ket', 'number');
+    return `<div class="tcard">
+      <div class="row-h" style="margin-bottom:8px"><small class="muted">${TYPE_NAMES[t.type]}</small>
+        <div style="display:flex;gap:6px">
+          <button class="mini" onclick="moveTask(${i},-1)" ${i ? '' : 'disabled'}>↑</button>
+          <button class="mini" onclick="moveTask(${i},1)" ${i < A.config.tasks.length - 1 ? '' : 'disabled'}>↓</button>
+          <button class="mini red" onclick="delTask(${i})">O'chirish</button></div></div>
+      <div class="hd"><input class="inp" data-ti="${i}" data-k="ico" value="${esc(t.ico)}"><input class="inp" data-ti="${i}" data-k="title" value="${esc(t.title)}" placeholder="Vazifa nomi"></div>
+      ${f('reward', 'Mukofot (UC)', 'number')}${extra}</div>`;
+  }).join('') || '<div class="card muted" style="margin-bottom:10px;text-align:center">Vazifa yo\'q</div>';
+}
+function readTasks() {
+  document.querySelectorAll('[data-ti]').forEach(el => { A.config.tasks[el.dataset.ti][el.dataset.k] = el.value; });
+}
+function addTask() {
+  readTasks();
+  const type = $('newTaskType').value;
+  const base = {channel: {ico: '📣', title: "Kanalga obuna bo'ling", channel: '@'}, timer: {ico: '🔗', title: 'Sahifani oching', url: 'https://', sec: 10, limit: 1},
+    taps: {ico: '👆', title: 'Bugun 500 marta bosing', goal: 500}, streak: {ico: '🔥', title: '7 kun ketma-ket kiring', goal: 7}, share: {ico: '📤', title: "Botni do'stga ulashing"}}[type];
+  A.config.tasks.push({id: '', type, reward: 500, ...base});
+  renderAdmTasks();
+  window.scrollTo(0, document.body.scrollHeight);
+}
+function delTask(i) { if (!confirm("Vazifani o'chirasizmi?")) return; readTasks(); A.config.tasks.splice(i, 1); renderAdmTasks(); }
+function moveTask(i, d) { readTasks(); const t = A.config.tasks; [t[i], t[i + d]] = [t[i + d], t[i]]; renderAdmTasks(); }
+async function checkChannel(i) {
+  readTasks();
+  try { const r = await api('/api/admin/check-channel', {channel: A.config.tasks[i].channel}); toast(r.msg); } catch (e) { toast(e.message); }
+}
+async function saveCfg(part) {
+  let payload = {};
+  if (part === 'tasks') { readTasks(); payload.tasks = A.config.tasks; }
+  if (part === 'prizes') {
+    payload.prizes = A.config.prizes.map((p, i) => ({
+      ico: document.querySelector(`[data-pi="${i}"][data-k="ico"]`).value,
+      name: document.querySelector(`[data-pi="${i}"][data-k="name"]`).value }));
+  }
+  if (part === 'game') payload = {energy_max: $('cEnergy').value, regen: $('cRegen').value, per_tap: $('cPerTap').value,
+    ref_bonus: $('cRef').value, daily: [...document.querySelectorAll('[data-di]')].map(x => x.value)};
+  if (part === 'welcome') payload = {welcome_text: $('cWText').value, welcome_button: $('cWBtn').value};
+  try {
+    await api('/api/admin/config', {config: payload});
+    toast('Saqlandi ✓'); haptic('medium');
+    await loadAdmin(); setState(await api('/api/me')); renderUser();
+  } catch (e) { toast(e.message); }
+}
+async function loadUsers() {
+  let d; try { d = await api('/api/admin/users?q=' + encodeURIComponent($('uQ').value)); } catch (e) { return toast(e.message); }
+  $('admUsers').innerHTML = d.users.map(u => `
+    <div class="urow"><div class="who"><b>${esc(u.name)}${u.banned ? ' ⛔' : ''}</b>
+      <small>${u.username ? '@' + esc(u.username) + ' · ' : ''}ID ${u.id}</small>
+      <small>🪙 ${fmt(u.bal)} · hafta ${fmt(u.week_pts)} · 👥 ${u.refs}</small></div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <button class="mini ok" onclick="userBal(${u.id})">± UC</button>
+        <button class="mini ${u.banned ? '' : 'red'}" onclick="userBan(${u.id},${!u.banned})">${u.banned ? 'Ochish' : 'Bloklash'}</button></div></div>`).join('')
+    || '<div class="muted" style="text-align:center">Topilmadi</div>';
+}
+async function userBal(id) {
+  const v = prompt('Qancha UC qo\'shish kerak? (ayirish uchun minus: -500)');
+  if (!v || isNaN(+v)) return;
+  try { await api('/api/admin/user', {id, add: +v}); toast('Bajarildi ✓'); loadUsers(); } catch (e) { toast(e.message); }
+}
+async function userBan(id, banned) {
+  if (!confirm(banned ? 'Bloklaysizmi? U reytingdan chiqadi.' : 'Blokdan chiqarasizmi?')) return;
+  try { await api('/api/admin/user', {id, banned}); toast('Bajarildi ✓'); loadUsers(); } catch (e) { toast(e.message); }
+}
+async function loadWinners() {
+  let d; try { d = await api('/api/admin/winners'); } catch (e) { return toast(e.message); }
+  const who = u => u.username ? `<a style="color:var(--cyan)" onclick="openLink('https://t.me/${esc(u.username)}')">@${esc(u.username)}</a>` : `ID ${u.id}`;
+  const list = (rows, prize) => rows.length ? rows.map(u => `
+    <div class="urow"><div class="pos">${u.pos}</div><div class="who"><b>${esc(u.name)}</b><small>${who(u)} · ${fmt(u.pts)} UC</small>
+    ${prize ? `<small>🎁 ${esc(u.prize)}</small>` : ''}</div></div>`).join('') : '<div class="muted">Hali yo\'q</div>';
+  $('admWinners').innerHTML = `
+    <div class="sec" style="margin-top:0">O'tgan hafta g'oliblari — sovg'a berish kerak</div><div class="card">${list(d.prev, true)}</div>
+    <div class="sec">Hozirgi Top-10</div><div class="card">${list(d.now, false)}</div>`;
+}
+let bTimer;
+async function sendBroadcast() {
+  const text = $('bText').value.trim();
+  if (!text) return toast('Xabar yozing');
+  if (!confirm('Barcha foydalanuvchilarga yuborilsinmi?')) return;
+  try { await api('/api/admin/broadcast', {text, button: $('bBtn').checked}); } catch (e) { return toast(e.message); }
+  toast('Yuborish boshlandi'); $('bText').value = '';
+  clearInterval(bTimer);
+  bTimer = setInterval(async () => {
+    const s = await api('/api/admin/broadcast', {status: 1}).catch(() => null);
+    if (!s) return;
+    $('bStatus').textContent = `Yuborildi: ${s.sent} / ${s.total} · xato: ${s.failed}${s.running ? ' …' : ' ✓ tugadi'}`;
+    if (!s.running) clearInterval(bTimer);
+  }, 1500);
+}
+
 load();
 setInterval(tick, 1000);
 setInterval(flushTaps, 2000);
