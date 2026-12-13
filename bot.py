@@ -101,6 +101,8 @@ DEFAULT_CONFIG = {
     },
     "tgs": {k: f"assets/tgs/{k}.tgs" for k in ("intro", "trophy", "auction", "premium", "stars", "navcoin", "daily", "nav_auction", "tapfx", "nav_tasks", "share", "rating")},  # index.html ichida tayyor
     "monetag_tag": "",     # Monetag SDK skripti: <script src=".../sdk.js" data-zone="123" data-sdk="show_123">
+    "richads_pub": "",     # RichAds pubId (bo'sh — o'chiq)
+    "richads_app": "",     # RichAds appId
     "monetag_reward": 300, # har bir ko'rilgan reklama uchun UltraCoin
     "monetag_daily": 10,   # kuniga bitta foydalanuvchiga maksimal
     "adsgram_task": "",  # Adsgram Task blok ID (task-123), bo'sh — reklama o'chiq
@@ -454,8 +456,8 @@ def state(uid, missing=None):
                                     "tgs", "intro_seconds")},
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
-        "monetag": {**monetag_parse(c.get("monetag_tag", "")), "reward": c.get("monetag_reward", 0),
-                    "left": max(0, c.get("monetag_daily", 0) - ad_today(uid, "ad_watch"))} if monetag_parse(c.get("monetag_tag", "")) else None,
+        "monetag": {**ad_net(c), "reward": c.get("monetag_reward", 0),
+                    "left": max(0, c.get("monetag_daily", 0) - ad_today(uid, "ad_watch"))} if ad_net(c) else None,
     }
 
 # ============================================================
@@ -597,11 +599,20 @@ def monetag_parse(tag):
     fn = re.search(r'data-sdk\s*=\s*["\'](show_\d+)["\']', tag or "")
     return {"src": "https://" + src.group(1), "zone": zone.group(1), "fn": fn.group(1)} if src and zone and fn else {}
 
+def ad_net(c):
+    """Qaysi reklama tarmog'i ulangan: Monetag yoki RichAds"""
+    m = monetag_parse(c.get("monetag_tag", ""))
+    if m:
+        return {"net": "monetag", **m}
+    if c.get("richads_pub") and c.get("richads_app"):
+        return {"net": "richads", "pub": c["richads_pub"], "app": c["richads_app"]}
+    return {}
+
 async def api_adwatch(request):
     """Monetag reklamasi ko'rildi — mukofot (kunlik limit bilan)"""
     uid = await auth(request)
     c = cfg()
-    if not monetag_parse(c.get("monetag_tag", "")):
+    if not ad_net(c):
         raise ApiError("Reklama o'chirilgan")
     if ad_today(uid, "ad_watch") >= c.get("monetag_daily", 0):
         raise ApiError("Bugungi limit tugadi")
@@ -891,6 +902,12 @@ async def api_admin_save(request):
         if t and not monetag_parse(t):
             raise ApiError("Monetag kodi noto'g'ri — dashboarddagi <script ...> ni to'liq qo'ying")
         c["monetag_tag"] = t
+    for k in ("richads_pub", "richads_app"):
+        if k in b:
+            v = str(b[k] or "").strip()
+            if v and not v.isdigit():
+                raise ApiError("RichAds pubId va appId faqat raqam bo'ladi")
+            c[k] = v
     for k in ("adsgram_reward", "adsgram_daily", "monetag_reward", "monetag_daily"):
         if k in b:
             c[k] = _int(b[k], 0)
