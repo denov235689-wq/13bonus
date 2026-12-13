@@ -7,6 +7,7 @@ ULTRACOIN — Telegram bot + mini ilova serveri (bitta fayl).
 Hamma narsa ADMIN PANELdan boshqariladi: botda /admin yoki ilova → Profil → Admin panel.
 """
 import asyncio
+import base64
 import gzip
 import html
 import json
@@ -94,7 +95,7 @@ DEFAULT_CONFIG = {
                  "👇 Hoziroq qo'shiling, bu bepul!"),
         "button": "🎁 Sovg'ani olish",
     },
-    "tgs": {k: f"assets/tgs/{k}.tgs" for k in ("intro", "trophy", "auction", "premium", "stars", "navcoin")},  # index.html ichida tayyor
+    "tgs": {k: f"assets/tgs/{k}.tgs" for k in ("intro", "trophy", "auction", "premium", "stars", "navcoin", "daily", "nav_auction", "tapfx")},  # index.html ichida tayyor
     "captcha": True,       # birinchi kirishda kapcha
     "device_limit": True,  # 1 qurilma = 1 hisob
     "post_templates": [
@@ -114,7 +115,7 @@ DEFAULT_CONFIG = {
 }
 TASK_TYPES = {"channel", "timer", "taps", "share", "streak", "invite"}
 DAILY_TYPES = {"timer", "taps", "invite"}
-TGS_SLOTS = {"intro", "coin", "navcoin", "daily", "trophy", "auction", "empty", "stars", "premium"}
+TGS_SLOTS = {"intro", "coin", "navcoin", "nav_auction", "tapfx", "daily", "trophy", "auction", "empty", "stars", "premium"}
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("ultracoin")
@@ -343,8 +344,25 @@ BOT_USERNAME = ""
 
 def ref_link(uid): return f"https://t.me/{BOT_USERNAME}?start=ref_{uid}"
 
+_inline_cache: dict = {}
+
+def inline_file(path):
+    """Admin yuklagan TGS/rasmni JSON ichida yuboradi (proksi orqali alohida fayl so'rovi shart emas)."""
+    if not path:
+        return None
+    f = BASE / path.split("?")[0]
+    if not f.exists() or not f.is_file() or f.stat().st_size > 400_000:
+        return None
+    key = (str(f), f.stat().st_mtime)
+    if key not in _inline_cache:
+        b64 = base64.b64encode(f.read_bytes()).decode()
+        ext = f.suffix.lower().lstrip(".")
+        _inline_cache[key] = b64 if ext == "tgs" else f"data:image/{'jpeg' if ext == 'jpg' else ext};base64,{b64}"
+    return _inline_cache[key]
+
 def item_dict(r):
-    return {"id": r["id"], "title": r["title"], "kind": r["kind"], "media": r["media"], "rarity": r["rarity"]}
+    return {"id": r["id"], "title": r["title"], "kind": r["kind"], "media": r["media"], "rarity": r["rarity"],
+            "data": inline_file(r["media"])}
 
 def state(uid, missing=None):
     u, c = get_user(uid), cfg()
@@ -482,6 +500,7 @@ async def api_me(request):
         db.execute("UPDATE users SET lang=? WHERE id=?", (lang, uid)); db.commit()
     st = state(uid, await missing_channels(uid))
     st["device_blocked"] = device_owner(request, uid) not in (None, uid)
+    st["tgs_data"] = {k: inline_file(v) for k, v in cfg()["tgs"].items() if "?v=" in v}
     st["need_captcha"] = bool(cfg().get("captcha")) and not get_user(uid)["verified"] and not is_admin(uid)
     return web.json_response(st)
 
