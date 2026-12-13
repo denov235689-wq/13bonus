@@ -101,6 +101,8 @@ DEFAULT_CONFIG = {
     },
     "tgs": {k: f"assets/tgs/{k}.tgs" for k in ("intro", "trophy", "auction", "premium", "stars", "navcoin", "daily", "nav_auction", "tapfx", "nav_tasks", "share", "rating")},  # index.html ichida tayyor
     "monetag_tag": "",     # Monetag SDK skripti: <script src=".../sdk.js" data-zone="123" data-sdk="show_123">
+    "tads_app": "",        # TADS app key (bo'sh — o'chiq)
+    "tads_widget": "",     # TADS Fullscreen Banner widget ID
     "richads_pub": "",     # RichAds pubId (bo'sh — o'chiq)
     "richads_app": "",     # RichAds appId
     "monetag_reward": 300, # har bir ko'rilgan reklama uchun UltraCoin
@@ -601,6 +603,8 @@ def monetag_parse(tag):
 
 def ad_net(c):
     """Qaysi reklama tarmog'i ulangan: Monetag yoki RichAds"""
+    if c.get("tads_app") and c.get("tads_widget"):
+        return {"net": "tads", "key": c["tads_app"], "widget": c["tads_widget"]}
     m = monetag_parse(c.get("monetag_tag", ""))
     if m:
         return {"net": "monetag", **m}
@@ -902,6 +906,12 @@ async def api_admin_save(request):
         if t and not monetag_parse(t):
             raise ApiError("Monetag kodi noto'g'ri — dashboarddagi <script ...> ni to'liq qo'ying")
         c["monetag_tag"] = t
+    for k in ("tads_app", "tads_widget"):
+        if k in b:
+            v = str(b[k] or "").strip()
+            if v and not all(ch.isalnum() or ch in "-_" for ch in v):
+                raise ApiError("TADS kalit/widget ID noto'g'ri")
+            c[k] = v[:80]
     for k in ("richads_pub", "richads_app"):
         if k in b:
             v = str(b[k] or "").strip()
