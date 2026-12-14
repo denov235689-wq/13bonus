@@ -78,6 +78,7 @@ DEFAULT_CONFIG = {
              "levels": {"easy": [0.9, 24], "mid": [0.8, 18], "hard": [0.66, 12]}},   # [o'tish ehtimoli, yo'laklar soni]
     "theme": "aurora",     # dizayn: "aurora" (yangi) yoki "classic"
     "bigwin_min": 1000,    # «Katta yutuqlar» lentasiga chiqadigan eng kichik yutuq
+    "spin_pay_pct": 65,    # yutuqlar jadvali foizi (100 = to'liq). Kamaytirsangiz, yutuqlar kamayadi
     "scatter_w": 1.7,      # BONUS (scatter) belgisining ehtimol og'irligi
     "scatter_need": 3,     # nechta BONUS tushsa free spin beriladi
     "fs_count": 10,        # beriladigan free spin soni (bonus ichida yana tushsa +5)
@@ -814,11 +815,14 @@ def spin_info(u):
     c = cfg()
     used = u["spin_used"] if u["spin_day"] == day_id() else 0
     return {"free": max(0, c.get("spin_daily", 0) - used), "bonus": u["spins"] or 0, "fs": u["fs"] or 0,
-            "symbols": [x[0] for x in c["spin_grid"]] + ["scatter"], "pays": [x[2] for x in c["spin_grid"]],
+            "symbols": [x[0] for x in c["spin_grid"]] + ["scatter"], "pays": [[pay_scale(v) for v in x[2]] for x in c["spin_grid"]],
             "friend": c.get("spin_friend", 0), "price": c.get("bonus_price", 0), "mult": c.get("fs_mult", 1),
             "need": c.get("scatter_need", 3), "fs_count": c.get("fs_count", 10)}
 
 GRID_C, GRID_R, GRID_MIN = 6, 5, 8
+
+def pay_scale(v):
+    return int(round(v * cfg().get("spin_pay_pct", 100) / 100))
 
 def grid_spin(syms, scatter_w=0.0):
     """6×5 maydon: 8+ bir xil belgi qayerda bo'lsa ham yutadi, yutganlar yo'qolib ustidan yangisi tushadi.
@@ -833,7 +837,7 @@ def grid_spin(syms, scatter_w=0.0):
         flat = [x for col in g for x in col]
         cnt = {i: flat.count(i) for i in set(flat) if i != SC}
         winners = [i for i, n in cnt.items() if n >= GRID_MIN]
-        pay = sum(syms[i][2][0 if cnt[i] < 10 else 1 if cnt[i] < 12 else 2] for i in winners)
+        pay = sum(pay_scale(syms[i][2][0 if cnt[i] < 10 else 1 if cnt[i] < 12 else 2]) for i in winners)
         steps.append({"g": flat, "new": new, "win": [k for k, x in enumerate(flat) if x in winners], "pay": pay})
         if not winners:
             break
@@ -1446,6 +1450,8 @@ async def api_admin_save(request):
     for k in ("advent_start", "advent_end"):
         if k in b and _ord(b[k]):
             c[k] = str(b[k])[:10]
+    if "spin_pay_pct" in b:
+        c["spin_pay_pct"] = _int(b["spin_pay_pct"], 10, 300)
     for k in ("bonus_price", "fs_count", "fs_mult", "scatter_need"):
         if k in b:
             c[k] = _int(b[k], 0, 10**9)
