@@ -1418,7 +1418,7 @@ async function fsBig(n) {   // BONUS tushdi — katta yozuv
   let el = $('usFsBig');
   if (!el) { document.body.insertAdjacentHTML('beforeend', '<div class="us-fsbig" id="usFsBig"><div></div></div>'); el = $('usFsBig'); }
   el.firstElementChild.innerHTML = `<img src="${asset('assets/scatter.webp')}" alt=""><b>${L('fs_won').replace('{n}', n)}</b><small>${L('fs_mult').replace('{m}', S.spin.fsx)}</small>`;
-  haptic('heavy'); el.classList.add('on'); await sleep(2200); el.classList.remove('on'); await sleep(350);
+  haptic('heavy'); sfxFreeSpin(); el.classList.add('on'); await sleep(2200); el.classList.remove('on'); await sleep(350);
 }
 async function buyBonus() {
   const sp = S.spin;
@@ -1524,7 +1524,7 @@ async function openAdvent(el) {
   let pop = $('giftPop');
   if (!pop) { document.body.insertAdjacentHTML('beforeend', '<div class="gift-pop" id="giftPop" onclick="this.classList.remove(\'on\')"><div class="rays"></div><div class="gp"></div></div>'); pop = $('giftPop'); }
   pop.querySelector('.gp').innerHTML = `<div class="gi">${advIcon(r.kind)}</div><b>${advLabel(r.kind, r.amount)}</b><small>${L('adv_' + r.kind)}</small><button class="btn">OK</button>`;
-  pop.classList.add('on'); confetti(160); haptic('heavy');
+  pop.classList.add('on'); confetti(160); haptic('heavy'); if (r.kind === 'fs') sfxFreeSpin();
   await new Promise(res => pop.addEventListener('click', res, {once: true}));
   rewardFx(r, $('advent'));
   advBusy = false;
@@ -1636,7 +1636,7 @@ function renderGoals() {
   requestAnimationFrame(() => requestAnimationFrame(() => { $('glBar').style.width = pct + '%'; }));
 }
 async function claimGoal(n, el) {
-  try { const r = await api('/api/refgoal', {n}); haptic('heavy'); toast(`🏅 ${r.kind === 'coins' ? '+' + fmt(r.amount) + ' UltraCoin' : '+' + r.amount + ' ' + L('adv_' + r.kind)}`); rewardFx(r, el, true); }
+  try { const r = await api('/api/refgoal', {n}); haptic('heavy'); if (r.kind === 'fs') sfxFreeSpin(); toast(`🏅 ${r.kind === 'coins' ? '+' + fmt(r.amount) + ' UltraCoin' : '+' + r.amount + ' ' + L('adv_' + r.kind)}`); rewardFx(r, el, true); }
   catch (e) { toast(e.message); }
 }
 /* ===== Maxsus taklif ===== */
@@ -1693,8 +1693,22 @@ function musicPlay() {
   slotAudio.play().catch(() => {});   // brauzer ruxsat bermasa — keyingi bosishda qayta uriniladi
 }
 function musicStop() { slotAudio?.pause(); }
+/* free spin tovushi: tushganda va olinganda; musiqa shu paytda pasayadi */
+let sfxFs = null, sfxReady = false, sfxBusy = false;
+function sfxInit() { if (!sfxFs) { sfxFs = new Audio(asset('assets/sfx_freespin.mp3')); sfxFs.preload = 'auto'; sfxFs.volume = .9; } }
+function sfxUnlock() {   // brauzer keyinchalik o'zi ovoz chiqarishi uchun birinchi bosishda "ochib" qo'yamiz
+  if (sfxReady) return; sfxInit(); sfxReady = true;
+  sfxFs.muted = true; sfxFs.play().then(() => { if (!sfxBusy) { sfxFs.pause(); sfxFs.currentTime = 0; } sfxFs.muted = false; }).catch(() => { sfxReady = false; sfxFs.muted = false; });
+}
+function sfxFreeSpin() {
+  if (!musicOn) return; sfxInit();
+  if (slotAudio) slotAudio.volume = .1;
+  sfxBusy = true; sfxFs.muted = false; sfxFs.currentTime = 0; sfxFs.play().catch(() => {});
+  sfxFs.onended = () => { sfxBusy = false; if (slotAudio) slotAudio.volume = .35; };
+  setTimeout(() => { if (slotAudio) slotAudio.volume = .35; }, 3600);
+}
 function toggleMusic() { musicOn = !musicOn; localStorage.setItem('music', musicOn ? '1' : '0'); musicBtn(); musicOn ? musicPlay() : musicStop(); haptic('soft'); }
-document.addEventListener('pointerdown', () => { if (page === 'game' && musicOn && slotAudio?.paused) musicPlay(); }, true);
+document.addEventListener('pointerdown', () => { sfxUnlock(); if (page === 'game' && musicOn && slotAudio?.paused) musicPlay(); }, true);
 document.addEventListener('visibilitychange', () => { document.hidden ? musicStop() : musicPlay(); });
 /* ===== Stavka va avto-aylantirish ===== */
 let autoOn = false, spinBet = +localStorage.getItem('spinBet') || 0;
