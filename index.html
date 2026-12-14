@@ -1680,7 +1680,7 @@ async function prepSyms() {
 }
 const symHtml = x => x === 'scatter' ? `<img class="us-img us-sc" src="${asset('assets/scatter.webp')}" alt="BONUS">` : x.startsWith('tgs:') ? (SYMIMG[x.slice(4)] ? `<img class="us-img" src="${SYMIMG[x.slice(4)]}" alt="">` : '🎁') : x;
 function usLive(k) {   // yutgan katakda TGS jonlanadi
-  const cell = $('usGrid').children[k], x = S.spin.symbols[+cell.dataset.s];
+  const cell = $('usGrid').children[k], x = S.spin.symbols[+cell.dataset.sym];
   if (!x || !x.startsWith('tgs:')) return;
   cell.innerHTML = media('emb:' + x.slice(4) + '.tgs', symHtml(x)); mountTgs(cell);
 }
@@ -1688,7 +1688,7 @@ function usDraw(g, fresh = [], win = []) {
   const sym = S.spin.symbols;
   $('usGrid').innerHTML = g.map((x, k) => {
     const c = k / 5 | 0, r = k % 5, drop = fresh.includes(k);
-    return `<div class="us-c${drop ? ' drop' : ''}${win.includes(k) ? ' win' : ''}" data-s="${x}" style="grid-column:${c + 1};grid-row:${r + 1};${drop ? `animation-delay:${c * 55 + (4 - r) * 35}ms` : ''}">${symHtml(sym[x])}</div>`;
+    return `<div class="us-c${drop ? ' drop' : ''}${win.includes(k) ? ' win' : ''}" data-sym="${x}" style="grid-column:${c + 1};grid-row:${r + 1};${drop ? `animation-delay:${c * 55 + (4 - r) * 35}ms` : ''}">${symHtml(sym[x])}</div>`;
   }).join('');
 }
 function renderSpin() {
@@ -2053,7 +2053,7 @@ function rSubs() {
     <div class="g2"><label class="fld"><span>Nomi (tugmada)</span><input class="inp" data-s="${i}" data-k="title" value="${esc(c.title)}"></label>
     <label class="fld"><span>Havola (yopiq kanal uchun)</span><input class="inp" data-s="${i}" data-k="url" value="${esc(c.url)}" placeholder="ixtiyoriy"></label></div></div>`).join('') || '<div class="card empty" style="margin-bottom:10px">Majburiy obuna o\'chirilgan</div>';
 }
-function readSubs() { document.querySelectorAll('[data-s]').forEach(el => A.config.required[el.dataset.s][el.dataset.k] = el.value); return A.config.required; }
+function readSubs() { document.querySelectorAll('#aSubs [data-s]').forEach(el => A.config.required[el.dataset.s][el.dataset.k] = el.value); return A.config.required; }
 function saveSubs() { saveCfg({required: readSubs()}); }
 async function checkCh(kind, i) {
   const ch = kind === 'sub' ? readSubs()[i].channel : readTasks()[i].channel;
