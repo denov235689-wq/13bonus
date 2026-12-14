@@ -56,7 +56,7 @@ def E(eid, ch):  # custom emoji
 # BOSHLANG'ICH SOZLAMALAR (admin paneldan o'zgartiriladi, bazada saqlanadi)
 # ============================================================
 DEFAULT_CONFIG = {
-    "energy_max": 1000, "regen": 2, "per_tap": 1,
+    "energy_max": 1000, "energy_hours": 12, "per_tap": 1,   # energiya to'liq tiklanishi: energy_hours soat
     "daily": [100, 200, 300, 500, 800, 1200, 2000],
     "ref_bonus": 2000,
     "ref2_bonus": 500,     # do'stingizning do'sti qo'shilsa (2-daraja)
@@ -312,6 +312,8 @@ def update_cfg(**kw):
 
 seed_items()
 seed_items_v2()
+if not meta_get("energy_h_mig"):        # eski «regen soniyasiga» o'rniga — 12 soatda to'liq tiklanish
+    _c = deepcopy(cfg()); _c.pop("regen", None); _c["energy_hours"] = 12; save_cfg(_c); meta_set("energy_h_mig", 1)
 if cfg().get("adsgram_task") == "task-65272" and not meta_get("adsgram_off"):   # Adsgram rad etdi — blokni o'chiramiz
     _c = deepcopy(cfg()); _c["adsgram_task"] = ""; save_cfg(_c); meta_set("adsgram_off", 1)
 if not meta_get("tads_set"):   # TADS ulandi — bir marta yoziladi (keyin admin paneldan o'zgartiriladi)
@@ -356,9 +358,13 @@ def share_ref(uid, n):
     new = old + n * pct / 100
     db.execute("UPDATE users SET ref_cash=?, bal=bal+? WHERE id=?", (new, int(new) - int(old), r["id"])); db.commit()
 
+def regen_rate(c):
+    """Energiya tiklanish tezligi (birlik/soniya): to'liq to'lish energy_hours soat oladi"""
+    return c["energy_max"] / (max(0.01, float(c.get("energy_hours", 12))) * 3600)
+
 def current_energy(u):
     c = cfg()
-    return min(c["energy_max"], u["energy"] + (time.time() - u["energy_ts"]) * c["regen"])
+    return min(c["energy_max"], u["energy"] + (time.time() - u["energy_ts"]) * regen_rate(c))
 
 def week_refs(uid, week): return q1("SELECT COUNT(*) c FROM ref_log WHERE ref_id=? AND week=?", uid, week)["c"]
 def day_refs(uid): return q1("SELECT COUNT(*) c FROM ref_log WHERE ref_id=? AND day=?", uid, day_id())["c"]
@@ -544,8 +550,8 @@ def state(uid, missing=None):
         "today_taps": today_taps, "ref_link": ref_link(uid), "tasks": tasks,
         "inv_count": q1("SELECT COUNT(*) c FROM inventory WHERE user_id=?", uid)["c"],
         "required": [{"title": ch.get("title") or str(ch["channel"]), "url": channel_link(ch)} for ch in (missing or [])],
-        "game": {k: c[k] for k in ("energy_max", "regen", "per_tap", "daily", "ref_bonus", "prizes", "stars_packs",
-                                    "tgs", "intro_seconds")},
+        "game": {"regen": regen_rate(c), **{k: c[k] for k in ("energy_max", "energy_hours", "per_tap", "daily", "ref_bonus", "prizes", "stars_packs",
+                                    "tgs", "intro_seconds")}},
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
         "tads_app": c.get("tads_app", ""), "theme": c.get("theme", "aurora"),
@@ -1460,8 +1466,8 @@ async def api_admin_save(request):
     for k in ("captcha", "device_limit", "maintenance"):
         if k in b:
             c[k] = bool(b[k])
-    if "regen" in b:
-        c["regen"] = max(0.0, min(1000.0, float(b["regen"] or 0)))
+    if "energy_hours" in b:
+        c["energy_hours"] = max(0.01, min(720.0, float(b["energy_hours"] or 12)))
     if "daily" in b:
         if len(b["daily"]) != 7:
             raise ApiError("Kunlik bonus 7 ta bo'lishi kerak")
