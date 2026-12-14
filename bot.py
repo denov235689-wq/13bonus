@@ -73,6 +73,7 @@ DEFAULT_CONFIG = {
     "remind_on": True, "remind_hour": 12,   # kunlik eslatma (Toshkent vaqti), kuniga 1 marta
     # Maxsus Stars taklifi (cheklangan vaqt, 1 kishiga 1 marta)
     "offer": {"on": True, "title": "🎄 Yangi yil to'plami", "stars": 99, "coins": 25000, "fs": 10, "old": 12000, "ends": "2026-12-31"},
+    "theme": "aurora",     # dizayn: "aurora" (yangi) yoki "classic"
     "bigwin_min": 1000,    # «Katta yutuqlar» lentasiga chiqadigan eng kichik yutuq
     "scatter_w": 1.7,      # BONUS (scatter) belgisining ehtimol og'irligi
     "scatter_need": 3,     # nechta BONUS tushsa free spin beriladi
@@ -543,7 +544,7 @@ def state(uid, missing=None):
                                     "tgs", "intro_seconds")},
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
-        "tads_app": c.get("tads_app", ""),
+        "tads_app": c.get("tads_app", ""), "theme": c.get("theme", "aurora"),
         "spin": spin_info(u), "advent": advent_info(uid), "goals": goals_info(u), "offer": offer_info(uid), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
         "refs2": u["refs2"] or 0, "ref_cash": int(u["ref_cash"] or 0),
         "ref2_bonus": c.get("ref2_bonus", 0), "ref_percent": c.get("ref_percent", 0),
@@ -1350,6 +1351,8 @@ async def api_admin_save(request):
             if v and v != "assets/game_bg.jpg" and not (v.startswith("assets/items/") and ".." not in v):
                 raise ApiError("Rasm yo'li noto'g'ri")
             c[k] = v
+    if b.get("theme") in ("aurora", "classic"):
+        c["theme"] = b["theme"]
     for k in ("remind_on",):
         if k in b:
             c[k] = bool(b[k])

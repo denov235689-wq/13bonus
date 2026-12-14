@@ -418,6 +418,90 @@ body.skinmode .g-banner{display:none!important}
 .of-btn{border:0;border-radius:14px;padding:11px 16px;font:900 15px 'Nunito';color:#fff;background:linear-gradient(180deg,#166534,#052e16);box-shadow:0 4px 0 #021a0c;cursor:pointer}
 .story-btn{display:inline-block;margin-left:6px;padding:3px 10px;border-radius:10px;border:1px solid #fff;background:rgba(0,0,0,.35);color:#fff;font:800 12px 'Nunito';text-transform:none;font-style:normal;cursor:pointer;vertical-align:middle}
 </style>
+<style>
+/* ================= AURORA dizayni (body.t2) ================= */
+.aurora{display:none}
+body.t2 .aurora{display:block;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+body.t2 .aurora i{position:absolute;width:70vmax;height:70vmax;border-radius:50%;opacity:.55;mix-blend-mode:screen;will-change:transform}
+body.t2 .aurora i:nth-child(1){left:-25vmax;top:-30vmax;background:radial-gradient(circle,rgba(34,197,94,.55),transparent 62%);animation:au1 18s ease-in-out infinite alternate}
+body.t2 .aurora i:nth-child(2){right:-30vmax;top:10vh;background:radial-gradient(circle,rgba(250,204,21,.32),transparent 60%);animation:au2 22s ease-in-out infinite alternate}
+body.t2 .aurora i:nth-child(3){left:-10vmax;bottom:-40vmax;background:radial-gradient(circle,rgba(20,184,166,.4),transparent 62%);animation:au3 26s ease-in-out infinite alternate}
+@keyframes au1{to{transform:translate(18vmax,12vmax) scale(1.15)}}@keyframes au2{to{transform:translate(-16vmax,18vmax) scale(.9)}}@keyframes au3{to{transform:translate(14vmax,-16vmax) scale(1.1)}}
+/* shisha yuza */
+body.t2 .card,body.t2 .hero,body.t2 .advent,body.t2 .gcard,body.t2 .glass{
+  background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.025) 60%,rgba(255,255,255,.05))!important;
+  border:1px solid rgba(255,255,255,.11)!important;border-radius:24px!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.12)!important;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+body.t2 .hero{background:radial-gradient(120% 90% at 100% 0%,rgba(250,204,21,.28),transparent 55%),radial-gradient(100% 80% at 0% 100%,rgba(34,197,94,.3),transparent 60%),linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.03))!important}
+body.t2 .hero:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.08) 45%,transparent 60%);background-size:250% 100%;animation:sheen 7s ease-in-out infinite}
+@keyframes sheen{0%,60%{background-position:150% 0}100%{background-position:-60% 0}}
+body.t2 .advent{background:radial-gradient(120% 90% at 0% 0%,rgba(250,204,21,.2),transparent 55%),linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.025))!important}
+/* sarlavha */
+body.t2 .top{position:sticky;top:0;z-index:30;margin:-12px -14px 14px;padding:10px 14px;background:rgba(6,17,11,.55);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.07)}
+body.t2 .logo span{background:linear-gradient(90deg,#fff,#d9f99d);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.t2 .logo .gold{background:linear-gradient(90deg,#fde047,#facc15,#4ade80);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.t2 .logo .mk{animation:mkspin 6s ease-in-out infinite}@keyframes mkspin{0%,80%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+body.t2 .pill{background:rgba(255,255,255,.07);border:1px solid rgba(250,204,21,.35);box-shadow:0 0 14px rgba(250,204,21,.15)}
+body.t2 .ava{position:relative;box-shadow:0 0 0 2px #06110b,0 0 0 4px transparent}
+body.t2 .top .ava:before{content:"";position:absolute;inset:-3px;border-radius:50%;z-index:-1;background:conic-gradient(#facc15,#4ade80,#14b8a6,#facc15);animation:spinr 4s linear infinite}
+body.t2 .top .ava{overflow:visible}body.t2 .top .ava img{border-radius:50%}
+/* bo'lim sarlavhalari */
+body.t2 .sec{display:flex;align-items:center;gap:6px;color:#e7f6ea;letter-spacing:1.3px;font-size:12.5px}
+body.t2 .sec:after{content:"";flex:1;height:1px;margin-left:8px;background:linear-gradient(90deg,rgba(250,204,21,.55),rgba(74,222,128,.2),transparent)}
+/* tugmalar — 3D */
+body.t2 .btn{border-radius:16px;background:linear-gradient(180deg,#fef08a,#facc15 45%,#eab308);color:#1f1600;
+  box-shadow:0 4px 0 #a16207,0 10px 20px rgba(234,179,8,.28);transition:transform .08s,box-shadow .08s}
+body.t2 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #a16207,0 4px 10px rgba(234,179,8,.25)}
+body.t2 .btn.blue{background:linear-gradient(180deg,#bbf7d0,#4ade80 45%,#16a34a);color:#052e16;box-shadow:0 4px 0 #14532d,0 10px 20px rgba(34,197,94,.3)}
+body.t2 .btn.ghost{background:rgba(255,255,255,.08);color:var(--text);box-shadow:0 3px 0 rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12)}
+body.t2 .btn.done{background:rgba(74,222,128,.14);color:#86efac;box-shadow:none}
+body.t2 .btn.sm{box-shadow:0 3px 0 #a16207}
+body.t2 .btn.sm.ghost{box-shadow:0 3px 0 rgba(0,0,0,.35)}
+/* taymer va statistika */
+body.t2 .timer div,body.t2 .mystat div,body.t2 .stat{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+body.t2 .timer b{background:linear-gradient(180deg,#fff,#fde047);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:21px}
+body.t2 .mystat b,body.t2 .stat b{background:linear-gradient(90deg,#fde047,#86efac);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* vazifalar */
+body.t2 .t-ico{border-radius:16px;background:linear-gradient(145deg,rgba(250,204,21,.25),rgba(34,197,94,.18));border:1px solid rgba(255,255,255,.14);box-shadow:0 6px 14px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.2)}
+body.t2 .task h4{font-size:15px}
+body.t2 .bar{height:7px;background:rgba(0,0,0,.35)}
+body.t2 .bar i{background:linear-gradient(90deg,#22c55e,#facc15,#22c55e);background-size:200% 100%;animation:barflow 2.5s linear infinite;box-shadow:0 0 10px rgba(250,204,21,.5)}
+body.t2 .inv-info{display:block;margin-top:10px;line-height:1.5}
+/* reyting */
+body.t2 .seg{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.06)}
+body.t2 .seg button.on{background:linear-gradient(180deg,#fde047,#eab308);color:#1f1600;box-shadow:0 3px 0 #a16207}
+body.t2 .li{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.05)}
+body.t2 .pos.p1{box-shadow:0 0 14px rgba(250,204,21,.7)}body.t2 .pos.p2{box-shadow:0 0 10px rgba(255,255,255,.4)}body.t2 .pos.p3{box-shadow:0 0 10px rgba(227,149,91,.5)}
+/* kunlik bonus */
+body.t2 .day{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-radius:12px}
+body.t2 .day.got{background:linear-gradient(180deg,rgba(74,222,128,.3),rgba(74,222,128,.08));color:#86efac}
+body.t2 .day.today{border-color:#facc15;animation:gpulse 1.6s ease-in-out infinite}
+/* tanga sahifasi */
+body.t2 .bigbal span{background:linear-gradient(180deg,#fff,#fde047 60%,#eab308);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 14px rgba(250,204,21,.35))}
+body.t2 .orb:before,body.t2 .orb:after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+body.t2 .orb:before{inset:-28px;background:conic-gradient(from 0deg,transparent 0 12%,#fde047 22%,transparent 34% 50%,#4ade80 62%,transparent 74% 100%);filter:drop-shadow(0 0 8px rgba(250,204,21,.8));
+  -webkit-mask:radial-gradient(circle,transparent 66%,#000 67.5%,#000 70.5%,transparent 72%);mask:radial-gradient(circle,transparent 66%,#000 67.5%,#000 70.5%,transparent 72%);animation:spinr 5s linear infinite}
+body.t2 .orb:after{inset:-40px;border:2px dashed rgba(250,204,21,.35);animation:spinr 30s linear infinite reverse}
+body.t2 .orb .face:not(.tgsface):after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.6) 48%,transparent 60%);background-size:300% 100%;animation:sheen 3.5s ease-in-out infinite}
+body.t2 .orb .face{overflow:hidden}
+body.t2 .ripple{position:absolute;inset:0;border-radius:50%;border:3px solid rgba(250,204,21,.7);pointer-events:none;animation:rip .55s ease-out forwards}
+@keyframes rip{from{transform:scale(.85);opacity:1}to{transform:scale(1.35);opacity:0}}
+/* profil */
+body.t2 .prof .ava{box-shadow:0 0 0 3px #06110b,0 0 0 6px #facc15,0 0 26px rgba(250,204,21,.5)}
+body.t2 .shop button,body.t2 .inv .it{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);box-shadow:0 6px 14px rgba(0,0,0,.25)}
+body.t2 .shop button:active{transform:scale(.96)}
+body.t2 .inp{background:rgba(0,0,0,.3)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:14px}
+/* sahifa ochilganda bloklar ketma-ket chiqadi */
+body.t2 .page.on>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 55ms)}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.98)}}
+body.t2 .page.on>.offer{animation:rise .5s cubic-bezier(.2,.8,.2,1) both,ofglow 3s ease-in-out .5s infinite;animation-delay:calc(var(--i,0) * 55ms),.6s}
+/* menyu */
+body.t2 .nav{background:rgba(10,26,17,.6)!important;box-shadow:0 14px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14),0 0 0 1px rgba(250,204,21,.08)!important}
+body.t2 .nav button.on{background:linear-gradient(180deg,rgba(250,204,21,.22),rgba(250,204,21,.05))!important}
+@media (prefers-reduced-motion:reduce){body.t2 .aurora i,body.t2 .page.on>*,body.t2 .orb:before,body.t2 .orb:after,body.t2 .hero:after{animation:none!important}}
+</style>
 </head>
 <body>
 <div class="snow"></div>
@@ -464,6 +548,7 @@ body.skinmode .g-banner{display:none!important}
   <button class="btn wide" style="margin-top:18px" onclick="load(true)">🔄 <span data-i="maint_retry"></span></button>
 </div></div>
 
+<div class="aurora"><i></i><i></i><i></i></div>
 <div class="app">
   <div id="maintBar" class="hidden" style="background:linear-gradient(90deg,#f59e0b,#ef4444);color:#fff;font-weight:800;font-size:13px;text-align:center;padding:8px 10px;border-radius:12px;margin-bottom:10px;cursor:pointer" onclick="go('admin')">🛠 Texnik rejim yoqilgan — foydalanuvchilar kira olmaydi</div>
   <header class="top">
@@ -559,13 +644,14 @@ body.skinmode .g-banner{display:none!important}
     <div class="sec">🏅 <span data-i="goals_sec"></span></div>
     <div class="card goals" id="goals"></div>
     <div class="sec"><span data-i="invite_sec"></span></div>
-    <div class="card"><div class="task" style="padding:0">
+    <div class="card invite"><div class="task" style="padding:0">
       <div class="t-ico">👥</div>
-      <div class="grow"><h4><span data-i="invite_title"></span></h4><div class="t-meta"><span data-i="per_friend"></span> <b id="refBonus">+0</b><i class="coin sm"></i></div>
-        <div class="t-meta" id="ref2Info" style="margin-top:3px"></div></div>
-      <div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm" onclick="share()"><span data-i="invite"></span></button>
-        <button class="btn sm ghost" onclick="shareStory()">📲 Story</button></div>
-    </div></div>
+      <div class="grow"><h4><span data-i="invite_title"></span></h4><div class="t-meta"><span data-i="per_friend"></span> <b id="refBonus">+0</b><i class="coin sm"></i></div></div>
+    </div>
+      <div class="t-meta inv-info" id="ref2Info"></div>
+      <div class="row" style="margin-top:12px;gap:8px"><button class="btn grow" onclick="share()">👥 <span data-i="invite"></span></button>
+        <button class="btn ghost" onclick="shareStory()">📲 Story</button></div>
+    </div>
   </section>
 
   <!-- TANGA -->
@@ -794,6 +880,7 @@ body.skinmode .g-banner{display:none!important}
         <div class="g2"><label class="fld"><span>Mukofot (UltraCoin)</span><input class="inp" type="number" id="gAdRew"></label>
         <label class="fld"><span>Kunlik limit (1 kishiga)</span><input class="inp" type="number" id="gAdDay"></label></div>
       </div>
+      <label class="fld"><span>🎨 Dizayn</span><select class="inp" id="gTheme"><option value="aurora">✨ Aurora (yangi)</option><option value="classic">Klassik</option></select></label>
       <div class="card" style="background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);margin-bottom:12px">
         <label class="row" style="margin-bottom:8px;font-weight:800;font-size:14px"><input type="checkbox" id="gRemind"> 🔔 Kunlik eslatma (12:00, faqat bugun kirmaganlarga)</label>
         <label class="row" style="margin-bottom:8px;font-weight:800;font-size:14px"><input type="checkbox" id="gOfOn"> ⭐ Maxsus Stars taklifi (1 kishiga 1 marta)</label>
@@ -1032,6 +1119,7 @@ let TGSD = {};   // admin yuklagan slot TGS lari
 let S = null, G = null, pending = 0, lbMode = 'now', page = 'home';
 function setState(st) {
   S = st; G = st.game; loadTads();
+  document.body.classList.toggle('t2', (st.theme || 'aurora') === 'aurora');
   S.bal += pending * G.per_tap; S.energy -= pending * G.per_tap; S.today_taps += pending;
   render();
 }
@@ -1507,6 +1595,7 @@ $('orb').addEventListener('pointerdown', e => {
   const fx = $('tapFx').querySelector('[data-tgs]')?._anim;
   if (fx) { $('tapFx').classList.add('on'); fx.goToAndPlay(0, true); clearTimeout(fxT); fxT = setTimeout(() => $('tapFx').classList.remove('on'), fx.getDuration() * 1000); }
   $('orb').classList.add('hit'); setTimeout(() => $('orb').classList.remove('hit'), 70);
+  if (document.body.classList.contains('t2')) { const rp = document.createElement('div'); rp.className = 'ripple'; $('orb').appendChild(rp); setTimeout(() => rp.remove(), 560); }
   const f = document.createElement('div'); f.className = 'float'; f.textContent = '+' + G.per_tap;
   f.style.left = (e.clientX - 14) + 'px'; f.style.top = (e.clientY - 20) + 'px'; document.body.appendChild(f); setTimeout(() => f.remove(), 900);
 });
@@ -1598,6 +1687,7 @@ function tick() {
 document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.p));
 function go(p, anchor) {
   page = p;
+  [...($('p-' + p)?.children || [])].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 10)));
   document.querySelectorAll('.page').forEach(x => x.classList.toggle('on', x.id === 'p-' + p));
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.p === (p === 'admin' ? 'profile' : p === 'game' ? 'games' : p)));
   if (p === 'home') renderLB();
@@ -1671,7 +1761,7 @@ async function loadAdmin() {
   rPromos(); rBugs(); $('gaBan').textContent = c.game_banner ? '✓ Yuklangan' : '— yo\'q'; $('gaBg').textContent = c.game_bg ? '✓ Yuklangan' : '— yo\'q'; rAdmins(); rSubs(); rTasks(); rItems(); rAuctions(); rPrizes(); rShop(); rShare(); rTgs();
   $('wText').value = c.welcome_text; $('wBtn').value = c.welcome_button; $('wStyle').value = c.button_style || ''; $('wEmoji').value = c.button_emoji_id || '';
   $('wInfo').textContent = c.welcome_photo ? '✓ Rasm o\'rnatilgan' : 'assets/welcome.jpg';
-  $('gEn').value = c.energy_max; $('gRe').value = c.regen; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gRef2').value = c.ref2_bonus ?? 500; $('gSpinD').value = c.spin_daily ?? 1; $('gBonP').value = c.bonus_price ?? 5000; $('gFsN').value = c.fs_count ?? 10; $('gFsM').value = c.fs_mult ?? 3; $('gSpinF').value = c.spin_friend ?? 1; $('gRefPct').value = c.ref_percent ?? 10; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gRemind').checked = c.remind_on !== false; const of = c.offer || {}; $('gOfOn').checked = !!of.on; $('gOfT').value = of.title || ''; $('gOfS').value = of.stars || ''; $('gOfC').value = of.coins || ''; $('gOfF').value = of.fs || 0; $('gOfO').value = of.old || 0; $('gOfE').value = of.ends || ''; $('gAdBlock').value = c.adsgram_task || ''; $('gMtTag').value = c.monetag_tag || ''; $('gRaPub').value = c.richads_pub || ''; $('gTdApp').value = c.tads_app || ''; $('gTdWid').value = c.tads_widget || ''; $('gRaApp').value = c.richads_app || ''; $('gMtRew').value = c.monetag_reward ?? 300; $('gMtDay').value = c.monetag_daily ?? 10; $('gAdRew').value = c.adsgram_reward ?? 500; $('gAdDay').value = c.adsgram_daily ?? 10; $('gMaint').checked = !!c.maintenance; $('gMaintTxt').value = c.maint_text || ''; $('gDev').checked = !!c.device_limit;
+  $('gEn').value = c.energy_max; $('gRe').value = c.regen; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gRef2').value = c.ref2_bonus ?? 500; $('gSpinD').value = c.spin_daily ?? 1; $('gBonP').value = c.bonus_price ?? 5000; $('gFsN').value = c.fs_count ?? 10; $('gFsM').value = c.fs_mult ?? 3; $('gSpinF').value = c.spin_friend ?? 1; $('gRefPct').value = c.ref_percent ?? 10; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gTheme').value = c.theme || 'aurora'; $('gRemind').checked = c.remind_on !== false; const of = c.offer || {}; $('gOfOn').checked = !!of.on; $('gOfT').value = of.title || ''; $('gOfS').value = of.stars || ''; $('gOfC').value = of.coins || ''; $('gOfF').value = of.fs || 0; $('gOfO').value = of.old || 0; $('gOfE').value = of.ends || ''; $('gAdBlock').value = c.adsgram_task || ''; $('gMtTag').value = c.monetag_tag || ''; $('gRaPub').value = c.richads_pub || ''; $('gTdApp').value = c.tads_app || ''; $('gTdWid').value = c.tads_widget || ''; $('gRaApp').value = c.richads_app || ''; $('gMtRew').value = c.monetag_reward ?? 300; $('gMtDay').value = c.monetag_daily ?? 10; $('gAdRew').value = c.adsgram_reward ?? 500; $('gAdDay').value = c.adsgram_daily ?? 10; $('gMaint').checked = !!c.maintenance; $('gMaintTxt').value = c.maint_text || ''; $('gDev').checked = !!c.device_limit;
   $('gDaily').innerHTML = c.daily.map(v => `<input class="inp" type="number" value="${v}">`).join('');
   const opts = A.items.map(i => `<option value="${i.id}">${i.kind === 'nft' ? '💎' : '🎁'} ${esc(i.title)}${i.rarity ? ' ' + esc(i.rarity) : ''}</option>`).join('');
   $('auItem').innerHTML = opts || '<option value="">Avval Gift/NFT qo\'shing</option>';
@@ -1874,7 +1964,7 @@ function readShop() { document.querySelectorAll('[data-sp]').forEach(el => A.con
 function rShare() { const s = A.config.share; $('shText').value = s.text; $('shBtn').value = s.button; $('shInfo').textContent = s.photo ? '✓ Rasm bor' : 'Rasmsiz'; }
 function saveShare() { saveCfg({share: {photo: A.config.share.photo, text: $('shText').value, button: $('shBtn').value}}); }
 function saveWelcome() { saveCfg({welcome_text: $('wText').value, welcome_button: $('wBtn').value, button_style: $('wStyle').value, button_emoji_id: $('wEmoji').value}); }
-function saveGame() { saveCfg({energy_max: $('gEn').value, regen: $('gRe').value, per_tap: $('gTap').value, ref_bonus: $('gRef').value, ref2_bonus: $('gRef2').value, spin_daily: $('gSpinD').value, bonus_price: $('gBonP').value, fs_count: $('gFsN').value, fs_mult: $('gFsM').value, spin_friend: $('gSpinF').value, ref_percent: $('gRefPct').value, intro_seconds: $('gIntro').value, tour_end: $('gTour').value, captcha: $('gCap').checked, remind_on: $('gRemind').checked, offer: {on: $('gOfOn').checked, title: $('gOfT').value, stars: $('gOfS').value, coins: $('gOfC').value, fs: $('gOfF').value, old: $('gOfO').value, ends: $('gOfE').value}, adsgram_task: $('gAdBlock').value.trim(), monetag_tag: $('gMtTag').value.trim(), richads_pub: $('gRaPub').value.trim(), tads_app: $('gTdApp').value.trim(), tads_widget: $('gTdWid').value.trim(), richads_app: $('gRaApp').value.trim(), monetag_reward: $('gMtRew').value, monetag_daily: $('gMtDay').value, adsgram_reward: $('gAdRew').value, adsgram_daily: $('gAdDay').value, maintenance: $('gMaint').checked, maint_text: $('gMaintTxt').value, device_limit: $('gDev').checked, daily: [...$('gDaily').children].map(x => x.value)}); }
+function saveGame() { saveCfg({energy_max: $('gEn').value, regen: $('gRe').value, per_tap: $('gTap').value, ref_bonus: $('gRef').value, ref2_bonus: $('gRef2').value, spin_daily: $('gSpinD').value, bonus_price: $('gBonP').value, fs_count: $('gFsN').value, fs_mult: $('gFsM').value, spin_friend: $('gSpinF').value, ref_percent: $('gRefPct').value, intro_seconds: $('gIntro').value, tour_end: $('gTour').value, captcha: $('gCap').checked, theme: $('gTheme').value, remind_on: $('gRemind').checked, offer: {on: $('gOfOn').checked, title: $('gOfT').value, stars: $('gOfS').value, coins: $('gOfC').value, fs: $('gOfF').value, old: $('gOfO').value, ends: $('gOfE').value}, adsgram_task: $('gAdBlock').value.trim(), monetag_tag: $('gMtTag').value.trim(), richads_pub: $('gRaPub').value.trim(), tads_app: $('gTdApp').value.trim(), tads_widget: $('gTdWid').value.trim(), richads_app: $('gRaApp').value.trim(), monetag_reward: $('gMtRew').value, monetag_daily: $('gMtDay').value, adsgram_reward: $('gAdRew').value, adsgram_daily: $('gAdDay').value, maintenance: $('gMaint').checked, maint_text: $('gMaintTxt').value, device_limit: $('gDev').checked, daily: [...$('gDaily').children].map(x => x.value)}); }
 /* tgs */
 function rTgs() {
   $('aTgs').innerHTML = Object.entries(SLOTS).map(([k, l]) => `<div class="urow"><div class="media" style="width:54px;height:54px;font-size:22px">${media(A.config.tgs[k], '—', TGSD[k])}</div>
