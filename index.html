@@ -318,7 +318,7 @@ body.skinmode .g-banner{display:none!important}
 .gcard{position:relative;border-radius:22px;overflow:hidden;cursor:pointer;aspect-ratio:1/1.08;background:#0b1d12;
   border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 22px rgba(0,0,0,.4)}
 .gc-img{position:absolute;inset:0;background:center/cover no-repeat}
-.gc-img:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(6,17,11,.85) 82%)}
+.gc-img:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 62%,rgba(6,17,11,.7) 100%)}
 .gc-new{position:absolute;top:10px;left:10px;padding:3px 10px;border-radius:10px;font:900 11px 'Montserrat';font-style:italic;color:#fff;
   background:linear-gradient(180deg,#f87171,#dc2626);box-shadow:0 2px 8px rgba(220,38,38,.5)}
 .gc-cnt{position:absolute;top:10px;right:10px;padding:3px 9px;border-radius:10px;font-weight:900;font-size:12px;color:#fff;background:rgba(0,0,0,.45);backdrop-filter:blur(6px)}
@@ -720,9 +720,8 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
         <button class="gc-play"><span data-i="play"></span></button>
       </div>
       <div class="gcard" id="gcRoad" onclick="go('road')">
-        <div class="gc-img gc-road"></div>
+        <div class="gc-img" id="gcImgRoad"></div>
         <span class="gc-new">NEW</span>
-        <div class="gc-name">Ultra Road</div>
         <button class="gc-play"><span data-i="play"></span></button>
       </div>
     </div>
@@ -1397,7 +1396,8 @@ async function buyBonus() {
 function renderGames() {
   $('gcRoad').classList.toggle('hidden', !S?.road);
   const sp = S?.spin; if (!sp) return;
-  $('gcImg').style.backgroundImage = `url("${asset('assets/game_card.jpg')}")`;
+  $('gcImg').style.backgroundImage = `url("${asset('assets/card_slot.jpg')}")`;
+  $('gcImgRoad').style.backgroundImage = `url("${asset('assets/card_road.jpg')}")`;
   const n = sp.free + sp.bonus + sp.fs; $('gcCnt').textContent = n; $('gcCnt').classList.toggle('hidden', !n);
 }
 function gameMode(on) {   // O'yin sahifasi: orqa fon rasmi (ramkali skin) + qor + Telegram «Orqaga» tugmasi
