@@ -610,6 +610,12 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
 #p-game .uspin.skin .us-bets{position:absolute;left:11%;right:11%;top:93.6%;margin:0;gap:4px}
 #p-game .uspin.skin .us-bets button{padding:5px 7px;min-width:0;font-size:11px;border-radius:10px}
 </style>
+<style>
+.us-snd{position:absolute;top:10px;right:56px;z-index:4;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:18px;line-height:1;cursor:pointer;
+  background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.4);color:#fff}
+.us-snd.off{opacity:.6}
+#p-game .uspin.skin .us-snd{right:calc(6.5% + 54px)}
+</style>
 </head>
 <body>
 <div class="snow"></div>
@@ -794,6 +800,7 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
         <button class="us-buy" id="usBuy" onclick="buyBonus()"></button></div>
       <div class="us-bets" id="usBets"></div>
       <div class="us-info" id="spinInfo"></div>
+      <button class="us-snd" id="usSnd" onclick="toggleMusic()" aria-label="Music">🔊</button>
       <details class="us-pays"><summary data-i="spin_table"></summary><div id="spinPays"></div></details>
     </div>
   </section>
@@ -1677,6 +1684,18 @@ async function loadBigWins() {
       <div class="bwv">${w.amount ? '+' + fmt(w.amount) : '🎁 ' + L('bw_bonus')}</div></div>`).join('');
   } catch (e) {}
 }
+/* ===== Slot musiqasi ===== */
+let slotAudio = null, musicOn = localStorage.getItem('music') !== '0';
+function musicBtn() { const b = $('usSnd'); if (b) { b.textContent = musicOn ? '🔊' : '🔇'; b.classList.toggle('off', !musicOn); } }
+function musicPlay() {
+  if (!musicOn || page !== 'game') return;
+  if (!slotAudio) { slotAudio = new Audio(asset('assets/slot_music.mp3')); slotAudio.loop = true; slotAudio.volume = .35; slotAudio.preload = 'auto'; }
+  slotAudio.play().catch(() => {});   // brauzer ruxsat bermasa — keyingi bosishda qayta uriniladi
+}
+function musicStop() { slotAudio?.pause(); }
+function toggleMusic() { musicOn = !musicOn; localStorage.setItem('music', musicOn ? '1' : '0'); musicBtn(); musicOn ? musicPlay() : musicStop(); haptic('soft'); }
+document.addEventListener('pointerdown', () => { if (page === 'game' && musicOn && slotAudio?.paused) musicPlay(); }, true);
+document.addEventListener('visibilitychange', () => { document.hidden ? musicStop() : musicPlay(); });
 /* ===== Stavka va avto-aylantirish ===== */
 let autoOn = false, spinBet = +localStorage.getItem('spinBet') || 0;
 function curBet() {   // 0 — bepul aylantirishlar, >0 — tanga stavkasi
@@ -1983,6 +2002,7 @@ function go(p, anchor) {
   if (p === 'games') { renderGames(); loadBigWins(); }
   if (p !== 'game' && autoOn) { autoOn = false; $('usAuto').classList.remove('on'); }
   gameMode(p === 'game');
+  if (p === 'game') { musicBtn(); musicPlay(); } else musicStop();
   rdTrafficOn(p === 'road');
   document.body.classList.toggle('roadmode', p === 'road');
   if (p === 'road') { document.body.classList.add('ingame'); if (S?.road) renderRoad(); try { tg.BackButton.show(); tg.BackButton.onClick(backHome); } catch (e) {} }
