@@ -78,6 +78,8 @@ DEFAULT_CONFIG = {
              "levels": {"easy": [0.9, 24], "mid": [0.8, 18], "hard": [0.66, 12]}},   # [o'tish ehtimoli, yo'laklar soni]
     "theme": "aurora",     # dizayn: "aurora" (yangi) yoki "classic"
     "bigwin_min": 1000,    # «Katta yutuqlar» lentasiga chiqadigan eng kichik yutuq
+    "spin_bets": [10, 50, 100, 500, 1000],   # tanga bilan aylantirishda mumkin bo'lgan stavkalar
+    "spin_base": 100,      # shu stavkada yutuq jadvali aynan o'zi; boshqa stavkada proporsional (stavka / spin_base)
     "spin_pay_pct": 65,    # yutuqlar jadvali foizi (100 = to'liq). Kamaytirsangiz, yutuqlar kamayadi
     "scatter_w": 1.7,      # BONUS (scatter) belgisining ehtimol og'irligi
     "scatter_need": 3,     # nechta BONUS tushsa free spin beriladi
@@ -245,7 +247,7 @@ CREATE TABLE IF NOT EXISTS payments(charge_id TEXT PRIMARY KEY, user_id INTEGER,
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, user_id INTEGER, ts REAL);
 """)
-for col in ("seen INTEGER DEFAULT 0", "fs INTEGER DEFAULT 0", "spins INTEGER DEFAULT 0", "spin_day INTEGER DEFAULT 0", "spin_used INTEGER DEFAULT 0", "refs2 INTEGER DEFAULT 0", "ref_cash REAL DEFAULT 0", "banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0", "verified INTEGER DEFAULT 0", "dup INTEGER DEFAULT 0", "lang TEXT"):
+for col in ("fs_bet INTEGER DEFAULT 0", "seen INTEGER DEFAULT 0", "fs INTEGER DEFAULT 0", "spins INTEGER DEFAULT 0", "spin_day INTEGER DEFAULT 0", "spin_used INTEGER DEFAULT 0", "refs2 INTEGER DEFAULT 0", "ref_cash REAL DEFAULT 0", "banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0", "verified INTEGER DEFAULT 0", "dup INTEGER DEFAULT 0", "lang TEXT"):
     try:
         db.execute(f"ALTER TABLE users ADD COLUMN {col}")
         if col.startswith("ref_paid"):
@@ -817,6 +819,8 @@ def spin_info(u):
     return {"free": max(0, c.get("spin_daily", 0) - used), "bonus": u["spins"] or 0, "fs": u["fs"] or 0,
             "symbols": [x[0] for x in c["spin_grid"]] + ["scatter"], "pays": [[pay_scale(v) for v in x[2]] for x in c["spin_grid"]],
             "friend": c.get("spin_friend", 0), "price": c.get("bonus_price", 0), "mult": c.get("fs_mult", 1),
+            "bets": c.get("spin_bets", []), "base": c.get("spin_base", 100),
+            "fsx": round(c.get("fs_mult", 1) * ((u["fs_bet"] or c.get("spin_base", 100)) / c.get("spin_base", 100)), 2),
             "need": c.get("scatter_need", 3), "fs_count": c.get("fs_count", 10)}
 
 GRID_C, GRID_R, GRID_MIN = 6, 5, 8
@@ -853,31 +857,46 @@ async def api_spin(request):
     uid = await auth(request)
     u, c = get_user(uid), cfg()
     info = spin_info(u)
+    base = c.get("spin_base", 100)
+    bet = _int((await body(request)).get("bet"), 0)
     in_bonus = info["fs"] > 0
-    if in_bonus:                  # free spin (bonus) birinchi
+    if in_bonus:                  # free spin (bonus) birinchi — stavka e'tiborga olinmaydi
+        bet, mult = 0, info["fsx"]
         db.execute("UPDATE users SET fs=fs-1 WHERE id=? AND fs>0", (uid,))
-    elif info["free"] > 0:          # avval kunlik bepul, keyin do'stlardan kelganlari
-        today = day_id()
-        used = (u["spin_used"] if u["spin_day"] == today else 0) + 1
-        db.execute("UPDATE users SET spin_day=?, spin_used=? WHERE id=?", (today, used, uid))
-    elif info["bonus"] > 0:
-        db.execute("UPDATE users SET spins=spins-1 WHERE id=? AND spins>0", (uid,))
+        if info["fs"] == 1:
+            db.execute("UPDATE users SET fs_bet=0 WHERE id=?", (uid,))
+    elif bet > 0:                 # tanga bilan aylantirish: yutuq stavkaga proporsional
+        if bet not in c.get("spin_bets", []):
+            raise ApiError("Stavka noto'g'ri")
+        cur = db.execute("UPDATE users SET bal=bal-? WHERE id=? AND bal>=?", (bet, uid, bet))
+        if not cur.rowcount:
+            raise ApiError(f"UltraCoin yetarli emas — {fmt(bet)} kerak")
+        mult = bet / base
     else:
-        raise ApiError("Aylantirish qolmadi — ertaga keling yoki do'st taklif qiling")
+        mult = 1
+        if info["free"] > 0:      # avval kunlik bepul, keyin do'stlardan kelganlari
+            today = day_id()
+            used = (u["spin_used"] if u["spin_day"] == today else 0) + 1
+            db.execute("UPDATE users SET spin_day=?, spin_used=? WHERE id=?", (today, used, uid))
+        elif info["bonus"] > 0:
+            db.execute("UPDATE users SET spins=spins-1 WHERE id=? AND spins>0", (uid,))
+        else:
+            raise ApiError("Aylantirish qolmadi — stavka tanlang yoki ertaga keling")
     steps = grid_spin(c["spin_grid"], float(c.get("scatter_w", 0)))
-    mult = c.get("fs_mult", 1) if in_bonus else 1
-    win = sum(x["pay"] for x in steps) * mult
+    win = int(round(sum(x["pay"] for x in steps) * mult))
     sc = steps[-1]["g"].count(len(c["spin_grid"]))
     got = 0
     if sc >= c.get("scatter_need", 3):
         got = 5 if in_bonus else c.get("fs_count", 10)
         db.execute("UPDATE users SET fs=fs+? WHERE id=?", (got, uid))
+        if not in_bonus and bet:                       # bonus shu stavka bo'yicha hisoblanadi
+            db.execute("UPDATE users SET fs_bet=? WHERE id=?", (bet, uid))
     if win >= c.get("bigwin_min", 1000) or got:
         db.execute("INSERT INTO bigwins(user_id,amount,kind,ts) VALUES(?,?,?,?)", (uid, win, "fs" if got and not win else "slot", time.time()))
     db.commit()
     if win:
         earn(uid, win)
-    return J(steps=steps, win=win, mult=mult, bonus=in_bonus, fs_won=got, scatters=sc, state=state(uid))
+    return J(steps=steps, win=win, mult=round(mult, 2), bet=bet, bonus=in_bonus, fs_won=got, scatters=sc, state=state(uid))
 
 async def api_buy_bonus(request):
     uid = await auth(request)
@@ -1450,6 +1469,10 @@ async def api_admin_save(request):
     for k in ("advent_start", "advent_end"):
         if k in b and _ord(b[k]):
             c[k] = str(b[k])[:10]
+    if "spin_bets" in b:
+        bets = sorted({_int(x, 1, 10**7) for x in (b["spin_bets"] if isinstance(b["spin_bets"], list) else str(b["spin_bets"]).replace(" ", "").split(",")) if str(x).strip().isdigit()})
+        if bets:
+            c["spin_bets"] = bets[:8]
     if "spin_pay_pct" in b:
         c["spin_pay_pct"] = _int(b["spin_pay_pct"], 10, 300)
     for k in ("bonus_price", "fs_count", "fs_mult", "scatter_need"):
