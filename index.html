@@ -533,15 +533,10 @@ body.t2 .nav button.on{background:linear-gradient(180deg,rgba(250,204,21,.22),rg
 .rd-scene:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;z-index:7;
   background-image:radial-gradient(2px 2px at 10% 20%,#fff,transparent),radial-gradient(1.5px 1.5px at 60% 10%,#fff,transparent),radial-gradient(2px 2px at 80% 60%,#fff,transparent),radial-gradient(1.5px 1.5px at 30% 80%,#fff,transparent),radial-gradient(1.5px 1.5px at 45% 45%,#e0f2fe,transparent);
   background-size:220px 220px;animation:snow 14s linear infinite}
-.rd-track{position:absolute;left:0;top:0;bottom:0;display:flex;background:#2e3848 url(assets/road_tex.jpg) 110px 0/504px 330px repeat;transition:transform .45s cubic-bezier(.3,.8,.3,1);will-change:transform}
-.rd-side{position:relative;width:110px;flex:none;background:linear-gradient(90deg,#f8fafc,#e2e8f0);box-shadow:inset -8px 0 0 #facc15,inset -12px 0 0 #1f2937}
-.rd-side:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 46px,rgba(148,163,184,.35) 46px 48px)}
-.rd-side .snowman{position:absolute;left:12px;top:22px;font-size:40px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25))}
-.rd-side .tree{position:absolute;left:10px;bottom:16px;font-size:44px}
-.rd-side .flag{position:absolute;right:20px;top:34%;font-size:26px}
-.rd-side .start{position:absolute;left:8px;right:18px;top:calc(62% + 42px);text-align:center;font:900 13px 'Montserrat';color:#fff;background:#16a34a;border-radius:8px;padding:5px 0;box-shadow:0 3px 0 #14532d}
-.rd-lane{position:relative;width:84px;flex:none;border-right:3px dashed rgba(255,255,255,.35);
-  background:linear-gradient(90deg,rgba(0,0,0,.18),transparent 18%,transparent 82%,rgba(0,0,0,.14)),linear-gradient(180deg,rgba(15,23,42,.18),transparent 30%,transparent 70%,rgba(15,23,42,.25))}
+.rd-track{position:absolute;left:0;top:0;bottom:0;display:flex;background:#55479a url(assets/road_tile.jpg) 110px 50%/168px 408px repeat-x;transition:transform .45s cubic-bezier(.3,.8,.3,1);will-change:transform}
+.rd-side{position:relative;width:110px;flex:none;background:#e8eef8 url(assets/road_start.jpg) center/cover no-repeat}
+.rd-side:after{content:"";position:absolute;right:0;top:0;bottom:0;width:9px;background:repeating-linear-gradient(-45deg,#facc15 0 7px,#111827 7px 14px);box-shadow:-2px 0 4px rgba(0,0,0,.25)}
+.rd-lane{position:relative;width:84px;flex:none;background:linear-gradient(180deg,rgba(15,23,42,.22),transparent 25%,transparent 75%,rgba(15,23,42,.28))}
 .rd-hole{position:absolute;left:50%;top:62%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;
   background:radial-gradient(circle,#0c4a6e 0 38%,#38bdf8 40%,#e0f2fe 52%,#94a3b8 56%,#64748b 70%);box-shadow:0 0 0 3px rgba(255,255,255,.25),0 6px 10px rgba(0,0,0,.4);transition:.3s}
 .rd-mult{position:absolute;left:8px;right:8px;top:calc(62% + 34px);text-align:center;font:900 13px 'Montserrat';color:#fff;background:rgba(15,23,42,.72);border-radius:8px;padding:2px 0;box-shadow:0 2px 6px rgba(0,0,0,.35)}
@@ -580,7 +575,8 @@ body.t2 .nav button.on{background:linear-gradient(180deg,rgba(250,204,21,.22),rg
 #rdWin{color:#fff;font-weight:900}
 .rd-step,.rd-cash{width:auto!important;flex:1;min-width:0;padding:14px 8px!important;font-size:15px!important}
 .rd-cash{flex:1.15}
-.gc-road{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23334155'/%3E%3Cpath d='M70 0v200M120 0v200M170 0v200' stroke='white' stroke-opacity='.4' stroke-width='3' stroke-dasharray='14 10'/%3E%3Ccircle cx='95' cy='130' r='15' fill='%23facc15' stroke='%23fde68a' stroke-width='4'/%3E%3Ccircle cx='145' cy='130' r='15' fill='%2338bdf8' stroke='%23e0f2fe' stroke-width='4'/%3E%3Crect width='44' height='200' fill='%23f1f5f9'/%3E%3Crect x='44' width='5' height='200' fill='%23facc15'/%3E%3Crect x='94' y='0' width='36' height='60' rx='7' fill='%23f97316'/%3E%3Crect x='99' y='8' width='26' height='14' rx='4' fill='%230f172a'/%3E%3Cpath d='M90 62h44l-4 12h-36z' fill='%23cbd5e1'/%3E%3C/svg%3E") center/cover}
+.gc-road{background:url(assets/road_start.jpg) left center/34% auto no-repeat,url(assets/road_tile.jpg) left center/auto 120% repeat-x;}
+.gc-road-old{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23334155'/%3E%3Cpath d='M70 0v200M120 0v200M170 0v200' stroke='white' stroke-opacity='.4' stroke-width='3' stroke-dasharray='14 10'/%3E%3Ccircle cx='95' cy='130' r='15' fill='%23facc15' stroke='%23fde68a' stroke-width='4'/%3E%3Ccircle cx='145' cy='130' r='15' fill='%2338bdf8' stroke='%23e0f2fe' stroke-width='4'/%3E%3Crect width='44' height='200' fill='%23f1f5f9'/%3E%3Crect x='44' width='5' height='200' fill='%23facc15'/%3E%3Crect x='94' y='0' width='36' height='60' rx='7' fill='%23f97316'/%3E%3Crect x='99' y='8' width='26' height='14' rx='4' fill='%230f172a'/%3E%3Cpath d='M90 62h44l-4 12h-36z' fill='%23cbd5e1'/%3E%3C/svg%3E") center/cover}
 .gc-road:before{content:"";position:absolute;left:22%;top:8%;width:56%;height:56%;background:url(assets/capy.png) center/contain no-repeat;filter:drop-shadow(0 6px 6px rgba(0,0,0,.5));z-index:1}
 </style>
 </head>
@@ -1504,7 +1500,7 @@ const SIDE_W = 110, LANE_W = 84;
 function rdMults() { return S?.road?.mults?.[rdLevel] || []; }
 function rdBuild() {
   const m = rdMults();
-  $('rdTrack').innerHTML = `<div class="rd-side"><span class="snowman">⛄</span><span class="flag">🚩</span><span class="tree">🎄</span><span class="start">START</span></div>` +
+  $('rdTrack').innerHTML = `<div class="rd-side"></div>` +
     m.map((x, i) => `<div class="rd-lane" data-k="${i + 1}"><div class="rd-bar"></div><div class="rd-hole"></div><div class="rd-mult">×${x.toFixed(2)}</div></div>`).join('') +
     `<div class="rd-end"><span>🏁</span></div><div class="rd-peng" id="rdPeng">${media('emb:capy.tgs', '🦫')}</div>`;
   mountTgs($('rdTrack'));
