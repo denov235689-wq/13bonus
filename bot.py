@@ -73,6 +73,9 @@ DEFAULT_CONFIG = {
     "remind_on": True, "remind_hour": 12,   # kunlik eslatma (Toshkent vaqti), kuniga 1 marta
     # Maxsus Stars taklifi (cheklangan vaqt, 1 kishiga 1 marta)
     "offer": {"on": True, "title": "🎄 Yangi yil to'plami", "stars": 99, "coins": 25000, "fs": 10, "old": 12000, "ends": "2026-12-31"},
+    # Ultra Road (pingvin yo'ldan o'tadi): stavka UltraCoin, har qadam ko'paytma oshadi, mashina urilsa — yutqazadi
+    "road": {"on": True, "min": 10, "max": 50000, "rtp": 0.96,
+             "levels": {"easy": [0.9, 24], "mid": [0.8, 18], "hard": [0.66, 12]}},   # [o'tish ehtimoli, yo'laklar soni]
     "theme": "aurora",     # dizayn: "aurora" (yangi) yoki "classic"
     "bigwin_min": 1000,    # «Katta yutuqlar» lentasiga chiqadigan eng kichik yutuq
     "scatter_w": 1.7,      # BONUS (scatter) belgisining ehtimol og'irligi
@@ -222,6 +225,7 @@ CREATE TABLE IF NOT EXISTS tasks(user_id INTEGER, task TEXT, day INTEGER, count 
   PRIMARY KEY(user_id, task, day));
 CREATE TABLE IF NOT EXISTS ref_log(user_id INTEGER PRIMARY KEY, ref_id INTEGER, day INTEGER, week INTEGER, ts REAL);
 CREATE INDEX IF NOT EXISTS ref_week ON ref_log(week, ref_id);
+CREATE TABLE IF NOT EXISTS road(user_id INTEGER PRIMARY KEY, bet INTEGER, level TEXT, step INTEGER, ts REAL);
 CREATE TABLE IF NOT EXISTS ref_goals(user_id INTEGER, goal INTEGER, ts REAL, PRIMARY KEY(user_id, goal));
 CREATE TABLE IF NOT EXISTS advent(user_id INTEGER, day INTEGER, kind TEXT, amount INTEGER, ts REAL, PRIMARY KEY(user_id, day));
 CREATE TABLE IF NOT EXISTS bigwins(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, amount INTEGER, kind TEXT, ts REAL);
@@ -545,7 +549,7 @@ def state(uid, missing=None):
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
         "tads_app": c.get("tads_app", ""), "theme": c.get("theme", "aurora"),
-        "spin": spin_info(u), "advent": advent_info(uid), "goals": goals_info(u), "offer": offer_info(uid), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
+        "spin": spin_info(u), "road": road_info(uid), "advent": advent_info(uid), "goals": goals_info(u), "offer": offer_info(uid), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
         "refs2": u["refs2"] or 0, "ref_cash": int(u["ref_cash"] or 0),
         "ref2_bonus": c.get("ref2_bonus", 0), "ref_percent": c.get("ref_percent", 0),
         "monetag": {**ad_net(c), "reward": c.get("monetag_reward", 0),
@@ -917,6 +921,69 @@ async def api_advent(request):
         db.execute("UPDATE users SET fs=fs+? WHERE id=?", (int(amount), uid))
     db.commit()
     return J(kind=kind, amount=int(amount), state=state(uid))
+
+# ---------- Ultra Road ----------
+def road_mults(level):
+    rc = cfg().get("road", {})
+    p, n = rc.get("levels", {}).get(level, [0.8, 18])
+    return [round(rc.get("rtp", 0.96) / p ** k, 2) for k in range(1, int(n) + 1)]
+
+def road_info(uid):
+    rc = cfg().get("road", {})
+    if not rc.get("on"):
+        return None
+    r = q1("SELECT * FROM road WHERE user_id=?", uid)
+    return {"min": rc.get("min", 10), "max": rc.get("max", 50000),
+            "mults": {lv: road_mults(lv) for lv in rc.get("levels", {})},
+            "round": {"bet": r["bet"], "level": r["level"], "step": r["step"]} if r else None}
+
+async def api_road(request):
+    import random
+    uid = await auth(request)
+    rc, b = cfg().get("road", {}), await body(request)
+    if not rc.get("on"):
+        raise ApiError("O'yin vaqtincha yopiq")
+    act, r = b.get("action"), q1("SELECT * FROM road WHERE user_id=?", uid)
+    if act == "start":
+        if r:
+            raise ApiError("Avvalgi o'yin tugamagan")
+        level, bet = str(b.get("level")), _int(b.get("bet"), 0)
+        if level not in rc.get("levels", {}):
+            raise ApiError("Qiyinlik noto'g'ri")
+        if bet < rc.get("min", 10) or bet > rc.get("max", 50000):
+            raise ApiError(f"Stavka {fmt(rc.get('min', 10))} — {fmt(rc.get('max', 50000))} oralig'ida bo'lsin")
+        cur = db.execute("UPDATE users SET bal=bal-? WHERE id=? AND bal>=?", (bet, uid, bet))
+        if not cur.rowcount:
+            raise ApiError("UltraCoin yetarli emas")
+        db.execute("INSERT INTO road(user_id,bet,level,step,ts) VALUES(?,?,?,0,?)", (uid, bet, level, time.time()))
+        db.commit()
+        return J(ok=True, state=state(uid))
+    if not r:
+        raise ApiError("O'yin boshlanmagan")
+    mults = road_mults(r["level"])
+    if act == "step":
+        p = rc["levels"][r["level"]][0]
+        if random.random() >= p:                          # mashina urdi
+            db.execute("DELETE FROM road WHERE user_id=?", (uid,)); db.commit()
+            return J(dead=True, step=r["step"] + 1, state=state(uid))
+        step = r["step"] + 1
+        if step < len(mults):
+            db.execute("UPDATE road SET step=? WHERE user_id=?", (step, uid)); db.commit()
+            return J(dead=False, step=step, mult=mults[step - 1], state=state(uid))
+        r = {**dict(r), "step": step}                      # oxirgi yo'lak — avtomatik olinadi
+        act = "cash"
+    if act == "cash":
+        if r["step"] < 1:
+            raise ApiError("Kamida bitta qadam qo'ying")
+        mult = mults[r["step"] - 1]
+        win = int(r["bet"] * mult)
+        db.execute("DELETE FROM road WHERE user_id=?", (uid,))
+        db.execute("UPDATE users SET bal=bal+? WHERE id=?", (win, uid))
+        if win - r["bet"] >= cfg().get("bigwin_min", 1000):
+            db.execute("INSERT INTO bigwins(user_id,amount,kind,ts) VALUES(?,?,?,?)", (uid, win, "road", time.time()))
+        db.commit()
+        return J(cashed=True, win=win, mult=mult, step=r["step"], state=state(uid))
+    raise ApiError("Noma'lum amal")
 
 # ---------- Taklif bosqichlari ----------
 def goals_info(u):
@@ -1351,6 +1418,13 @@ async def api_admin_save(request):
             if v and v != "assets/game_bg.jpg" and not (v.startswith("assets/items/") and ".." not in v):
                 raise ApiError("Rasm yo'li noto'g'ri")
             c[k] = v
+    if "road_on" in b or "road_max" in b:
+        rd = deepcopy(c.get("road", DEFAULT_CONFIG["road"]))
+        if "road_on" in b:
+            rd["on"] = bool(b["road_on"])
+        if "road_max" in b:
+            rd["max"] = _int(b["road_max"], rd.get("min", 10))
+        c["road"] = rd
     if b.get("theme") in ("aurora", "classic"):
         c["theme"] = b["theme"]
     for k in ("remind_on",):
@@ -1699,7 +1773,7 @@ def make_app():
     r = app.router
     r.add_get("/", index)
     r.add_get("/api/me", api_me)
-    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/promo", api_promo), ("/api/bug", api_bug), ("/api/spin", api_spin), ("/api/refgoal", api_refgoal), ("/api/offer", api_offer), ("/api/advent", api_advent), ("/api/buy_bonus", api_buy_bonus), ("/api/admin/bug", api_admin_bug), ("/api/admin/promo", api_admin_promo), ("/api/claim", api_claim),
+    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/promo", api_promo), ("/api/bug", api_bug), ("/api/spin", api_spin), ("/api/road", api_road), ("/api/refgoal", api_refgoal), ("/api/offer", api_offer), ("/api/advent", api_advent), ("/api/buy_bonus", api_buy_bonus), ("/api/admin/bug", api_admin_bug), ("/api/admin/promo", api_admin_promo), ("/api/claim", api_claim),
                     ("/api/bid", api_bid), ("/api/captcha", api_captcha), ("/api/buy", api_buy), ("/api/share", api_share),
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),

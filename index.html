@@ -385,7 +385,7 @@ body.skinmode .g-banner{display:none!important}
 #p-game .uspin.skin .us-buy{top:89.4%}
 </style>
 <style>
-/* ===== Taklif bosqichlari ===== */
+/* ===== Taklif bosqichlari (CSS) ===== */
 .goals .gl-bar{height:12px;border-radius:8px;background:rgba(0,0,0,.3);overflow:hidden;margin:6px 0 4px}
 .goals .gl-bar i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#4ade80,#facc15);transition:width 1.2s cubic-bezier(.2,.8,.2,1);
   background-size:200% 100%;animation:barflow 2.5s linear infinite}
@@ -522,6 +522,67 @@ body.t2 .nav{background:rgba(10,26,17,.6)!important;box-shadow:0 14px 34px rgba(
 body.t2 .nav button.on{background:linear-gradient(180deg,rgba(250,204,21,.22),rgba(250,204,21,.05))!important}
 @media (prefers-reduced-motion:reduce){body.t2 .aurora i,body.t2 .page.on>*,body.t2 .orb:before,body.t2 .orb:after,body.t2 .hero:after{animation:none!important}}
 </style>
+<style>
+/* ===== Ultra Road ===== */
+.rd-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-2px 0 10px}
+.rd-title{font:900 22px 'Montserrat';font-style:italic;letter-spacing:1px;color:#fff;text-shadow:0 3px 0 #0e7490,0 0 16px rgba(103,232,249,.6)}
+.rd-title span{color:#fde047;text-shadow:0 3px 0 #a16207,0 0 16px rgba(250,204,21,.6)}
+.rd-bal{padding:4px 10px 4px 4px}
+.rd-scene{position:relative;height:330px;border-radius:24px;overflow:hidden;border:2px solid rgba(186,230,253,.35);box-shadow:0 14px 34px rgba(0,0,0,.45),inset 0 0 40px rgba(0,0,0,.4);
+  background:linear-gradient(180deg,#1e293b,#0f172a)}
+.rd-scene:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;z-index:7;
+  background-image:radial-gradient(2px 2px at 10% 20%,#fff,transparent),radial-gradient(1.5px 1.5px at 60% 10%,#fff,transparent),radial-gradient(2px 2px at 80% 60%,#fff,transparent),radial-gradient(1.5px 1.5px at 30% 80%,#fff,transparent),radial-gradient(1.5px 1.5px at 45% 45%,#e0f2fe,transparent);
+  background-size:220px 220px;animation:snow 14s linear infinite}
+.rd-track{position:absolute;left:0;top:0;bottom:0;display:flex;transition:transform .45s cubic-bezier(.3,.8,.3,1);will-change:transform}
+.rd-side{position:relative;width:110px;flex:none;background:linear-gradient(90deg,#f8fafc,#e2e8f0);box-shadow:inset -8px 0 0 #facc15,inset -12px 0 0 #1f2937}
+.rd-side:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 46px,rgba(148,163,184,.35) 46px 48px)}
+.rd-side .snowman{position:absolute;left:12px;top:22px;font-size:40px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25))}
+.rd-side .tree{position:absolute;left:10px;bottom:16px;font-size:44px}
+.rd-side .flag{position:absolute;right:20px;top:34%;font-size:26px}
+.rd-side .start{position:absolute;left:8px;right:18px;top:calc(62% + 42px);text-align:center;font:900 13px 'Montserrat';color:#fff;background:#16a34a;border-radius:8px;padding:5px 0;box-shadow:0 3px 0 #14532d}
+.rd-lane{position:relative;width:84px;flex:none;border-right:3px dashed rgba(255,255,255,.35);
+  background:linear-gradient(90deg,rgba(148,163,184,.12),rgba(148,163,184,.04)),linear-gradient(180deg,#475569,#334155)}
+.rd-lane:before{content:"";position:absolute;inset:0;opacity:.35;background:radial-gradient(3px 2px at 30% 15%,#e0f2fe,transparent),radial-gradient(4px 2px at 70% 55%,#e0f2fe,transparent),radial-gradient(3px 2px at 40% 85%,#e0f2fe,transparent)}
+.rd-hole{position:absolute;left:50%;top:62%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;
+  background:radial-gradient(circle,#0c4a6e 0 38%,#38bdf8 40%,#e0f2fe 52%,#94a3b8 56%,#64748b 70%);box-shadow:0 0 0 3px rgba(255,255,255,.25),0 6px 10px rgba(0,0,0,.4);transition:.3s}
+.rd-mult{position:absolute;left:0;right:0;top:calc(62% + 34px);text-align:center;font:900 13px 'Montserrat';color:#e2e8f0;text-shadow:0 2px 4px rgba(0,0,0,.6)}
+.rd-lane.next .rd-hole{box-shadow:0 0 0 3px #fde047,0 0 22px rgba(250,204,21,.8);animation:gpulse 1.2s ease-in-out infinite}
+.rd-lane.next .rd-mult{color:#fde047}
+.rd-lane.done .rd-hole{background:radial-gradient(circle at 35% 30%,#fff6c2,#facc15 45%,#b45309);box-shadow:0 0 16px rgba(250,204,21,.8)}
+.rd-lane.done .rd-mult{color:#86efac}
+.rd-bar{position:absolute;left:6px;right:6px;top:calc(62% - 62px);height:12px;border-radius:4px;transform:scaleX(0);transition:transform .3s .25s;z-index:3;
+  background:repeating-linear-gradient(45deg,#facc15 0 10px,#111827 10px 20px);box-shadow:0 3px 6px rgba(0,0,0,.4)}
+.rd-lane.done .rd-bar{transform:scaleX(1)}
+.rd-end{position:relative;width:120px;flex:none;background:repeating-conic-gradient(#f8fafc 0 25%,#1f2937 0 50%) 0 0/28px 28px;opacity:.9}
+.rd-end span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:54px}
+.rd-peng{position:absolute;top:62%;width:64px;height:64px;margin:-46px 0 0 -32px;z-index:5;display:grid;place-items:center;font-size:50px;line-height:1;
+  filter:drop-shadow(0 6px 6px rgba(0,0,0,.45));transition:left .38s cubic-bezier(.3,.8,.4,1)}
+.rd-peng.hop{animation:hop .38s ease-out}@keyframes hop{40%{transform:translateY(-26px) scale(1.12)}100%{transform:none}}
+.rd-peng.hit{animation:squash .5s forwards}@keyframes squash{to{transform:scale(1.25,.35) translateY(40px);filter:grayscale(1)}}
+.rd-boom{position:absolute;z-index:6;font-size:64px;margin:-70px 0 0 -32px;animation:boomfx .7s ease-out forwards;pointer-events:none}
+@keyframes boomfx{from{transform:scale(.2);opacity:1}to{transform:scale(1.6);opacity:0}}
+.rd-car{position:absolute;top:-110px;width:54px;height:92px;margin-left:-27px;z-index:4;animation:drive linear forwards;filter:drop-shadow(0 8px 6px rgba(0,0,0,.5))}
+.rd-car svg{width:100%;height:100%}
+@keyframes drive{to{transform:translateY(560px)}}
+.rd-msg{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:8;padding:8px 14px;border-radius:14px;font:900 14px 'Montserrat';white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis;
+  background:rgba(15,23,42,.85);border:1px solid rgba(255,255,255,.15);opacity:0;transition:.3s;pointer-events:none}
+.rd-msg.on{opacity:1}.rd-msg.win{color:#fde047;border-color:#facc15;box-shadow:0 0 20px rgba(250,204,21,.5)}.rd-msg.lose{color:#fca5a5;border-color:#ef4444}
+.rd-ctl{margin-top:12px}
+.rd-lv{margin-bottom:10px}
+.rd-bet{display:flex;align-items:center;gap:8px}
+.rd-bet button{width:48px;height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#fff;font:900 22px 'Nunito';cursor:pointer}
+.rd-bet div{flex:1;text-align:center;background:rgba(0,0,0,.3);border-radius:14px;padding:4px 0;border:1px solid rgba(255,255,255,.08)}
+.rd-bet small{display:block;font-size:10px;color:var(--dim);font-weight:800;letter-spacing:1px}
+.rd-bet input{width:100%;border:0;background:none;color:#fff;text-align:center;font:900 20px 'Montserrat';outline:none}
+.rd-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 12px}
+.rd-quick button{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:var(--text);border-radius:10px;padding:7px 0;font:800 13px 'Nunito';cursor:pointer}
+.rd-now{text-align:center;font-weight:800;color:var(--dim);margin-bottom:10px}.rd-now b{color:#fde047;font:900 18px 'Montserrat'}
+#rdWin{color:#fff;font-weight:900}
+.rd-step,.rd-cash{width:auto!important;flex:1;min-width:0;padding:14px 8px!important;font-size:15px!important}
+.rd-cash{flex:1.15}
+.gc-road{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23334155'/%3E%3Cpath d='M70 0v200M120 0v200M170 0v200' stroke='white' stroke-opacity='.4' stroke-width='3' stroke-dasharray='14 10'/%3E%3Ccircle cx='95' cy='130' r='15' fill='%23facc15' stroke='%23fde68a' stroke-width='4'/%3E%3Ccircle cx='145' cy='130' r='15' fill='%2338bdf8' stroke='%23e0f2fe' stroke-width='4'/%3E%3Crect width='44' height='200' fill='%23f1f5f9'/%3E%3Crect x='44' width='5' height='200' fill='%23facc15'/%3E%3Crect x='94' y='0' width='36' height='60' rx='7' fill='%23f97316'/%3E%3Crect x='99' y='8' width='26' height='14' rx='4' fill='%230f172a'/%3E%3Cpath d='M90 62h44l-4 12h-36z' fill='%23cbd5e1'/%3E%3C/svg%3E") center/cover}
+.gc-road:before{content:"🐧";position:absolute;left:30%;top:18%;font-size:52px;filter:drop-shadow(0 6px 6px rgba(0,0,0,.5));z-index:1}
+</style>
 </head>
 <body>
 <div class="snow"></div>
@@ -655,10 +716,38 @@ body.t2 .nav button.on{background:linear-gradient(180deg,rgba(250,204,21,.22),rg
         <span class="gc-new">NEW</span><span class="gc-cnt" id="gcCnt"></span>
         <button class="gc-play"><span data-i="play"></span></button>
       </div>
-      <div class="gcard soon"><div class="gc-img gc-soon">🎲</div><div class="gc-name"><span data-i="soon"></span></div></div>
+      <div class="gcard" id="gcRoad" onclick="go('road')">
+        <div class="gc-img gc-road"></div>
+        <span class="gc-new">NEW</span>
+        <div class="gc-name">Ultra Road</div>
+        <button class="gc-play"><span data-i="play"></span></button>
+      </div>
     </div>
     <div class="sec">🔥 <span data-i="bigwins"></span></div>
     <div class="card bw" id="bigWins"><div class="empty dim" data-i="bw_empty"></div></div>
+  </section>
+
+  <!-- ULTRA ROAD -->
+  <section class="page" id="p-road">
+    <div class="rd-top"><button class="g-back" onclick="go('games')">‹ <span data-i="back"></span></button>
+      <div class="rd-title">ULTRA <span>ROAD</span></div><div class="pill rd-bal"><i class="coin"></i><span id="rdBal">0</span></div></div>
+    <div class="rd-scene" id="rdScene">
+      <div class="rd-track" id="rdTrack"></div>
+      <div class="rd-msg" id="rdMsg"></div>
+    </div>
+    <div class="rd-ctl card">
+      <div id="rdIdle">
+        <div class="seg rd-lv" id="rdLv"><button data-l="easy"><span data-i="rd_easy"></span></button><button data-l="mid" class="on"><span data-i="rd_mid"></span></button><button data-l="hard"><span data-i="rd_hard"></span></button></div>
+        <div class="rd-bet"><button onclick="rdBet('-')">−</button><div><small data-i="rd_bet"></small><input id="rdBetIn" inputmode="numeric" value="100"></div><button onclick="rdBet('+')">+</button></div>
+        <div class="rd-quick"><button onclick="rdBet('half')">½</button><button onclick="rdBet('x2')">×2</button><button onclick="rdBet('min')">Min</button><button onclick="rdBet('max')">Max</button></div>
+        <button class="btn wide rd-go" onclick="rdStart()">▶ <span data-i="rd_start"></span></button>
+      </div>
+      <div id="rdPlay" class="hidden">
+        <div class="rd-now"><span data-i="rd_now"></span> <b id="rdNow">×1.00</b> · <span id="rdWin">0</span> <i class="coin sm"></i></div>
+        <div class="row" style="gap:8px"><button class="btn wide rd-step" id="rdStepBtn" onclick="rdStep()">🐧 <span data-i="rd_step"></span></button>
+          <button class="btn wide blue rd-cash" id="rdCashBtn" onclick="rdCash()">💰 <span data-i="rd_cash"></span></button></div>
+      </div>
+    </div>
   </section>
 
   <!-- O'YIN -->
@@ -927,6 +1016,10 @@ body.t2 .nav button.on{background:linear-gradient(180deg,rgba(250,204,21,.22),rg
         <div class="g2"><label class="fld"><span>Mukofot (UltraCoin)</span><input class="inp" type="number" id="gAdRew"></label>
         <label class="fld"><span>Kunlik limit (1 kishiga)</span><input class="inp" type="number" id="gAdDay"></label></div>
       </div>
+      <div class="card" style="background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.35);margin-bottom:12px">
+        <label class="row" style="margin-bottom:8px;font-weight:800;font-size:14px"><input type="checkbox" id="gRoadOn"> 🐧 Ultra Road o'yini (stavkali)</label>
+        <label class="fld" style="margin:0"><span>Eng katta stavka (UltraCoin)</span><input class="inp" type="number" id="gRoadMax"></label>
+      </div>
       <label class="fld"><span>🎨 Dizayn</span><select class="inp" id="gTheme"><option value="aurora">✨ Aurora (yangi)</option><option value="classic">Klassik</option></select></label>
       <div class="card" style="background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);margin-bottom:12px">
         <label class="row" style="margin-bottom:8px;font-weight:800;font-size:14px"><input type="checkbox" id="gRemind"> 🔔 Kunlik eslatma (12:00, faqat bugun kirmaganlarga)</label>
@@ -1027,7 +1120,7 @@ uz: {check:'Tekshirish', subs_title:"Kanallarga obuna bo'ling", subs_desc:"Botda
  inv_empty:"🎒 Inventar bo'sh.<br>Top-10 ga kiring yoki auksionda yuting!", claim_confirm:"Bu sovg'ani Telegram hisobingizga chiqarish so'rovini yuborasizmi?",
  claim_sent:"So'rov yuborildi — admin tez orada beradi", not_subbed:"❌ Hali hamma kanalga obuna bo'lmadingiz", day:'{n}-kun', tomorrow:'Ertaga qaytib keling ✓',
  get_bonus:'Bonusni olish', bad_server:"Server javobi noto'g'ri", cap_title:"Siz robot emasmisiz?", cap_desc:"Javobni tanlang", cap_wrong:"❌ Noto'g'ri, qayta urining",
- fs_left:'FREE SPIN: {n} ta · yutuq ×{m}', fs_won:'+{n} FREE SPIN!', fs_mult:'Yutuqlar ×{m}', buy_bonus:'Bonus sotib olish', buy_confirm:'{n} ta free spin, yutuqlar ×{m}. Narxi {p} UltraCoin. Sotib olasizmi?', scatter_rule:'{k}+ ta BONUS = {n} free spin (yutuq ×{m})', goals_sec:'Taklif bosqichlari', goals_next:'Keyingi bosqichgacha: {n} do\'st', goals_all:'Hamma bosqichlar olindi 🏆', claim2:'Olish', friends_n:'{n} do\'st', of_buy:'Sotib olish', of_save:'×{n} FOYDA', of_extra:'+ {n} free spin 🎁', of_old:'odatda {n}', of_old_lbl:'{s}⭐ ga odatda', story_txt:'🎰 Ultra Slot\'da {n} UltraCoin yutdim! Bepul o\'yna 👇', story_txt2:'🎁 UltraCoin — har kuni bepul sovg\'alar! Qo\'shil 👇', story_btn:'Bepul o\'ynash', share_story:'📲 Storyga ulashish', adv_title:'Qishki sovg\'alar', adv_sub:'Har kuni bitta quti — o\'tkazib yubormang!', adv_left:'{n} kun qoldi', adv_open:'OCH', adv_coins:'UltraCoin', adv_spin:'aylantirish', adv_fs:'free spin', bigwins:'Katta yutuqlar', bw_empty:'Hali yo\'q — birinchi bo\'ling!', bw_bonus:'BONUS tushirdi', ago_s:'hozir', ago_m:'{n} daq oldin', ago_h:'{n} soat oldin', ago_d:'{n} kun oldin', auto:'Avto', soon:'Tez kunda', play:'O\'ynash', back:'Orqaga', game_info:'Bepul aylantirish: {n}', spin_rule:'8+ bir xil belgi — yutuq!', spin_go:'Aylantiring!', spin_luck:'Omad!', spin_none:'Ertaga keling yoki do\'st taklif qiling', spin_free:'bepul', spin_bonus:'do\'stlardan', spin_per:'Har bir do\'st = +{n} aylantirish', spin_win:'Yutuq', spin_lose:'Keyingi safar!', spin_table:'Yutuqlar jadvali', bug_sec:'Xatolik topdingizmi?', bug_desc:"Nima ishlamadi? Qayerda va qanday bo'ldi — batafsil yozing. Tuzatilsa, sizga mukofot beriladi 🎁", bug_photo:'Skrinshot', bug_send:'Yuborish', bug_ok:'Rahmat! Xabaringiz yuborildi 🙏', promo:'Promokod', activate:'Faollashtirish', lvl2:'2-daraja do\'st:', of_friends:'do\'stlar topganidan', lvl2_cnt:'2-daraja do\'stlar', from_friends:'Do\'stlardan tushgan', ad_title:'Reklama ko\'ring', ad_left:'Bugun qoldi', ad_watch:'Ko\'rish', ad_none:'Hozircha reklama yo\'q, keyinroq urinib ko\'ring', maint_title:'Texnik ishlar olib borilmoqda', maint_desc:"Ilova tez orada yana ishlaydi. Biroz kuting 🙏", maint_retry:'Qayta tekshirish', dev_title:'Boshqa hisob aniqlandi', dev_desc:"Bu qurilmadan boshqa Telegram hisob allaqachon foydalangan. 1 qurilma — 1 hisob.", loading:'Yuklanmoqda...'},
+ fs_left:'FREE SPIN: {n} ta · yutuq ×{m}', fs_won:'+{n} FREE SPIN!', fs_mult:'Yutuqlar ×{m}', buy_bonus:'Bonus sotib olish', buy_confirm:'{n} ta free spin, yutuqlar ×{m}. Narxi {p} UltraCoin. Sotib olasizmi?', scatter_rule:'{k}+ ta BONUS = {n} free spin (yutuq ×{m})', rd_easy:'Oson', rd_mid:'O\'rta', rd_hard:'Qiyin', rd_bet:'STAVKA', rd_start:'O\'yinni boshlash', rd_step:'Oldinga', rd_cash:'Olish', rd_now:'Hozir:', rd_lose:'Mashina urib ketdi! 💥', rd_win:'Yutuq: +{n}', rd_hint:'Pingvinni oldinga yurgizing — har yo\'lakda yutuq oshadi!', goals_sec:'Taklif bosqichlari', goals_next:'Keyingi bosqichgacha: {n} do\'st', goals_all:'Hamma bosqichlar olindi 🏆', claim2:'Olish', friends_n:'{n} do\'st', of_buy:'Sotib olish', of_save:'×{n} FOYDA', of_extra:'+ {n} free spin 🎁', of_old:'odatda {n}', of_old_lbl:'{s}⭐ ga odatda', story_txt:'🎰 Ultra Slot\'da {n} UltraCoin yutdim! Bepul o\'yna 👇', story_txt2:'🎁 UltraCoin — har kuni bepul sovg\'alar! Qo\'shil 👇', story_btn:'Bepul o\'ynash', share_story:'📲 Storyga ulashish', adv_title:'Qishki sovg\'alar', adv_sub:'Har kuni bitta quti — o\'tkazib yubormang!', adv_left:'{n} kun qoldi', adv_open:'OCH', adv_coins:'UltraCoin', adv_spin:'aylantirish', adv_fs:'free spin', bigwins:'Katta yutuqlar', bw_empty:'Hali yo\'q — birinchi bo\'ling!', bw_bonus:'BONUS tushirdi', ago_s:'hozir', ago_m:'{n} daq oldin', ago_h:'{n} soat oldin', ago_d:'{n} kun oldin', auto:'Avto', soon:'Tez kunda', play:'O\'ynash', back:'Orqaga', game_info:'Bepul aylantirish: {n}', spin_rule:'8+ bir xil belgi — yutuq!', spin_go:'Aylantiring!', spin_luck:'Omad!', spin_none:'Ertaga keling yoki do\'st taklif qiling', spin_free:'bepul', spin_bonus:'do\'stlardan', spin_per:'Har bir do\'st = +{n} aylantirish', spin_win:'Yutuq', spin_lose:'Keyingi safar!', spin_table:'Yutuqlar jadvali', bug_sec:'Xatolik topdingizmi?', bug_desc:"Nima ishlamadi? Qayerda va qanday bo'ldi — batafsil yozing. Tuzatilsa, sizga mukofot beriladi 🎁", bug_photo:'Skrinshot', bug_send:'Yuborish', bug_ok:'Rahmat! Xabaringiz yuborildi 🙏', promo:'Promokod', activate:'Faollashtirish', lvl2:'2-daraja do\'st:', of_friends:'do\'stlar topganidan', lvl2_cnt:'2-daraja do\'stlar', from_friends:'Do\'stlardan tushgan', ad_title:'Reklama ko\'ring', ad_left:'Bugun qoldi', ad_watch:'Ko\'rish', ad_none:'Hozircha reklama yo\'q, keyinroq urinib ko\'ring', maint_title:'Texnik ishlar olib borilmoqda', maint_desc:"Ilova tez orada yana ishlaydi. Biroz kuting 🙏", maint_retry:'Qayta tekshirish', dev_title:'Boshqa hisob aniqlandi', dev_desc:"Bu qurilmadan boshqa Telegram hisob allaqachon foydalangan. 1 qurilma — 1 hisob.", loading:'Yuklanmoqda...'},
 ru: {check:'Проверить', subs_title:'Подпишитесь на каналы', subs_desc:'Чтобы пользоваться ботом, подпишитесь на каналы ниже и нажмите «Проверить».',
  tour_badge:'НЕДЕЛЬНЫЙ ТУРНИР', tour_badge2:'БОЛЬШОЙ ТУРНИР', week_refs2:'Друзей в турнире', this_week2:'Текущий', last_week2:'Прошлый', hero_desc2:'До {d} 23:59 топ-10 по приглашённым друзьям получат подарки.', months:'января,февраля,марта,апреля,мая,июня,июля,августа,сентября,октября,ноября,декабря', hero_title:'Приглашай друзей — получай подарки', hero_desc:'Каждый понедельник в 00:00 топ-10 по приглашённым друзьям получают подарки.',
  t_d:'дн', t_h:'ч', t_m:'мин', t_s:'сек', week_refs:'Друзья за неделю', your_rank:'Ваше место', invite_btn:'Пригласить друга',
@@ -1045,7 +1138,7 @@ ru: {check:'Проверить', subs_title:'Подпишитесь на кан�
  inv_empty:'🎒 Инвентарь пуст.<br>Попадите в топ-10 или выиграйте аукцион!', claim_confirm:'Отправить запрос на вывод подарка в Telegram?',
  claim_sent:'Запрос отправлен — админ скоро выдаст', not_subbed:'❌ Вы подписались не на все каналы', day:'{n} день', tomorrow:'Возвращайтесь завтра ✓',
  get_bonus:'Забрать бонус', bad_server:'Неверный ответ сервера', cap_title:'Вы не робот?', cap_desc:'Выберите ответ', cap_wrong:'❌ Неверно, попробуйте ещё',
- fs_left:'ФРИСПИНЫ: {n} · выигрыш ×{m}', fs_won:'+{n} ФРИСПИНОВ!', fs_mult:'Выигрыши ×{m}', buy_bonus:'Купить бонус', buy_confirm:'{n} фриспинов, выигрыши ×{m}. Цена {p} UltraCoin. Купить?', scatter_rule:'{k}+ BONUS = {n} фриспинов (выигрыш ×{m})', goals_sec:'Этапы приглашений', goals_next:'До следующего этапа: {n} друзей', goals_all:'Все этапы получены 🏆', claim2:'Забрать', friends_n:'{n} друзей', of_buy:'Купить', of_save:'×{n} ВЫГОДА', of_extra:'+ {n} фриспинов 🎁', of_old:'обычно {n}', of_old_lbl:'Обычно за {s}⭐', story_txt:'🎰 Выиграл {n} UltraCoin в Ultra Slot! Играй бесплатно 👇', story_txt2:'🎁 UltraCoin — бесплатные подарки каждый день! Присоединяйся 👇', story_btn:'Играть бесплатно', share_story:'📲 Поделиться в истории', adv_title:'Зимние подарки', adv_sub:'Каждый день одна коробка — не пропустите!', adv_left:'осталось {n} дн.', adv_open:'ОТКРЫТЬ', adv_coins:'UltraCoin', adv_spin:'вращ.', adv_fs:'фриспинов', bigwins:'Крупные выигрыши', bw_empty:'Пока нет — будьте первым!', bw_bonus:'поймал БОНУС', ago_s:'сейчас', ago_m:'{n} мин назад', ago_h:'{n} ч назад', ago_d:'{n} дн назад', auto:'Авто', soon:'Скоро', play:'Играть', back:'Назад', game_info:'Бесплатных вращений: {n}', spin_rule:'8+ одинаковых символов — выигрыш!', spin_go:'Крутите!', spin_luck:'Удачи!', spin_none:'Приходите завтра или пригласите друга', spin_free:'бесплатно', spin_bonus:'от друзей', spin_per:'Каждый друг = +{n} вращение', spin_win:'Выигрыш', spin_lose:'В следующий раз!', spin_table:'Таблица выигрышей', bug_sec:'Нашли ошибку?', bug_desc:'Что не работает? Где и как это случилось — опишите подробно. Если исправим, вы получите награду 🎁', bug_photo:'Скриншот', bug_send:'Отправить', bug_ok:'Спасибо! Сообщение отправлено 🙏', promo:'Промокод', activate:'Активировать', lvl2:'Друг 2-го уровня:', of_friends:'от заработка друзей', lvl2_cnt:'Друзья 2-го уровня', from_friends:'Получено от друзей', ad_title:'Посмотрите рекламу', ad_left:'Осталось сегодня', ad_watch:'Смотреть', ad_none:'Сейчас нет рекламы, попробуйте позже', maint_title:'Идут технические работы', maint_desc:'Приложение скоро снова заработает. Немного подождите 🙏', maint_retry:'Проверить снова', dev_title:'Обнаружен другой аккаунт', dev_desc:'С этого устройства уже использовался другой Telegram-аккаунт. 1 устройство — 1 аккаунт.', loading:'Загрузка...'},
+ fs_left:'ФРИСПИНЫ: {n} · выигрыш ×{m}', fs_won:'+{n} ФРИСПИНОВ!', fs_mult:'Выигрыши ×{m}', buy_bonus:'Купить бонус', buy_confirm:'{n} фриспинов, выигрыши ×{m}. Цена {p} UltraCoin. Купить?', scatter_rule:'{k}+ BONUS = {n} фриспинов (выигрыш ×{m})', rd_easy:'Лёгкий', rd_mid:'Средний', rd_hard:'Сложный', rd_bet:'СТАВКА', rd_start:'Начать игру', rd_step:'Вперёд', rd_cash:'Забрать', rd_now:'Сейчас:', rd_lose:'Сбила машина! 💥', rd_win:'Выигрыш: +{n}', rd_hint:'Ведите пингвина вперёд — на каждой полосе выигрыш растёт!', goals_sec:'Этапы приглашений', goals_next:'До следующего этапа: {n} друзей', goals_all:'Все этапы получены 🏆', claim2:'Забрать', friends_n:'{n} друзей', of_buy:'Купить', of_save:'×{n} ВЫГОДА', of_extra:'+ {n} фриспинов 🎁', of_old:'обычно {n}', of_old_lbl:'Обычно за {s}⭐', story_txt:'🎰 Выиграл {n} UltraCoin в Ultra Slot! Играй бесплатно 👇', story_txt2:'🎁 UltraCoin — бесплатные подарки каждый день! Присоединяйся 👇', story_btn:'Играть бесплатно', share_story:'📲 Поделиться в истории', adv_title:'Зимние подарки', adv_sub:'Каждый день одна коробка — не пропустите!', adv_left:'осталось {n} дн.', adv_open:'ОТКРЫТЬ', adv_coins:'UltraCoin', adv_spin:'вращ.', adv_fs:'фриспинов', bigwins:'Крупные выигрыши', bw_empty:'Пока нет — будьте первым!', bw_bonus:'поймал БОНУС', ago_s:'сейчас', ago_m:'{n} мин назад', ago_h:'{n} ч назад', ago_d:'{n} дн назад', auto:'Авто', soon:'Скоро', play:'Играть', back:'Назад', game_info:'Бесплатных вращений: {n}', spin_rule:'8+ одинаковых символов — выигрыш!', spin_go:'Крутите!', spin_luck:'Удачи!', spin_none:'Приходите завтра или пригласите друга', spin_free:'бесплатно', spin_bonus:'от друзей', spin_per:'Каждый друг = +{n} вращение', spin_win:'Выигрыш', spin_lose:'В следующий раз!', spin_table:'Таблица выигрышей', bug_sec:'Нашли ошибку?', bug_desc:'Что не работает? Где и как это случилось — опишите подробно. Если исправим, вы получите награду 🎁', bug_photo:'Скриншот', bug_send:'Отправить', bug_ok:'Спасибо! Сообщение отправлено 🙏', promo:'Промокод', activate:'Активировать', lvl2:'Друг 2-го уровня:', of_friends:'от заработка друзей', lvl2_cnt:'Друзья 2-го уровня', from_friends:'Получено от друзей', ad_title:'Посмотрите рекламу', ad_left:'Осталось сегодня', ad_watch:'Смотреть', ad_none:'Сейчас нет рекламы, попробуйте позже', maint_title:'Идут технические работы', maint_desc:'Приложение скоро снова заработает. Немного подождите 🙏', maint_retry:'Проверить снова', dev_title:'Обнаружен другой аккаунт', dev_desc:'С этого устройства уже использовался другой Telegram-аккаунт. 1 устройство — 1 аккаунт.', loading:'Загрузка...'},
 en: {check:'Check', subs_title:'Join the channels', subs_desc:'To use the bot, join the channels below and tap «Check».',
  tour_badge:'WEEKLY CONTEST', tour_badge2:'BIG CONTEST', week_refs2:'Friends in contest', this_week2:'Current', last_week2:'Previous', hero_desc2:'Until {d} 23:59 the top-10 inviters win gifts.', months:'January,February,March,April,May,June,July,August,September,October,November,December', hero_title:'Invite friends — win gifts', hero_desc:'Every Monday at 00:00 the top-10 inviters win gifts.',
  t_d:'d', t_h:'h', t_m:'min', t_s:'sec', week_refs:'Friends this week', your_rank:'Your rank', invite_btn:'Invite a friend',
@@ -1063,7 +1156,7 @@ en: {check:'Check', subs_title:'Join the channels', subs_desc:'To use the bot, j
  inv_empty:'🎒 Inventory is empty.<br>Get into the top-10 or win an auction!', claim_confirm:'Send a request to withdraw this gift to Telegram?',
  claim_sent:'Request sent — an admin will deliver it soon', not_subbed:"❌ You haven't joined all channels yet", day:'Day {n}', tomorrow:'Come back tomorrow ✓',
  get_bonus:'Claim bonus', bad_server:'Bad server response', cap_title:'Are you human?', cap_desc:'Pick the answer', cap_wrong:'❌ Wrong, try again',
- fs_left:'FREE SPINS: {n} · wins ×{m}', fs_won:'+{n} FREE SPINS!', fs_mult:'Wins ×{m}', buy_bonus:'Buy bonus', buy_confirm:'{n} free spins, wins ×{m}. Price {p} UltraCoin. Buy?', scatter_rule:'{k}+ BONUS = {n} free spins (wins ×{m})', goals_sec:'Invite milestones', goals_next:'To next milestone: {n} friends', goals_all:'All milestones claimed 🏆', claim2:'Claim', friends_n:'{n} friends', of_buy:'Buy', of_save:'×{n} VALUE', of_extra:'+ {n} free spins 🎁', of_old:'usually {n}', of_old_lbl:'Usually for {s}⭐', story_txt:'🎰 I won {n} UltraCoin in Ultra Slot! Play free 👇', story_txt2:'🎁 UltraCoin — free gifts every day! Join 👇', story_btn:'Play free', share_story:'📲 Share to story', adv_title:'Winter gifts', adv_sub:'One box every day — don\'t miss it!', adv_left:'{n} days left', adv_open:'OPEN', adv_coins:'UltraCoin', adv_spin:'spins', adv_fs:'free spins', bigwins:'Big wins', bw_empty:'None yet — be the first!', bw_bonus:'hit the BONUS', ago_s:'now', ago_m:'{n} min ago', ago_h:'{n} h ago', ago_d:'{n} d ago', auto:'Auto', soon:'Coming soon', play:'Play', back:'Back', game_info:'Free spins: {n}', spin_rule:'8+ matching symbols — win!', spin_go:'Spin it!', spin_luck:'Good luck!', spin_none:'Come back tomorrow or invite a friend', spin_free:'free', spin_bonus:'from friends', spin_per:'Each friend = +{n} spin', spin_win:'Win', spin_lose:'Next time!', spin_table:'Paytable', bug_sec:'Found a bug?', bug_desc:'What went wrong? Where and how did it happen — describe in detail. If we fix it, you get a reward 🎁', bug_photo:'Screenshot', bug_send:'Send', bug_ok:'Thanks! Your report was sent 🙏', promo:'Promo code', activate:'Activate', lvl2:'Level-2 friend:', of_friends:'of friends\' earnings', lvl2_cnt:'Level-2 friends', from_friends:'Earned from friends', ad_title:'Watch an ad', ad_left:'Left today', ad_watch:'Watch', ad_none:'No ads right now, try later', maint_title:'Maintenance in progress', maint_desc:'The app will be back soon. Please wait 🙏', maint_retry:'Check again', dev_title:'Another account detected', dev_desc:'Another Telegram account has already used this device. 1 device — 1 account.', loading:'Loading...'},
+ fs_left:'FREE SPINS: {n} · wins ×{m}', fs_won:'+{n} FREE SPINS!', fs_mult:'Wins ×{m}', buy_bonus:'Buy bonus', buy_confirm:'{n} free spins, wins ×{m}. Price {p} UltraCoin. Buy?', scatter_rule:'{k}+ BONUS = {n} free spins (wins ×{m})', rd_easy:'Easy', rd_mid:'Medium', rd_hard:'Hard', rd_bet:'BET', rd_start:'Start game', rd_step:'Forward', rd_cash:'Cash out', rd_now:'Now:', rd_lose:'Hit by a truck! 💥', rd_win:'Win: +{n}', rd_hint:'Move the penguin forward — each lane raises the win!', goals_sec:'Invite milestones', goals_next:'To next milestone: {n} friends', goals_all:'All milestones claimed 🏆', claim2:'Claim', friends_n:'{n} friends', of_buy:'Buy', of_save:'×{n} VALUE', of_extra:'+ {n} free spins 🎁', of_old:'usually {n}', of_old_lbl:'Usually for {s}⭐', story_txt:'🎰 I won {n} UltraCoin in Ultra Slot! Play free 👇', story_txt2:'🎁 UltraCoin — free gifts every day! Join 👇', story_btn:'Play free', share_story:'📲 Share to story', adv_title:'Winter gifts', adv_sub:'One box every day — don\'t miss it!', adv_left:'{n} days left', adv_open:'OPEN', adv_coins:'UltraCoin', adv_spin:'spins', adv_fs:'free spins', bigwins:'Big wins', bw_empty:'None yet — be the first!', bw_bonus:'hit the BONUS', ago_s:'now', ago_m:'{n} min ago', ago_h:'{n} h ago', ago_d:'{n} d ago', auto:'Auto', soon:'Coming soon', play:'Play', back:'Back', game_info:'Free spins: {n}', spin_rule:'8+ matching symbols — win!', spin_go:'Spin it!', spin_luck:'Good luck!', spin_none:'Come back tomorrow or invite a friend', spin_free:'free', spin_bonus:'from friends', spin_per:'Each friend = +{n} spin', spin_win:'Win', spin_lose:'Next time!', spin_table:'Paytable', bug_sec:'Found a bug?', bug_desc:'What went wrong? Where and how did it happen — describe in detail. If we fix it, you get a reward 🎁', bug_photo:'Screenshot', bug_send:'Send', bug_ok:'Thanks! Your report was sent 🙏', promo:'Promo code', activate:'Activate', lvl2:'Level-2 friend:', of_friends:'of friends\' earnings', lvl2_cnt:'Level-2 friends', from_friends:'Earned from friends', ad_title:'Watch an ad', ad_left:'Left today', ad_watch:'Watch', ad_none:'No ads right now, try later', maint_title:'Maintenance in progress', maint_desc:'The app will be back soon. Please wait 🙏', maint_retry:'Check again', dev_title:'Another account detected', dev_desc:'Another Telegram account has already used this device. 1 device — 1 account.', loading:'Loading...'},
 };
 const ERRS = {"Avval kanalga obuna bo'ling": {ru: 'Сначала подпишитесь на канал', en: 'Join the channel first'},
   "Bugungi bonus olingan": {ru: 'Бонус уже получен сегодня', en: 'Bonus already claimed today'},
@@ -1177,7 +1270,7 @@ function render() {
   $('ref2Info').innerHTML = (S.ref2_bonus ? `${L('lvl2')} <b>+${fmt(S.ref2_bonus)}</b><i class="coin sm"></i>` : '') + (S.ref_percent ? ` · <b>${S.ref_percent}%</b> ${L('of_friends')}` : '')
     + `<br><span class="dim">${L('lvl2_cnt')}: ${S.refs2 || 0} · ${L('from_friends')}: ${fmt(S.ref_cash || 0)}</span>`;
   $('perTap').textContent = G.per_tap; $('enMax').textContent = G.energy_max; $('refBonus').textContent = '+' + fmt(G.ref_bonus);
-  renderEnergy(); renderStreak(); renderTasks(); fillSlots(); renderTour(); renderSpin(); renderAdvent(); renderGoals(); renderOffer();
+  renderEnergy(); renderStreak(); renderTasks(); fillSlots(); renderTour(); renderSpin(); renderAdvent(); renderGoals(); renderOffer(); if (S.road) renderRoad();
 }
 function renderTour() {   // admin sana qo'ygan bo'lsa — katta turnir matni
   const b = document.querySelector('[data-i^="tour_badge"]'), p = document.querySelector('[data-i^="hero_desc"]');
@@ -1299,6 +1392,7 @@ async function buyBonus() {
   $('usBuy').disabled = false;
 }
 function renderGames() {
+  $('gcRoad').classList.toggle('hidden', !S?.road);
   const sp = S?.spin; if (!sp) return;
   $('gcImg').style.backgroundImage = `url("${asset('assets/game_card.jpg')}")`;
   const n = sp.free + sp.bonus + sp.fs; $('gcCnt').textContent = n; $('gcCnt').classList.toggle('hidden', !n);
@@ -1397,6 +1491,96 @@ async function openAdvent(el) {
   await new Promise(res => pop.addEventListener('click', res, {once: true}));
   rewardFx(r, $('advent'));
   advBusy = false;
+}
+/* ===== Ultra Road (pingvin yo'ldan o'tadi) ===== */
+const CAR_SVG = c => `<svg viewBox="0 0 54 92"><rect x="7" y="6" width="40" height="62" rx="9" fill="${c}"/><rect x="11" y="12" width="32" height="20" rx="5" fill="#0f172a" opacity=".85"/>
+  <rect x="13" y="14" width="28" height="7" rx="3" fill="#7dd3fc" opacity=".7"/><rect x="11" y="38" width="32" height="24" rx="4" fill="rgba(0,0,0,.18)"/><path d="M15 42h24M15 48h24M15 54h24" stroke="#fde047" stroke-width="3"/>
+  <path d="M2 70h50l-5 16H7z" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/><path d="M6 74h42" stroke="#f97316" stroke-width="3" stroke-dasharray="6 4"/>
+  <circle cx="14" cy="66" r="3.5" fill="#fef08a"/><circle cx="40" cy="66" r="3.5" fill="#fef08a"/><rect x="4" y="14" width="5" height="14" rx="2" fill="#111827"/><rect x="45" y="14" width="5" height="14" rx="2" fill="#111827"/>
+  <rect x="4" y="46" width="5" height="14" rx="2" fill="#111827"/><rect x="45" y="46" width="5" height="14" rx="2" fill="#111827"/><rect x="22" y="2" width="10" height="5" rx="2" fill="#f97316"/></svg>`;
+const CAR_COL = ['#f97316', '#ef4444', '#eab308', '#22c55e', '#3b82f6'];
+let rdLevel = 'mid', rdBusy = false, rdTraffic = null, rdStepNow = 0;
+const SIDE_W = 110, LANE_W = 84;
+function rdMults() { return S?.road?.mults?.[rdLevel] || []; }
+function rdBuild() {
+  const m = rdMults();
+  $('rdTrack').innerHTML = `<div class="rd-side"><span class="snowman">⛄</span><span class="flag">🚩</span><span class="tree">🎄</span><span class="start">START</span></div>` +
+    m.map((x, i) => `<div class="rd-lane" data-k="${i + 1}"><div class="rd-bar"></div><div class="rd-hole"></div><div class="rd-mult">×${x.toFixed(2)}</div></div>`).join('') +
+    `<div class="rd-end"><span>🏁</span></div><div class="rd-peng" id="rdPeng">🐧</div>`;
+}
+function rdLaneX(k) { return k === 0 ? SIDE_W / 2 - 10 : SIDE_W + (k - 1) * LANE_W + LANE_W / 2; }
+function rdPlace(k, hop) {
+  rdStepNow = k;
+  const pg = $('rdPeng'); if (!pg) return;
+  pg.style.left = rdLaneX(k) + 'px';
+  if (hop) { pg.classList.remove('hop'); void pg.offsetWidth; pg.classList.add('hop'); }
+  const live = !!S?.road?.round;
+  document.querySelectorAll('.rd-lane').forEach(l => { const i = +l.dataset.k; l.classList.toggle('done', i <= k); l.classList.toggle('next', i === k + 1 && live); });
+  const W = $('rdScene').clientWidth || 360, x = rdLaneX(k), max = SIDE_W + rdMults().length * LANE_W + 120 - W;
+  $('rdTrack').style.transform = `translateX(${-Math.max(0, Math.min(max, x - W * .32))}px)`;
+}
+function rdCar(k, dur = 1.5) {
+  const lane = document.querySelector(`.rd-lane[data-k="${k}"]`); if (!lane) return null;
+  const c = document.createElement('div'); c.className = 'rd-car'; c.style.left = '50%'; c.style.animationDuration = dur + 's';
+  c.innerHTML = CAR_SVG(CAR_COL[Math.random() * CAR_COL.length | 0]); lane.appendChild(c); setTimeout(() => c.remove(), dur * 1000 + 50);
+  return c;
+}
+function rdTrafficOn(on) {
+  clearInterval(rdTraffic); rdTraffic = null;
+  if (on) rdTraffic = setInterval(() => {   // faqat pingvin oldidagi yo'laklarda mashinalar yuradi
+    const n = rdMults().length, from = rdStepNow + 2; if (from > n || document.hidden) return;
+    rdCar(from + (Math.random() * Math.min(5, n - from + 1) | 0), 1.1 + Math.random() * .8);
+  }, 750);
+}
+function rdMsg(t, cls) { const m = $('rdMsg'); m.className = 'rd-msg on ' + (cls || ''); m.textContent = t; clearTimeout(m._t); m._t = setTimeout(() => m.classList.remove('on'), 2400); }
+function renderRoad() {
+  const rd = S.road; if (!rd) return;
+  $('rdBal').textContent = fmt(S.bal);
+  const r = rd.round;
+  if (r) rdLevel = r.level;
+  document.querySelectorAll('#rdLv button').forEach(b => b.classList.toggle('on', b.dataset.l === rdLevel));
+  if ($('rdTrack').dataset.lv !== rdLevel) { $('rdTrack').dataset.lv = rdLevel; rdBuild(); }
+  $('rdIdle').classList.toggle('hidden', !!r); $('rdPlay').classList.toggle('hidden', !r);
+  if (r) {
+    const m = r.step ? rdMults()[r.step - 1] : 1;
+    $('rdNow').textContent = '×' + m.toFixed(2); $('rdWin').textContent = fmt(Math.floor(r.bet * m));
+    $('rdCashBtn').disabled = !r.step || rdBusy;
+  }
+  if (!rdBusy) rdPlace(r ? r.step : 0);
+}
+document.querySelectorAll('#rdLv button').forEach(b => b.onclick = () => { if (S?.road?.round) return; rdLevel = b.dataset.l; haptic('soft'); renderRoad(); });
+function rdBet(op) {
+  const rd = S.road, inp = $('rdBetIn'); let v = parseInt(inp.value) || rd.min;
+  v = op === '-' ? v - Math.max(10, Math.round(v * .1)) : op === '+' ? v + Math.max(10, Math.round(v * .1)) : op === 'half' ? v / 2 : op === 'x2' ? v * 2 : op === 'min' ? rd.min : Math.min(rd.max, S.bal);
+  inp.value = Math.max(rd.min, Math.min(rd.max, Math.floor(v))); haptic('soft');
+}
+async function rdStart() {
+  const bet = parseInt($('rdBetIn').value) || 0;
+  try { const r = await api('/api/road', {action: 'start', bet, level: rdLevel}); setState(r.state); rdMsg(L('rd_hint')); haptic('medium'); }
+  catch (e) { toast(e.message); }
+}
+async function rdStep() {
+  if (rdBusy) return; rdBusy = true; $('rdStepBtn').disabled = $('rdCashBtn').disabled = true;
+  const k = rdStepNow + 1;
+  try {
+    const r = await api('/api/road', {action: 'step'});
+    rdPlace(k, true); haptic('light');
+    if (r.dead) {   // mashina keladi va uradi
+      await sleep(200); rdCar(k, .6); await sleep(330);
+      const pg = $('rdPeng'); pg.classList.add('hit');
+      const b = document.createElement('div'); b.className = 'rd-boom'; b.textContent = '💥'; b.style.left = pg.style.left; b.style.top = '62%'; $('rdTrack').appendChild(b);
+      haptic('heavy'); rdMsg(L('rd_lose'), 'lose');
+      await sleep(1500); b.remove(); pg.classList.remove('hit'); rdBusy = false; setState(r.state); rdPlace(0);
+    } else if (r.cashed) {   // marra — avtomatik olindi
+      await sleep(400); rdBusy = false; rdMsg(L('rd_win').replace('{n}', fmt(r.win)), 'win'); rewardFx(r, $('rdScene'), true); rdPlace(0);
+    } else { await sleep(380); rdBusy = false; setState(r.state); }
+  } catch (e) { rdBusy = false; toast(e.message); renderRoad(); }
+  $('rdStepBtn').disabled = false;
+}
+async function rdCash() {
+  if (rdBusy) return; rdBusy = true;
+  try { const r = await api('/api/road', {action: 'cash'}); rdBusy = false; rdMsg(L('rd_win').replace('{n}', fmt(r.win)), 'win'); rewardFx(r, $('rdScene'), r.win >= 1000); haptic('heavy'); }
+  catch (e) { rdBusy = false; toast(e.message); }
 }
 /* ===== Taklif bosqichlari ===== */
 const goalIcon = k => ({coins: '🪙', spin: '🎰', fs: '🎁'})[k] || '🎁';
@@ -1737,12 +1921,14 @@ function go(p, anchor) {
   page = p;
   [...($('p-' + p)?.children || [])].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 10)));
   document.querySelectorAll('.page').forEach(x => x.classList.toggle('on', x.id === 'p-' + p));
-  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.p === (p === 'admin' ? 'profile' : p === 'game' ? 'games' : p)));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.p === (p === 'admin' ? 'profile' : p === 'game' || p === 'road' ? 'games' : p)));
   if (p === 'home') renderLB();
   if (p === 'tasks' && S) { renderAdTask(); renderAdWatch(); }
   if (p === 'games') { renderGames(); loadBigWins(); }
   if (p !== 'game' && autoOn) { autoOn = false; $('usAuto').classList.remove('on'); }
   gameMode(p === 'game');
+  rdTrafficOn(p === 'road');
+  if (p === 'road') { document.body.classList.add('ingame'); if (S?.road) renderRoad(); try { tg.BackButton.show(); tg.BackButton.onClick(backHome); } catch (e) {} }
   if (p === 'auction') loadAuctions();
   if (p === 'profile') loadInv();
   if (p === 'admin') loadAdmin();
@@ -1779,7 +1965,7 @@ async function load(manual) {
   await new Promise(r => setTimeout(r, Math.max(0, sec * 1000 - (Date.now() - t0))));
   $('intro').classList.add('hidden'); booted = true;
   const h = location.hash.slice(1);
-  go(['top', 'home'].includes(h) ? 'home' : (h === 'admin' && S.is_admin) ? 'admin' : ['auction', 'profile', 'tasks', 'tap', 'game', 'games'].includes(h) ? h : 'home');
+  go(['top', 'home'].includes(h) ? 'home' : (h === 'admin' && S.is_admin) ? 'admin' : ['auction', 'profile', 'tasks', 'tap', 'game', 'games', 'road'].includes(h) ? h : 'home');
 })();
 setInterval(tick, 1000);
 setInterval(flushTaps, 2000);
@@ -1809,7 +1995,7 @@ async function loadAdmin() {
   rPromos(); rBugs(); $('gaBan').textContent = c.game_banner ? '✓ Yuklangan' : '— yo\'q'; $('gaBg').textContent = c.game_bg ? '✓ Yuklangan' : '— yo\'q'; rAdmins(); rSubs(); rTasks(); rItems(); rAuctions(); rPrizes(); rShop(); rShare(); rTgs();
   $('wText').value = c.welcome_text; $('wBtn').value = c.welcome_button; $('wStyle').value = c.button_style || ''; $('wEmoji').value = c.button_emoji_id || '';
   $('wInfo').textContent = c.welcome_photo ? '✓ Rasm o\'rnatilgan' : 'assets/welcome.jpg';
-  $('gEn').value = c.energy_max; $('gRe').value = c.regen; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gRef2').value = c.ref2_bonus ?? 500; $('gSpinD').value = c.spin_daily ?? 1; $('gBonP').value = c.bonus_price ?? 5000; $('gFsN').value = c.fs_count ?? 10; $('gFsM').value = c.fs_mult ?? 3; $('gSpinF').value = c.spin_friend ?? 1; $('gRefPct').value = c.ref_percent ?? 10; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gTheme').value = c.theme || 'aurora'; $('gRemind').checked = c.remind_on !== false; const of = c.offer || {}; $('gOfOn').checked = !!of.on; $('gOfT').value = of.title || ''; $('gOfS').value = of.stars || ''; $('gOfC').value = of.coins || ''; $('gOfF').value = of.fs || 0; $('gOfO').value = of.old || 0; $('gOfE').value = of.ends || ''; $('gAdBlock').value = c.adsgram_task || ''; $('gMtTag').value = c.monetag_tag || ''; $('gRaPub').value = c.richads_pub || ''; $('gTdApp').value = c.tads_app || ''; $('gTdWid').value = c.tads_widget || ''; $('gRaApp').value = c.richads_app || ''; $('gMtRew').value = c.monetag_reward ?? 300; $('gMtDay').value = c.monetag_daily ?? 10; $('gAdRew').value = c.adsgram_reward ?? 500; $('gAdDay').value = c.adsgram_daily ?? 10; $('gMaint').checked = !!c.maintenance; $('gMaintTxt').value = c.maint_text || ''; $('gDev').checked = !!c.device_limit;
+  $('gEn').value = c.energy_max; $('gRe').value = c.regen; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gRef2').value = c.ref2_bonus ?? 500; $('gSpinD').value = c.spin_daily ?? 1; $('gBonP').value = c.bonus_price ?? 5000; $('gFsN').value = c.fs_count ?? 10; $('gFsM').value = c.fs_mult ?? 3; $('gSpinF').value = c.spin_friend ?? 1; $('gRefPct').value = c.ref_percent ?? 10; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gTheme').value = c.theme || 'aurora'; $('gRoadOn').checked = c.road?.on !== false; $('gRoadMax').value = c.road?.max ?? 50000; $('gRemind').checked = c.remind_on !== false; const of = c.offer || {}; $('gOfOn').checked = !!of.on; $('gOfT').value = of.title || ''; $('gOfS').value = of.stars || ''; $('gOfC').value = of.coins || ''; $('gOfF').value = of.fs || 0; $('gOfO').value = of.old || 0; $('gOfE').value = of.ends || ''; $('gAdBlock').value = c.adsgram_task || ''; $('gMtTag').value = c.monetag_tag || ''; $('gRaPub').value = c.richads_pub || ''; $('gTdApp').value = c.tads_app || ''; $('gTdWid').value = c.tads_widget || ''; $('gRaApp').value = c.richads_app || ''; $('gMtRew').value = c.monetag_reward ?? 300; $('gMtDay').value = c.monetag_daily ?? 10; $('gAdRew').value = c.adsgram_reward ?? 500; $('gAdDay').value = c.adsgram_daily ?? 10; $('gMaint').checked = !!c.maintenance; $('gMaintTxt').value = c.maint_text || ''; $('gDev').checked = !!c.device_limit;
   $('gDaily').innerHTML = c.daily.map(v => `<input class="inp" type="number" value="${v}">`).join('');
   const opts = A.items.map(i => `<option value="${i.id}">${i.kind === 'nft' ? '💎' : '🎁'} ${esc(i.title)}${i.rarity ? ' ' + esc(i.rarity) : ''}</option>`).join('');
   $('auItem').innerHTML = opts || '<option value="">Avval Gift/NFT qo\'shing</option>';
@@ -2012,7 +2198,7 @@ function readShop() { document.querySelectorAll('[data-sp]').forEach(el => A.con
 function rShare() { const s = A.config.share; $('shText').value = s.text; $('shBtn').value = s.button; $('shInfo').textContent = s.photo ? '✓ Rasm bor' : 'Rasmsiz'; }
 function saveShare() { saveCfg({share: {photo: A.config.share.photo, text: $('shText').value, button: $('shBtn').value}}); }
 function saveWelcome() { saveCfg({welcome_text: $('wText').value, welcome_button: $('wBtn').value, button_style: $('wStyle').value, button_emoji_id: $('wEmoji').value}); }
-function saveGame() { saveCfg({energy_max: $('gEn').value, regen: $('gRe').value, per_tap: $('gTap').value, ref_bonus: $('gRef').value, ref2_bonus: $('gRef2').value, spin_daily: $('gSpinD').value, bonus_price: $('gBonP').value, fs_count: $('gFsN').value, fs_mult: $('gFsM').value, spin_friend: $('gSpinF').value, ref_percent: $('gRefPct').value, intro_seconds: $('gIntro').value, tour_end: $('gTour').value, captcha: $('gCap').checked, theme: $('gTheme').value, remind_on: $('gRemind').checked, offer: {on: $('gOfOn').checked, title: $('gOfT').value, stars: $('gOfS').value, coins: $('gOfC').value, fs: $('gOfF').value, old: $('gOfO').value, ends: $('gOfE').value}, adsgram_task: $('gAdBlock').value.trim(), monetag_tag: $('gMtTag').value.trim(), richads_pub: $('gRaPub').value.trim(), tads_app: $('gTdApp').value.trim(), tads_widget: $('gTdWid').value.trim(), richads_app: $('gRaApp').value.trim(), monetag_reward: $('gMtRew').value, monetag_daily: $('gMtDay').value, adsgram_reward: $('gAdRew').value, adsgram_daily: $('gAdDay').value, maintenance: $('gMaint').checked, maint_text: $('gMaintTxt').value, device_limit: $('gDev').checked, daily: [...$('gDaily').children].map(x => x.value)}); }
+function saveGame() { saveCfg({energy_max: $('gEn').value, regen: $('gRe').value, per_tap: $('gTap').value, ref_bonus: $('gRef').value, ref2_bonus: $('gRef2').value, spin_daily: $('gSpinD').value, bonus_price: $('gBonP').value, fs_count: $('gFsN').value, fs_mult: $('gFsM').value, spin_friend: $('gSpinF').value, ref_percent: $('gRefPct').value, intro_seconds: $('gIntro').value, tour_end: $('gTour').value, captcha: $('gCap').checked, theme: $('gTheme').value, road_on: $('gRoadOn').checked, road_max: $('gRoadMax').value, remind_on: $('gRemind').checked, offer: {on: $('gOfOn').checked, title: $('gOfT').value, stars: $('gOfS').value, coins: $('gOfC').value, fs: $('gOfF').value, old: $('gOfO').value, ends: $('gOfE').value}, adsgram_task: $('gAdBlock').value.trim(), monetag_tag: $('gMtTag').value.trim(), richads_pub: $('gRaPub').value.trim(), tads_app: $('gTdApp').value.trim(), tads_widget: $('gTdWid').value.trim(), richads_app: $('gRaApp').value.trim(), monetag_reward: $('gMtRew').value, monetag_daily: $('gMtDay').value, adsgram_reward: $('gAdRew').value, adsgram_daily: $('gAdDay').value, maintenance: $('gMaint').checked, maint_text: $('gMaintTxt').value, device_limit: $('gDev').checked, daily: [...$('gDaily').children].map(x => x.value)}); }
 /* tgs */
 function rTgs() {
   $('aTgs').innerHTML = Object.entries(SLOTS).map(([k, l]) => `<div class="urow"><div class="media" style="width:54px;height:54px;font-size:22px">${media(A.config.tgs[k], '—', TGSD[k])}</div>
