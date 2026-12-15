@@ -2132,6 +2132,10 @@ async def api_admin_post(request):
     asyncio.create_task(run_broadcast(post))
     return J(ok=True)
 
+async def tc_manifest(request):
+    base = WEBAPP_URL.split("#")[0].rstrip("/") + "/"
+    return web.json_response({"url": base.rstrip("/"), "name": "UltraCoin", "iconUrl": base + "assets/capy.png"}, headers={"Access-Control-Allow-Origin": "*"})
+
 async def index(request):
     return web.FileResponse(BASE / "index.html", headers={"Cache-Control": "no-cache"})
 
@@ -2139,6 +2143,7 @@ def make_app():
     app = web.Application(middlewares=[mw], client_max_size=50 * 1024 * 1024)
     r = app.router
     r.add_get("/", index)
+    r.add_get("/tonconnect-manifest.json", tc_manifest)
     r.add_get("/api/me", api_me)
     for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/promo", api_promo), ("/api/bug", api_bug), ("/api/spin", api_spin), ("/api/econ_ack", api_econ_ack), ("/api/news_ack", api_news_ack), ("/api/contest/join", api_contest_join), ("/api/admin/contest", api_admin_contest), ("/api/admin/news", api_admin_news), ("/api/ton/order", api_ton_order), ("/api/ton/check", api_ton_check), ("/api/road", api_road), ("/api/refgoal", api_refgoal), ("/api/offer", api_offer), ("/api/advent", api_advent), ("/api/buy_bonus", api_buy_bonus), ("/api/admin/bug", api_admin_bug), ("/api/admin/promo", api_admin_promo), ("/api/claim", api_claim),
                     ("/api/bid", api_bid), ("/api/captcha", api_captcha), ("/api/buy", api_buy), ("/api/share", api_share),
