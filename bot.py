@@ -94,6 +94,7 @@ DEFAULT_CONFIG = {
                   ["tgs:sym_hat", 8, [400, 1000, 2500]], ["tgs:sym_lips", 10, [250, 600, 1500]],
                   ["tgs:sym_lolly", 14, [100, 250, 600]], ["🍉", 15, [80, 200, 500]],
                   ["🍋", 16, [60, 150, 400]], ["🍒", 17, [50, 120, 300]]],
+    "ton_wallet": "",      # TON hamyon manzili (to'lovlar shu manzilga tushadi). Bo'sh bo'lsa TON to'lovi o'chiq
     "som_rate": 1,         # 1 UltraCoin ≈ necha so'm (faqat ko'rsatish uchun)
     "bug_reward": 500,     # tuzatilgan xato uchun xabar bergan odamga mukofot
     "promo_channel": "",   # promokod posti joylanadigan kanal (@kanal)
@@ -229,6 +230,7 @@ CREATE TABLE IF NOT EXISTS tasks(user_id INTEGER, task TEXT, day INTEGER, count 
   PRIMARY KEY(user_id, task, day));
 CREATE TABLE IF NOT EXISTS ref_log(user_id INTEGER PRIMARY KEY, ref_id INTEGER, day INTEGER, week INTEGER, ts REAL);
 CREATE INDEX IF NOT EXISTS ref_week ON ref_log(week, ref_id);
+CREATE TABLE IF NOT EXISTS ton_orders(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, coins INTEGER, nano INTEGER, ton REAL, comment TEXT UNIQUE, status TEXT DEFAULT 'pending', tx TEXT, created REAL, paid REAL);
 CREATE TABLE IF NOT EXISTS road(user_id INTEGER PRIMARY KEY, bet INTEGER, level TEXT, step INTEGER, ts REAL);
 CREATE TABLE IF NOT EXISTS ref_goals(user_id INTEGER, goal INTEGER, ts REAL, PRIMARY KEY(user_id, goal));
 CREATE TABLE IF NOT EXISTS advent(user_id INTEGER, day INTEGER, kind TEXT, amount INTEGER, ts REAL, PRIMARY KEY(user_id, day));
@@ -356,6 +358,13 @@ def econ_migrate(div=10):
 
 if not meta_get("econ_div"):
     econ_migrate(10)
+
+if not meta_get("packs_v2"):            # ko'proq paket + har birining TON narxi (admin paneldan o'zgartiriladi)
+    _c = deepcopy(cfg())
+    _c["stars_packs"] = [{"stars": 50, "ton": 0.25, "coins": 500}, {"stars": 100, "ton": 0.5, "coins": 1200},
+                         {"stars": 250, "ton": 1.25, "coins": 3500}, {"stars": 500, "ton": 2.5, "coins": 8000},
+                         {"stars": 1000, "ton": 5, "coins": 18000}, {"stars": 2500, "ton": 12.5, "coins": 50000}]
+    save_cfg(_c); meta_set("packs_v2", 1)
 
 if not meta_get("energy_h_mig"):        # eski «regen soniyasiga» o'rniga — 12 soatda to'liq tiklanish
     _c = deepcopy(cfg()); _c.pop("regen", None); _c["energy_hours"] = 12; save_cfg(_c); meta_set("energy_h_mig", 1)
@@ -599,7 +608,7 @@ def state(uid, missing=None):
                                     "tgs", "intro_seconds")}},
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
-        "tads_app": c.get("tads_app", ""), "som_rate": c.get("som_rate", 1), "theme": c.get("theme", "aurora"),
+        "tads_app": c.get("tads_app", ""), "som_rate": c.get("som_rate", 1), "ton_on": bool(c.get("ton_wallet")), "theme": c.get("theme", "aurora"),
         "spin": spin_info(u), "road": road_info(uid), "advent": advent_info(uid), "goals": goals_info(u), "offer": offer_info(uid), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
         "refs2": u["refs2"] or 0, "ref_cash": int(u["ref_cash"] or 0),
         "ref2_bonus": c.get("ref2_bonus", 0), "ref_percent": c.get("ref_percent", 0),
@@ -1343,6 +1352,99 @@ async def finish_auctions():
                 pass
 
 # ---------- Stars do'koni ----------
+# ---------- TON bilan to'lov (avtomatik tekshiriladi) ----------
+TON_KEY = os.getenv("TONCENTER_KEY", "")
+
+def _ton_get(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "ultracoin", **({"X-API-Key": TON_KEY} if TON_KEY else {})})
+    with urllib.request.urlopen(req, timeout=25) as r:
+        return json.loads(r.read())
+
+async def api_ton_order(request):
+    uid = await auth(request)
+    c, b = cfg(), await body(request)
+    w, packs = c.get("ton_wallet", ""), c["stars_packs"]
+    i = _int(b.get("i"), 0, max(0, len(packs) - 1))
+    if not w or not packs or not packs[i].get("ton"):
+        raise ApiError("TON to'lovi yoqilmagan")
+    p = packs[i]
+    code = "UC" + uuid.uuid4().hex[:10].upper()
+    nano = int(round(float(p["ton"]) * 1e9))
+    cur = db.execute("INSERT INTO ton_orders(user_id,coins,nano,ton,comment,created) VALUES(?,?,?,?,?,?)", (uid, p["coins"], nano, p["ton"], code, time.time()))
+    db.commit()
+    q = f"amount={nano}&text={code}"
+    return J(id=cur.lastrowid, wallet=w, ton=p["ton"], coins=p["coins"], comment=code,
+             link=f"ton://transfer/{w}?{q}", tk=f"https://app.tonkeeper.com/transfer/{w}?{q}")
+
+async def api_ton_check(request):
+    uid = await auth(request)
+    o = q1("SELECT * FROM ton_orders WHERE id=? AND user_id=?", _int((await body(request)).get("id")), uid)
+    if not o:
+        raise ApiError("Buyurtma topilmadi")
+    if o["status"] == "pending":
+        await ton_poll()
+        o = q1("SELECT * FROM ton_orders WHERE id=?", o["id"])
+    return J(status=o["status"], state=state(uid) if o["status"] == "paid" else None)
+
+def _ton_text(m):
+    t = (m.get("message") or "").strip()
+    if not t:
+        d = m.get("msg_data") or {}
+        if d.get("@type") == "msg.dataText" and d.get("text"):
+            try:
+                t = base64.b64decode(d["text"]).decode("utf-8", "ignore").strip()
+            except Exception:
+                t = ""
+    return t
+
+_ton_lock = asyncio.Lock()
+async def ton_poll():
+    """Hamyonga kelgan o'tkazmalarni tekshiradi: izoh (comment) buyurtma kodi bilan mos va summa yetarli bo'lsa — tanga beriladi"""
+    w = cfg().get("ton_wallet", "")
+    if not w:
+        return
+    async with _ton_lock:
+        pend = qa("SELECT * FROM ton_orders WHERE status='pending' AND created>?", time.time() - 86400)
+        if not pend:
+            return
+        try:
+            data = await asyncio.to_thread(_ton_get, f"https://toncenter.com/api/v2/getTransactions?address={w}&limit=40&archival=false")
+        except Exception as e:
+            log.warning("TON tekshiruvi: %s", e)
+            return
+        by_code = {o["comment"]: o for o in pend}
+        for tx in data.get("result", []):
+            m = tx.get("in_msg") or {}
+            code = _ton_text(m)
+            o = by_code.get(code)
+            if not o or not m.get("source"):
+                continue
+            if int(m.get("value") or 0) < int(o["nano"] * 0.99):
+                continue
+            h = (tx.get("transaction_id") or {}).get("hash", "")
+            cur = db.execute("UPDATE ton_orders SET status='paid', tx=?, paid=? WHERE id=? AND status='pending'", (h, time.time(), o["id"]))
+            if not cur.rowcount:
+                continue
+            try:
+                db.execute("INSERT INTO payments(charge_id,user_id,stars,coins,ts) VALUES(?,?,?,?,?)", ("ton:" + h, o["user_id"], 0, o["coins"], time.time()))
+            except sqlite3.IntegrityError:
+                continue
+            db.commit()
+            earn(o["user_id"], o["coins"])
+            log.info("TON to'lov: user=%s +%s tanga (%s TON)", o["user_id"], o["coins"], o["ton"])
+            try:
+                await bot.send_message(o["user_id"], f"✅ TON to'lov qabul qilindi! +{fmt(o['coins'])} UltraCoin", reply_markup=open_kb())
+            except Exception:
+                pass
+
+async def ton_loop():
+    while True:
+        try:
+            await ton_poll()
+        except Exception:
+            log.exception("TON tsikli")
+        await asyncio.sleep(20)
+
 async def api_buy(request):
     uid = await auth(request)
     packs = cfg()["stars_packs"]
@@ -1560,7 +1662,13 @@ async def api_admin_save(request):
         c["required"] = req
         _sub_ok.clear()
     if "stars_packs" in b:
-        c["stars_packs"] = [{"stars": _int(p.get("stars"), 1, 100000), "coins": _int(p.get("coins"), 1)} for p in b["stars_packs"]]
+        c["stars_packs"] = [{"stars": _int(p.get("stars"), 1, 100000), "ton": round(max(0.0, float(p.get("ton") or 0)), 4),
+                             "coins": _int(p.get("coins"), 1)} for p in b["stars_packs"]]
+    if "ton_wallet" in b:
+        w = str(b["ton_wallet"] or "").strip()
+        if w and not (re.fullmatch(r"[A-Za-z0-9_\-]{48}", w) or re.fullmatch(r"-?\d:[0-9a-fA-F]{64}", w)):
+            raise ApiError("TON manzili noto'g'ri (EQ... yoki UQ... bilan boshlanadigan 48 belgi)")
+        c["ton_wallet"] = w
     if "tasks" in b:
         tasks, seen = [], set()
         for i, t in enumerate(b["tasks"]):
@@ -1852,7 +1960,7 @@ def make_app():
     r = app.router
     r.add_get("/", index)
     r.add_get("/api/me", api_me)
-    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/promo", api_promo), ("/api/bug", api_bug), ("/api/spin", api_spin), ("/api/road", api_road), ("/api/refgoal", api_refgoal), ("/api/offer", api_offer), ("/api/advent", api_advent), ("/api/buy_bonus", api_buy_bonus), ("/api/admin/bug", api_admin_bug), ("/api/admin/promo", api_admin_promo), ("/api/claim", api_claim),
+    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/promo", api_promo), ("/api/bug", api_bug), ("/api/spin", api_spin), ("/api/ton/order", api_ton_order), ("/api/ton/check", api_ton_check), ("/api/road", api_road), ("/api/refgoal", api_refgoal), ("/api/offer", api_offer), ("/api/advent", api_advent), ("/api/buy_bonus", api_buy_bonus), ("/api/admin/bug", api_admin_bug), ("/api/admin/promo", api_admin_promo), ("/api/claim", api_claim),
                     ("/api/bid", api_bid), ("/api/captcha", api_captcha), ("/api/buy", api_buy), ("/api/share", api_share),
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),
@@ -2165,6 +2273,7 @@ async def main():
     asyncio.create_task(background_loop())
     asyncio.create_task(update_loop())
     asyncio.create_task(remind_loop())
+    asyncio.create_task(ton_loop())
     dp = Dispatcher()
     dp.include_router(router)
     await dp.start_polling(bot)
