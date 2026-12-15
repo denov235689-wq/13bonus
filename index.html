@@ -688,6 +688,14 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
   <button class="btn wide" onclick="econAck()"><span data-i="en_ok"></span></button>
 </div></div>
 
+<!-- Admin e'loni -->
+<div class="ov hidden" id="newsPop" style="z-index:86"><div style="width:100%;max-width:360px">
+  <div style="font-size:56px" id="nwEmo">📢</div>
+  <h2 style="margin:6px 0 8px" class="gold" id="nwTitle"></h2>
+  <p class="dim" style="font-size:14px;line-height:1.5;white-space:pre-line;margin-bottom:16px" id="nwText"></p>
+  <button class="btn wide" id="nwBtn" onclick="newsAck()"></button>
+</div></div>
+
 <!-- Texnik ishlar -->
 <div class="ov hidden" id="maint"><div style="max-width:340px">
   <div style="font-size:64px">🛠</div>
@@ -1111,6 +1119,15 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
         <label class="fld"><span>Odatdagi narx (taqqoslash uchun)</span><input class="inp" type="number" id="gOfO"></label></div>
         <label class="fld"><span>Tugash sanasi</span><input class="inp" type="date" id="gOfE"></label>
       </div>
+      <div class="card" style="margin-bottom:12px">
+        <div style="font-weight:800;font-size:14px;margin-bottom:8px">📢 E'lon oynasi (hammaga bir marta chiqadi)</div>
+        <div class="g2"><label class="fld"><span>Emoji</span><input class="inp" id="nEmo" placeholder="🎉" maxlength="8"></label>
+        <label class="fld"><span>Tugma matni</span><input class="inp" id="nBtn" placeholder="Tushunarli" maxlength="30"></label></div>
+        <label class="fld"><span>Sarlavha</span><input class="inp" id="nTitle" maxlength="80"></label>
+        <label class="fld"><span>Matn</span><textarea class="inp" id="nText" rows="3" maxlength="600"></textarea></label>
+        <div class="row" style="gap:8px"><button class="btn wide" onclick="newsPublish()">📢 E'lon qilish</button><button class="btn ghost" onclick="newsClear()">O'chirish</button></div>
+        <div class="hint" id="nCur"></div>
+      </div>
       <div class="card" style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.35);margin-bottom:12px">
         <label class="row" style="margin-bottom:8px;font-weight:800;font-size:14px"><input type="checkbox" id="gMaint"> 🛠 Texnik ishlar rejimi</label>
         <label class="fld" style="margin:0"><span>Foydalanuvchilarga xabar (ixtiyoriy)</span><textarea class="inp" id="gMaintTxt" rows="2" placeholder="Masalan: 15:00 gacha yangilanish"></textarea></label>
@@ -1345,6 +1362,13 @@ function econPop() {
   $('enList').innerHTML = ['en_l1', 'en_l2', 'en_l3'].map(k => `<li>${L(k)}</li>`).join('');
   $('econPop').classList.remove('hidden'); haptic('medium');
 }
+let newsShown = false;
+function newsPop() {
+  const n = S?.news; if (!n || newsShown || !$('econPop').classList.contains('hidden')) return; newsShown = true;
+  $('nwEmo').textContent = n.emoji || '📢'; $('nwTitle').textContent = n.title || ''; $('nwText').textContent = n.text || ''; $('nwBtn').textContent = n.btn || 'OK';
+  $('newsPop').classList.remove('hidden'); haptic('medium');
+}
+async function newsAck() { $('newsPop').classList.add('hidden'); try { await api('/api/news_ack', {}); if (S) S.news = null; } catch (e) {} }
 async function econAck() { $('econPop').classList.add('hidden'); try { await api('/api/econ_ack', {}); if (S) S.econ_notice = null; } catch (e) {} }
 function setState(st) {
   S = st; G = st.game; loadTads();
@@ -2131,7 +2155,7 @@ async function load(manual) {
     const st = await api('/api/me'); TGSD = st.tgs_data || {};
     setState(st); renderUser();
     $('maint').classList.toggle('hidden', !st.maintenance);
-    if (!st.maintenance) setTimeout(econPop, 3800); $('maintTxt').textContent = st.maint_text || '';
+    if (!st.maintenance) { setTimeout(econPop, 3800); setTimeout(newsPop, 4200); } $('maintTxt').textContent = st.maint_text || '';
     $('maintBar').classList.toggle('hidden', !(st.maint_on && st.is_admin));
     clearTimeout(maintT); if (st.maintenance) { $('intro').classList.add('hidden'); maintT = setTimeout(load, 30000); }
     $('devblock').classList.toggle('hidden', !st.device_blocked);
@@ -2182,12 +2206,16 @@ async function loadAdmin() {
   rPromos(); rBugs(); $('gaBan').textContent = c.game_banner ? '✓ Yuklangan' : '— yo\'q'; $('gaBg').textContent = c.game_bg ? '✓ Yuklangan' : '— yo\'q'; rAdmins(); rSubs(); rTasks(); rItems(); rAuctions(); rPrizes(); rShop(); rShare(); rTgs();
   $('wText').value = c.welcome_text; $('wBtn').value = c.welcome_button; $('wStyle').value = c.button_style || ''; $('wEmoji').value = c.button_emoji_id || '';
   $('wInfo').textContent = c.welcome_photo ? '✓ Rasm o\'rnatilgan' : 'assets/welcome.jpg';
-  $('gEn').value = c.energy_max; $('gRe').value = c.energy_hours ?? 12; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gRef2').value = c.ref2_bonus ?? 500; $('gSpinD').value = c.spin_daily ?? 1; $('gPayPct').value = c.spin_pay_pct ?? 65; $('gSom').value = c.som_rate ?? 1; $('gAucCb').value = c.auction_cashback ?? 0; $('gAucRf').value = c.auction_refund ?? 50; $('gBets').value = (c.spin_bets || [10, 50, 100, 500, 1000]).join(','); $('gBonP').value = c.bonus_price ?? 5000; $('gFsN').value = c.fs_count ?? 10; $('gFsM').value = c.fs_mult ?? 3; $('gSpinF').value = c.spin_friend ?? 1; $('gRefPct').value = c.ref_percent ?? 10; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gTheme').value = c.theme || 'aurora'; $('gRoadOn').checked = c.road?.on !== false; $('gRoadMax').value = c.road?.max ?? 50000; $('gRemind').checked = c.remind_on !== false; const of = c.offer || {}; $('gOfOn').checked = !!of.on; $('gOfT').value = of.title || ''; $('gOfS').value = of.stars || ''; $('gOfC').value = of.coins || ''; $('gOfF').value = of.fs || 0; $('gOfO').value = of.old || 0; $('gOfE').value = of.ends || ''; $('gAdBlock').value = c.adsgram_task || ''; $('gMtTag').value = c.monetag_tag || ''; $('gRaPub').value = c.richads_pub || ''; $('gTdApp').value = c.tads_app || ''; $('gTdWid').value = c.tads_widget || ''; $('gRaApp').value = c.richads_app || ''; $('gMtRew').value = c.monetag_reward ?? 300; $('gMtDay').value = c.monetag_daily ?? 10; $('gAdRew').value = c.adsgram_reward ?? 500; $('gAdDay').value = c.adsgram_daily ?? 10; $('gMaint').checked = !!c.maintenance; $('gMaintTxt').value = c.maint_text || ''; $('gDev').checked = !!c.device_limit;
+  $('gEn').value = c.energy_max; $('gRe').value = c.energy_hours ?? 12; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gRef2').value = c.ref2_bonus ?? 500; $('gSpinD').value = c.spin_daily ?? 1; $('gPayPct').value = c.spin_pay_pct ?? 65; $('gSom').value = c.som_rate ?? 1; $('gAucCb').value = c.auction_cashback ?? 0; $('gAucRf').value = c.auction_refund ?? 50; $('gBets').value = (c.spin_bets || [10, 50, 100, 500, 1000]).join(','); $('gBonP').value = c.bonus_price ?? 5000; $('gFsN').value = c.fs_count ?? 10; $('gFsM').value = c.fs_mult ?? 3; $('gSpinF').value = c.spin_friend ?? 1; $('gRefPct').value = c.ref_percent ?? 10; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gTheme').value = c.theme || 'aurora'; $('gRoadOn').checked = c.road?.on !== false; $('gRoadMax').value = c.road?.max ?? 50000; $('gRemind').checked = c.remind_on !== false; const of = c.offer || {}; $('gOfOn').checked = !!of.on; $('gOfT').value = of.title || ''; $('gOfS').value = of.stars || ''; $('gOfC').value = of.coins || ''; $('gOfF').value = of.fs || 0; $('gOfO').value = of.old || 0; $('gOfE').value = of.ends || ''; $('gAdBlock').value = c.adsgram_task || ''; $('gMtTag').value = c.monetag_tag || ''; $('gRaPub').value = c.richads_pub || ''; $('gTdApp').value = c.tads_app || ''; $('gTdWid').value = c.tads_widget || ''; $('gRaApp').value = c.richads_app || ''; $('gMtRew').value = c.monetag_reward ?? 300; $('gMtDay').value = c.monetag_daily ?? 10; $('gAdRew').value = c.adsgram_reward ?? 500; $('gAdDay').value = c.adsgram_daily ?? 10; $('gMaint').checked = !!c.maintenance; $('gMaintTxt').value = c.maint_text || ''; { const nw = c.news || {}; $('nEmo').value = nw.emoji || ''; $('nTitle').value = nw.title || ''; $('nText').value = nw.text || ''; $('nBtn').value = nw.btn || ''; $('nCur').textContent = nw.id ? 'Hozir faol: «' + (nw.title || nw.text) + '». Yangi e\'lon hammaga qaytadan chiqadi.' : 'Faol e\'lon yo\'q. «E\'lon qilish» bosilsa, har bir foydalanuvchi ilovani ochganda bir marta ko\'radi.'; } $('gDev').checked = !!c.device_limit;
   $('gDaily').innerHTML = c.daily.map(v => `<input class="inp" type="number" value="${v}">`).join('');
   const opts = A.items.map(i => `<option value="${i.id}">${i.kind === 'nft' ? '💎' : '🎁'} ${esc(i.title)}${i.rarity ? ' ' + esc(i.rarity) : ''}</option>`).join('');
   $('auItem').innerHTML = opts || '<option value="">Avval Gift/NFT qo\'shing</option>';
   $('uGift').innerHTML = opts || '<option value="">Gift yo\'q</option>';
 }
+async function newsPublish() {
+  try { await api('/api/admin/news', {emoji: $('nEmo').value, title: $('nTitle').value, text: $('nText').value, btn: $('nBtn').value}); toast('E\'lon yuborildi ✓'); await loadAdmin(); } catch (e) { toast(e.message); }
+}
+async function newsClear() { try { await api('/api/admin/news', {clear: 1}); toast('O\'chirildi'); await loadAdmin(); } catch (e) { toast(e.message); } }
 async function saveCfg(part, quiet) {
   try { await api('/api/admin/config', {config: part}); if (!quiet) toast('Saqlandi ✓'); haptic('medium'); await loadAdmin(); await load(); } catch (e) { toast(e.message); }
 }
