@@ -99,6 +99,7 @@ DEFAULT_CONFIG = {
     "auction_cashback": 0,    # g'olibga to'lagan summasining necha foizi qaytariladi (0 — yo'q)
     "som_rate": 1,         # 1 UltraCoin ≈ necha so'm (faqat ko'rsatish uchun)
     "bug_reward": 500,     # tuzatilgan xato uchun xabar bergan odamga mukofot
+    "ton_bonus": {"pct": 0, "ends": ""},   # TON bilan olganda qo'shimcha % tanga (faqat shu sanagacha: YYYY-MM-DD)
     "announce_on": True,   # auksion/konkurs yangiliklari kanalga avtomatik joylansin (promo_channel ga)
     "promo_channel": "",   # promokod posti joylanadigan kanal (@kanal)
     "intro_seconds": 3,
@@ -399,6 +400,13 @@ if not meta_get("packs_v2"):            # ko'proq paket + har birining TON narxi
                          {"stars": 1000, "ton": 5, "coins": 18000}, {"stars": 2500, "ton": 12.5, "coins": 50000}]
     save_cfg(_c); meta_set("packs_v2", 1)
 
+if not meta_get("bonus_v1"):            # TON uchun vaqtinchalik +25% va Stars uchun bonusli paket (admin paneldan o'zgartiriladi)
+    _c = deepcopy(cfg())
+    _c["ton_bonus"] = {"pct": 25, "ends": (datetime.now(TZ) + timedelta(days=7)).strftime("%Y-%m-%d")}
+    if not any(x.get("bonus") for x in _c.get("stars_packs", [])):
+        _c["stars_packs"] = sorted(_c.get("stars_packs", []) + [{"stars": 150, "ton": 0.75, "coins": 1950, "bonus": 15}], key=lambda x: x["stars"])
+    save_cfg(_c); meta_set("bonus_v1", 1)
+
 if not meta_get("energy_h_mig"):        # eski «regen soniyasiga» o'rniga — 12 soatda to'liq tiklanish
     _c = deepcopy(cfg()); _c.pop("regen", None); _c["energy_hours"] = 12; save_cfg(_c); meta_set("energy_h_mig", 1)
 if cfg().get("adsgram_task") == "task-65272" and not meta_get("adsgram_off"):   # Adsgram rad etdi — blokni o'chiramiz
@@ -641,7 +649,7 @@ def state(uid, missing=None):
                                     "tgs", "intro_seconds")}},
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
-        "econ_notice": econ_notice(uid, u), "news": news_for(u), "contest": contest_info(uid),
+        "econ_notice": econ_notice(uid, u), "ton_bonus": dict(zip(("pct", "ends"), ton_bonus_pct())), "news": news_for(u), "contest": contest_info(uid),
         "tads_app": c.get("tads_app", ""), "som_rate": c.get("som_rate", 1), "auc_cb": c.get("auction_cashback", 0), "auc_rf": c.get("auction_refund", 100), "ton_on": bool(c.get("ton_wallet")), "theme": c.get("theme", "aurora"),
         "spin": spin_info(u), "road": road_info(uid), "advent": advent_info(uid), "goals": goals_info(u), "offer": offer_info(uid), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
         "refs2": u["refs2"] or 0, "ref_cash": int(u["ref_cash"] or 0),
@@ -850,6 +858,18 @@ async def api_promo(request):
     if key != "promo_ok":
         raise ApiError(re.sub(r"<[^>]+>", "", tr(get_user(uid)["lang"], key, b=fmt(b))))
     return J(reward=b, state=state(uid))
+
+def ton_bonus_pct():
+    b = cfg().get("ton_bonus") or {}
+    e = _ord(b.get("ends")) if b.get("ends") else None
+    if not b.get("pct") or (e and day_id() > e):
+        return 0, 0
+    ends = int((datetime.fromordinal(e).replace(tzinfo=TZ) + timedelta(days=1)).timestamp() * 1000) if e else 0
+    return int(b["pct"]), ends
+
+def pack_coins(p, ton=False):
+    pct = int(p.get("bonus") or 0) + (ton_bonus_pct()[0] if ton else 0)
+    return int(p["coins"] * (100 + pct) / 100)
 
 def promo_link(code): return f"https://t.me/{BOT_USERNAME}?start=promo_{code}"
 
@@ -1578,10 +1598,10 @@ async def api_ton_order(request):
     p = packs[i]
     code = "UC" + uuid.uuid4().hex[:10].upper()
     nano = int(round(float(p["ton"]) * 1e9))
-    cur = db.execute("INSERT INTO ton_orders(user_id,coins,nano,ton,comment,created) VALUES(?,?,?,?,?,?)", (uid, p["coins"], nano, p["ton"], code, time.time()))
+    cur = db.execute("INSERT INTO ton_orders(user_id,coins,nano,ton,comment,created) VALUES(?,?,?,?,?,?)", (uid, pack_coins(p, True), nano, p["ton"], code, time.time()))
     db.commit()
     q = f"amount={nano}&text={code}"
-    return J(id=cur.lastrowid, wallet=w, ton=p["ton"], coins=p["coins"], comment=code,
+    return J(id=cur.lastrowid, wallet=w, ton=p["ton"], coins=pack_coins(p, True), comment=code,
              link=f"ton://transfer/{w}?{q}", tk=f"https://app.tonkeeper.com/transfer/{w}?{q}")
 
 async def api_ton_check(request):
@@ -1661,9 +1681,9 @@ async def api_buy(request):
         raise ApiError("Paketlar yo'q")
     p = packs[i]
     link = await bot.create_invoice_link(
-        title=f"{fmt(p['coins'])} UltraCoin", description=f"{fmt(p['coins'])} UltraCoin balansingizga qo'shiladi",
-        payload=f"buy:{uid}:{p['coins']}:{p['stars']}", currency="XTR",
-        prices=[LabeledPrice(label=f"{fmt(p['coins'])} UltraCoin", amount=int(p["stars"]))])
+        title=f"{fmt(pack_coins(p))} UltraCoin", description=f"{fmt(pack_coins(p))} UltraCoin balansingizga qo'shiladi",
+        payload=f"buy:{uid}:{pack_coins(p)}:{p['stars']}", currency="XTR",
+        prices=[LabeledPrice(label=f"{fmt(pack_coins(p))} UltraCoin", amount=int(p["stars"]))])
     return J(link=link)
 
 # ---------- Ulashish ----------
@@ -1875,7 +1895,10 @@ async def api_admin_save(request):
         _sub_ok.clear()
     if "stars_packs" in b:
         c["stars_packs"] = [{"stars": _int(p.get("stars"), 1, 100000), "ton": round(max(0.0, float(p.get("ton") or 0)), 4),
-                             "coins": _int(p.get("coins"), 1)} for p in b["stars_packs"]]
+                             "coins": _int(p.get("coins"), 1), "bonus": _int(p.get("bonus") or 0, 0, 1000)} for p in b["stars_packs"]]
+    if "ton_bonus" in b and isinstance(b["ton_bonus"], dict):
+        tb = b["ton_bonus"]
+        c["ton_bonus"] = {"pct": _int(tb.get("pct") or 0, 0, 1000), "ends": str(tb.get("ends", ""))[:10] if _ord(tb.get("ends")) else ""}
     if "ton_wallet" in b:
         w = str(b["ton_wallet"] or "").strip()
         if w and not (re.fullmatch(r"[A-Za-z0-9_\-]{48}", w) or re.fullmatch(r"-?\d:[0-9a-fA-F]{64}", w)):
