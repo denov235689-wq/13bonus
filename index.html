@@ -783,6 +783,8 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
       <div class="streak" id="streak"></div>
       <button class="btn wide" id="dailyBtn" onclick="claimDaily()">Bonusni olish</button>
     </div>
+    <div class="sec hidden" id="ctSec">🏆 Konkurs</div>
+    <div class="card hidden" id="ctCard"></div>
 
   </section>
 
@@ -910,8 +912,6 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
     <div class="sec row" id="shopSec" style="gap:6px"><span data-slot="stars" data-fb="⭐" style="width:22px;height:22px;display:inline-grid;place-items:center"></span><span data-i="buy_uc"></span></div>
     <div class="card"><div class="seg hidden" id="shopTabs"><button class="on" data-m="stars">⭐ Stars</button><button data-m="ton">💎 TON</button></div>
       <div class="shop" id="shop"></div><div class="hint" style="text-align:center"><span data-i="paid_stars"></span></div></div>
-    <div class="sec hidden" id="ctSec">🏆 Konkurs</div>
-    <div class="card hidden" id="ctCard"></div>
     <div class="sec"><span data-i="ref_link"></span></div>
     <div class="card">
       <div class="row"><input class="inp" id="refLink" readonly><button class="btn sm" onclick="copyRef()"><span data-i="copy"></span></button></div>
@@ -1391,7 +1391,7 @@ function setState(st) {
   S = st; G = st.game; loadTads();
   document.body.classList.toggle('t2', (st.theme || 'aurora') === 'aurora');
   S.bal += pending * G.per_tap; S.energy -= pending * G.per_tap; S.today_taps += pending;
-  render();
+  render(); renderContest();
 }
 function aucCbShow() { const b = $('aucCb'); if (!b) return; const t = []; if (S?.auc_rf != null && S.auc_rf < 100) t.push(L('auc_rf').replace('{p}', S.auc_rf)); if (S?.auc_cb) t.push(L('auc_cb').replace('{p}', S.auc_cb)); b.classList.toggle('hidden', !t.length); b.innerHTML = t.join('<br>'); }
 function somShow() {   // taxminiy so'm qiymati
@@ -1435,7 +1435,7 @@ function renderUser() {
   const u = S.user, ini = esc((u.name || 'U')[0].toUpperCase());
   ['avaTop', 'avaBig'].forEach(id => $(id).innerHTML = u.photo ? `<img src="${esc(u.photo)}">` : ini);
   $('pName').textContent = u.name; $('pUser').textContent = u.username ? '@' + u.username : '';
-  $('refLink').value = S.ref_link; renderContest();
+  $('refLink').value = S.ref_link;
   $('adminBtn').classList.toggle('hidden', !S.is_admin);
   const tonOn = !!S.ton_on && G.stars_packs.some(p => p.ton);
   $('shopTabs').classList.toggle('hidden', !tonOn); if (!tonOn) shopMode = 'stars';
