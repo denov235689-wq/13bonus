@@ -95,7 +95,8 @@ DEFAULT_CONFIG = {
                   ["tgs:sym_lolly", 14, [100, 250, 600]], ["🍉", 15, [80, 200, 500]],
                   ["🍋", 16, [60, 150, 400]], ["🍒", 17, [50, 120, 300]]],
     "ton_wallet": "",      # TON hamyon manzili (to'lovlar shu manzilga tushadi). Bo'sh bo'lsa TON to'lovi o'chiq
-    "auction_cashback": 50,   # auksion g'olibiga to'lagan summasining necha foizi qaytariladi
+    "auction_refund": 50,     # stavkasi oshirilgan (yutqazgan) odamga stavkasining necha foizi qaytariladi
+    "auction_cashback": 0,    # g'olibga to'lagan summasining necha foizi qaytariladi (0 — yo'q)
     "som_rate": 1,         # 1 UltraCoin ≈ necha so'm (faqat ko'rsatish uchun)
     "bug_reward": 500,     # tuzatilgan xato uchun xabar bergan odamga mukofot
     "promo_channel": "",   # promokod posti joylanadigan kanal (@kanal)
@@ -370,6 +371,9 @@ if not meta_get("econ_notice") and meta_get("econ_div") not in (None, "", "undon
 if not meta_get("free_spins_off"):      # kunlik va do'st uchun bepul aylantirish o'chiriladi (xato va aldov manbai bo'lgan)
     _c = deepcopy(cfg()); _c["spin_daily"] = 0; _c["spin_friend"] = 0; save_cfg(_c); meta_set("free_spins_off", 1)
 
+if not meta_get("auc_refund_mig"):      # g'olib keshbeki o'rniga: yutqazganga stavkasining 50% i qaytariladi
+    _c = deepcopy(cfg()); _c["auction_cashback"] = 0; _c["auction_refund"] = 50; save_cfg(_c); meta_set("auc_refund_mig", 1)
+
 if not meta_get("packs_v2"):            # ko'proq paket + har birining TON narxi (admin paneldan o'zgartiriladi)
     _c = deepcopy(cfg())
     _c["stars_packs"] = [{"stars": 50, "ton": 0.25, "coins": 500}, {"stars": 100, "ton": 0.5, "coins": 1200},
@@ -620,7 +624,7 @@ def state(uid, missing=None):
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
         "econ_notice": econ_notice(uid, u),
-        "tads_app": c.get("tads_app", ""), "som_rate": c.get("som_rate", 1), "auc_cb": c.get("auction_cashback", 0), "ton_on": bool(c.get("ton_wallet")), "theme": c.get("theme", "aurora"),
+        "tads_app": c.get("tads_app", ""), "som_rate": c.get("som_rate", 1), "auc_cb": c.get("auction_cashback", 0), "auc_rf": c.get("auction_refund", 100), "ton_on": bool(c.get("ton_wallet")), "theme": c.get("theme", "aurora"),
         "spin": spin_info(u), "road": road_info(uid), "advent": advent_info(uid), "goals": goals_info(u), "offer": offer_info(uid), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
         "refs2": u["refs2"] or 0, "ref_cash": int(u["ref_cash"] or 0),
         "ref2_bonus": c.get("ref2_bonus", 0), "ref_percent": c.get("ref_percent", 0),
@@ -1345,11 +1349,12 @@ async def api_bid(request):
             raise ApiError("UltraCoin yetarli emas")
         earn(uid, -amount)
         if a["top_user"]:
-            earn(a["top_user"], a["top_bid"])                      # oldingi yetakchiga qaytariladi
+            back = a["top_bid"] * cfg().get("auction_refund", 100) // 100     # oldingi yetakchiga stavkasining bir qismi qaytariladi
+            earn(a["top_user"], back)
             try:
                 it = q1("SELECT title FROM items WHERE id=?", a["item_id"])
                 await bot.send_message(a["top_user"], f"⚠️ «{html.escape(it['title'])}» auksionida stavkangiz oshirildi! "
-                                                      f"{fmt(a['top_bid'])} UltraCoin qaytarildi.", reply_markup=open_kb("🔨 Auksionga", "auction"))
+                                                      f"{fmt(a['top_bid'])} dan <b>{fmt(back)} UltraCoin</b> qaytarildi.", reply_markup=open_kb("🔨 Auksionga", "auction"))
             except Exception:
                 pass
         ends = max(a["ends_at"], time.time() + 60)                   # oxirgi daqiqada stavka — +1 daqiqa
@@ -1657,6 +1662,8 @@ async def api_admin_save(request):
             c["spin_bets"] = bets[:8]
     if "spin_pay_pct" in b:
         c["spin_pay_pct"] = round(max(0.5, min(300.0, float(b["spin_pay_pct"] or 0))), 2)
+    if "auction_refund" in b:
+        c["auction_refund"] = _int(b["auction_refund"], 0, 100)
     if "auction_cashback" in b:
         c["auction_cashback"] = _int(b["auction_cashback"], 0, 100)
     if "som_rate" in b:
