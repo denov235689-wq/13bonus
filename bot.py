@@ -28,7 +28,7 @@ from aiohttp import web
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
 from aiogram.filters import Command, CommandObject, CommandStart
-from aiogram.types import (BufferedInputFile, CallbackQuery, FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup,
+from aiogram.types import (LinkPreviewOptions, BufferedInputFile, CallbackQuery, FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup,
                            InlineQueryResultArticle, InlineQueryResultCachedPhoto, InputTextMessageContent,
                            LabeledPrice, Message, PreCheckoutQuery, WebAppInfo)
 from aiogram.utils.web_app import safe_parse_webapp_init_data
@@ -99,6 +99,7 @@ DEFAULT_CONFIG = {
     "auction_cashback": 0,    # g'olibga to'lagan summasining necha foizi qaytariladi (0 — yo'q)
     "som_rate": 1,         # 1 UltraCoin ≈ necha so'm (faqat ko'rsatish uchun)
     "bug_reward": 500,     # tuzatilgan xato uchun xabar bergan odamga mukofot
+    "announce_on": True,   # auksion/konkurs yangiliklari kanalga avtomatik joylansin (promo_channel ga)
     "promo_channel": "",   # promokod posti joylanadigan kanal (@kanal)
     "intro_seconds": 3,
     "tour_end": "2026-12-31",   # turnir shu kun 23:59 gacha; "" — haftalik turnir
@@ -855,6 +856,24 @@ def promo_link(code): return f"https://t.me/{BOT_USERNAME}?start=promo_{code}"
 def promo_dict(p):
     return {**dict(p), "link": promo_link(p["code"])}
 
+def nft_url(media):
+    m = re.search(r"nft_([a-z0-9]+-\d+)\.tgs", media or "")
+    return f"https://t.me/nft/{m.group(1)}" if m else None
+
+async def announce(text, item_id=None, page="", btn="🚀 Qatnashish"):
+    """Kanalga chiroyli post: NFT bo'lsa tepada animatsiyali NFT, pastda matn va tugma (xato bo'lsa jim o'tadi)"""
+    c = cfg(); ch = norm_channel(c.get("promo_channel"))
+    if not ch or not c.get("announce_on", True):
+        return
+    try:
+        it = q1("SELECT media FROM items WHERE id=?", item_id) if item_id else None
+        url = nft_url(it["media"]) if it else None
+        kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=btn, url=f"https://t.me/{BOT_USERNAME}?start=open_{page or 'home'}")]])
+        lp = LinkPreviewOptions(url=url, show_above_text=True, prefer_large_media=True) if url else LinkPreviewOptions(is_disabled=True)
+        await bot.send_message(ch, text, reply_markup=kb, link_preview_options=lp)
+    except Exception as e:
+        log.warning("Kanalga e'lon yuborilmadi: %s", e)
+
 async def post_promo(p, channel, text=""):
     left = f"Birinchi <b>{p['max_uses']}</b> kishi" if p["max_uses"] else "Hamma"
     text = text.strip() or (f"🎁 <b>Promokod!</b>\n\n{left} <b>{fmt(p['reward'])} UltraCoin</b> oladi!\n"
@@ -1397,6 +1416,9 @@ async def finish_auctions():
                                        reply_markup=open_kb("🎒 Inventar", "profile"))
             except Exception:
                 pass
+            wu = get_user(a["top_user"])
+            await announce(f"🏁 <b>AUKSION TUGADI!</b>\n\n🎁 <b>{html.escape(it['title'])}</b>\n🏆 G'olib: <b>{html.escape(wu['name'] or 'Foydalanuvchi')}</b>\n💰 Yakuniy stavka: <b>{fmt(a['top_bid'])} UltraCoin</b>\n\nKeyingi auksionni o'tkazib yubormang 👇",
+                           a["item_id"], "auction", "🔨 Auksionlar")
 
 # ---------- Stars do'koni ----------
 # ---------- Iqtisod yangilanishi haqida e'lon ----------
@@ -1469,6 +1491,10 @@ async def contest_draw(force=False):
         if ct.get("prize_link"): txt += f"\n🔗 {html.escape(ct['prize_link'])}"
         try: await bot.send_message(w, txt, reply_markup=open_kb("🏆 Ochish", ""))
         except Exception: pass
+    if w:
+        wu = get_user(w)
+        await announce(f"🏆 <b>KONKURS TUGADI!</b>\n\n«{html.escape(ct.get('title',''))}» g'olibi: <b>{html.escape(wu['name'] or 'Foydalanuvchi')}</b> 🎉\n\nKeyingi konkursda siz ham yuting — do'stlaringizni taklif qiling 👇",
+                       ct.get("prize_item"), "profile", "🏆 Konkurslar")
     for a in all_admins():
         try: await bot.send_message(a, f"🏆 Konkurs tugadi: «{ct.get('title','')}». G'olib: {w or 'qatnashchi yo‘q'}")
         except Exception: pass
@@ -1493,6 +1519,12 @@ async def api_admin_contest(request):
                     "prize_item": int(b.get("prize_item") or 0), "prize_link": t("prize_link", 300), "prize_text": t("prize_text", 120),
                     "prize_coins": max(0, int(b.get("prize_coins") or 0))}
     save_cfg(c)
+    ct = c["contest"]
+    it = q1("SELECT title FROM items WHERE id=?", ct["prize_item"]) if ct["prize_item"] else None
+    prize = " + ".join(x for x in [ct["prize_text"] or (it["title"] if it else ""), f"{fmt(ct['prize_coins'])} UltraCoin" if ct["prize_coins"] else ""] if x) or "Sovrin"
+    end = datetime.fromtimestamp(ct["ends"], timezone(timedelta(hours=5))).strftime("%d.%m.%Y %H:%M")
+    await announce(f"🏆 <b>KONKURS: {html.escape(ct['title'])}</b>\n\n🎁 Sovrin: <b>{html.escape(prize)}</b>\n📅 G'olib aniqlanadi: <b>{end}</b> (Toshkent vaqti)\n\n👥 Qancha do'st taklif qilsangiz, yutish ehtimolingiz shuncha oshadi!\nQatnashish bepul 👇",
+                   ct["prize_item"], "profile", "🏆 Qatnashish")
     return J(ok=True)
 
 def news_for(u):
@@ -1818,7 +1850,7 @@ async def api_admin_save(request):
             c[k] = _int(b[k], 0)
     if "maint_text" in b:
         c["maint_text"] = str(b["maint_text"] or "").strip()[:500]
-    for k in ("captcha", "device_limit", "maintenance"):
+    for k in ("captcha", "device_limit", "maintenance", "announce_on"):
         if k in b:
             c[k] = bool(b[k])
     if "energy_hours" in b:
@@ -2006,6 +2038,10 @@ async def api_admin_auction(request):
     db.execute("INSERT INTO auctions(item_id,start_price,step,ends_at,created) VALUES(?,?,?,?,?)",
                (item["id"], _int(b.get("start"), 1), _int(b.get("step"), 1), time.time() + hours * 3600, time.time()))
     db.commit()
+    it = q1("SELECT title FROM items WHERE id=?", item["id"])
+    left = f"{hours:g} soat" if hours < 48 else f"{hours / 24:g} kun"
+    await announce(f"🔨 <b>YANGI AUKSION!</b>\n\n🎁 <b>{html.escape(it['title'])}</b>\n💰 Boshlang'ich narx: <b>{fmt(_int(b.get('start'), 1))} UltraCoin</b>\n⏳ Davomiyligi: <b>{left}</b>\n\nKim ko'p stavka qo'ysa, o'sha yutadi! Stavkangiz oshirilsa, tanganing bir qismi qaytadi.",
+                   item["id"], "auction", "🔨 Auksionga kirish")
     return J(ok=True)
 
 async def api_admin_request(request):
@@ -2206,6 +2242,9 @@ async def cmd_start(m: Message, command: CommandObject):
     miss = await missing_channels(uid)
     if miss:
         return await m.answer(tr(lang, "subs"), reply_markup=subs_kb(miss, lang))
+    if (command.args or "").startswith("open_"):
+        pg = re.sub(r"[^a-z]", "", command.args[5:])[:12] or "home"
+        return await m.answer("👇", reply_markup=open_kb("🚀 Ilovani ochish", pg))
     if (command.args or "").startswith("promo_"):
         key, b = redeem_promo(uid, command.args[6:])
         await m.answer(tr(lang, key, b=fmt(b)), reply_markup=open_kb("🪙 Ilovani ochish", "home") if key == "promo_ok" else None)
