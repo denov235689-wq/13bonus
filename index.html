@@ -907,6 +907,8 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
     <div class="sec row" id="shopSec" style="gap:6px"><span data-slot="stars" data-fb="⭐" style="width:22px;height:22px;display:inline-grid;place-items:center"></span><span data-i="buy_uc"></span></div>
     <div class="card"><div class="seg hidden" id="shopTabs"><button class="on" data-m="stars">⭐ Stars</button><button data-m="ton">💎 TON</button></div>
       <div class="shop" id="shop"></div><div class="hint" style="text-align:center"><span data-i="paid_stars"></span></div></div>
+    <div class="sec hidden" id="ctSec">🏆 Konkurs</div>
+    <div class="card hidden" id="ctCard"></div>
     <div class="sec"><span data-i="ref_link"></span></div>
     <div class="card">
       <div class="row"><input class="inp" id="refLink" readonly><button class="btn sm" onclick="copyRef()"><span data-i="copy"></span></button></div>
@@ -1118,6 +1120,17 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
         <label class="fld"><span>+ Free spin</span><input class="inp" type="number" id="gOfF"></label>
         <label class="fld"><span>Odatdagi narx (taqqoslash uchun)</span><input class="inp" type="number" id="gOfO"></label></div>
         <label class="fld"><span>Tugash sanasi</span><input class="inp" type="date" id="gOfE"></label>
+      </div>
+      <div class="card" style="margin-bottom:12px">
+        <div style="font-weight:800;font-size:14px;margin-bottom:8px">🏆 Konkurs (do'st taklif qilgan sari ehtimol oshadi)</div>
+        <label class="fld"><span>Nomi</span><input class="inp" id="kTitle" placeholder="Yangi yil konkursi"></label>
+        <label class="fld"><span>Tugash vaqti</span><input class="inp" type="datetime-local" id="kEnds"></label>
+        <label class="fld"><span>Sovrin (gift / NFT / TGS — mavjud sovg'alardan)</span><select class="inp" id="kItem"></select></label>
+        <label class="fld"><span>Sovrin nomi (matn, ixtiyoriy)</span><input class="inp" id="kText" placeholder="Masalan: Plush Pepe NFT"></label>
+        <label class="fld"><span>NFT havolasi (g'olibga yuboriladi, ixtiyoriy)</span><input class="inp" id="kLink" placeholder="https://t.me/nft/..."></label>
+        <label class="fld"><span>+ UltraCoin (ixtiyoriy)</span><input class="inp" type="number" id="kCoins" value="0"></label>
+        <div class="row" style="gap:8px"><button class="btn wide" onclick="ctStart()">🚀 Boshlash</button><button class="btn ghost" onclick="ctDraw()">🎲 Hozir tanlash</button><button class="btn ghost" onclick="ctStop()">⛔</button></div>
+        <div class="hint" id="kCur"></div>
       </div>
       <div class="card" style="margin-bottom:12px">
         <div style="font-weight:800;font-size:14px;margin-bottom:8px">📢 E'lon oynasi (hammaga bir marta chiqadi)</div>
@@ -1399,11 +1412,26 @@ function renderTour() {   // admin sana qo'ygan bo'lsa — katta turnir matni
   const [, m, d] = S.tour_end.split('-').map(Number), mon = L('months').split(',')[m - 1];
   p.dataset.i = 'hero_desc2'; p.innerHTML = L('hero_desc2').replace('{d}', LANG === 'en' ? `${mon} ${d}` : LANG === 'ru' ? `${d} ${mon}` : `${d}-${mon}`);
 }
+function ctLeft(ms) { const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (d ? d + 'k ' : '') + h + 's ' + m + 'd'; }
+function renderContest() {
+  const c = S.contest; $('ctSec').classList.toggle('hidden', !c); $('ctCard').classList.toggle('hidden', !c); if (!c) return;
+  const pr = c.prize || {}, prizeTxt = [pr.title, pr.coins ? '💰 ' + fmt(pr.coins) : ''].filter(Boolean).join(' + ');
+  let h = `<div style="font-weight:800;font-size:16px">${esc(c.title)}</div><div style="margin:6px 0;display:flex;gap:10px;align-items:center">${pr.media ? `<div style="width:56px;height:56px">${media(pr.media, '🎁')}</div>` : '<span style="font-size:34px">🎁</span>'}<div><div class="dim" style="font-size:12px">Sovrin</div><b>${esc(prizeTxt || '—')}</b></div></div>`;
+  if (c.done) h += `<div class="hint" style="font-size:14px">${c.me_won ? '🎉 Siz yutdingiz!' : '🏁 Konkurs tugadi. G\'olib: <b>' + esc(c.winner || '—') + '</b>'}</div>`;
+  else {
+    h += `<div class="hint" style="font-size:13px">⏳ Qoldi: <b id="ctTime">${ctLeft(c.ends * 1000 - Date.now())}</b> · 👥 ${c.players} ta qatnashchi</div>`;
+    h += c.joined ? `<div class="row" style="justify-content:space-between;margin:8px 0"><span>🎟 Biletlaringiz: <b>${c.tickets}</b></span><span>🎯 Yutish ehtimoli: <b class="gold">${c.chance}%</b></span></div>
+      <div class="hint">Har bir taklif qilgan do'stingiz uchun +1 bilet — ehtimol oshadi!</div><button class="btn blue wide" style="margin-top:8px" onclick="share()">📤 Do'st taklif qilish</button>`
+      : `<button class="btn wide" style="margin-top:8px" onclick="ctJoin()">🏆 Qatnashish</button><div class="hint">Do'st taklif qilsangiz, yutish ehtimolingiz oshadi.</div>`;
+  }
+  $('ctCard').innerHTML = h;
+}
+async function ctJoin() { try { const r = await api('/api/contest/join', {}); S = r.state; haptic('medium'); renderContest(); } catch (e) { toast(e.message); } }
 function renderUser() {
   const u = S.user, ini = esc((u.name || 'U')[0].toUpperCase());
   ['avaTop', 'avaBig'].forEach(id => $(id).innerHTML = u.photo ? `<img src="${esc(u.photo)}">` : ini);
   $('pName').textContent = u.name; $('pUser').textContent = u.username ? '@' + u.username : '';
-  $('refLink').value = S.ref_link;
+  $('refLink').value = S.ref_link; renderContest();
   $('adminBtn').classList.toggle('hidden', !S.is_admin);
   const tonOn = !!S.ton_on && G.stars_packs.some(p => p.ton);
   $('shopTabs').classList.toggle('hidden', !tonOn); if (!tonOn) shopMode = 'stars';
@@ -2208,12 +2236,17 @@ async function loadAdmin() {
   rPromos(); rBugs(); $('gaBan').textContent = c.game_banner ? '✓ Yuklangan' : '— yo\'q'; $('gaBg').textContent = c.game_bg ? '✓ Yuklangan' : '— yo\'q'; rAdmins(); rSubs(); rTasks(); rItems(); rAuctions(); rPrizes(); rShop(); rShare(); rTgs();
   $('wText').value = c.welcome_text; $('wBtn').value = c.welcome_button; $('wStyle').value = c.button_style || ''; $('wEmoji').value = c.button_emoji_id || '';
   $('wInfo').textContent = c.welcome_photo ? '✓ Rasm o\'rnatilgan' : 'assets/welcome.jpg';
-  $('gEn').value = c.energy_max; $('gRe').value = c.energy_hours ?? 12; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gRef2').value = c.ref2_bonus ?? 500; $('gSpinD').value = c.spin_daily ?? 1; $('gPayPct').value = c.spin_pay_pct ?? 65; $('gSom').value = c.som_rate ?? 1; $('gAucCb').value = c.auction_cashback ?? 0; $('gAucRf').value = c.auction_refund ?? 50; $('gBets').value = (c.spin_bets || [10, 50, 100, 500, 1000]).join(','); $('gBonP').value = c.bonus_price ?? 5000; $('gFsN').value = c.fs_count ?? 10; $('gFsM').value = c.fs_mult ?? 3; $('gSpinF').value = c.spin_friend ?? 1; $('gRefPct').value = c.ref_percent ?? 10; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gTheme').value = c.theme || 'aurora'; $('gRoadOn').checked = c.road?.on !== false; $('gRoadMax').value = c.road?.max ?? 50000; $('gRemind').checked = c.remind_on !== false; const of = c.offer || {}; $('gOfOn').checked = !!of.on; $('gOfT').value = of.title || ''; $('gOfS').value = of.stars || ''; $('gOfC').value = of.coins || ''; $('gOfF').value = of.fs || 0; $('gOfO').value = of.old || 0; $('gOfE').value = of.ends || ''; $('gAdBlock').value = c.adsgram_task || ''; $('gMtTag').value = c.monetag_tag || ''; $('gRaPub').value = c.richads_pub || ''; $('gTdApp').value = c.tads_app || ''; $('gTdWid').value = c.tads_widget || ''; $('gRaApp').value = c.richads_app || ''; $('gMtRew').value = c.monetag_reward ?? 300; $('gMtDay').value = c.monetag_daily ?? 10; $('gAdRew').value = c.adsgram_reward ?? 500; $('gAdDay').value = c.adsgram_daily ?? 10; $('gMaint').checked = !!c.maintenance; $('gMaintTxt').value = c.maint_text || ''; { const nw = c.news || {}; $('nEmo').value = nw.emoji || ''; $('nTitle').value = nw.title || ''; $('nText').value = nw.text || ''; $('nBtn').value = nw.btn || ''; $('nCur').textContent = nw.id ? 'Hozir faol: «' + (nw.title || nw.text) + '». Yangi e\'lon hammaga qaytadan chiqadi.' : 'Faol e\'lon yo\'q. «E\'lon qilish» bosilsa, har bir foydalanuvchi ilovani ochganda bir marta ko\'radi.'; } $('gDev').checked = !!c.device_limit;
+  $('gEn').value = c.energy_max; $('gRe').value = c.energy_hours ?? 12; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gRef2').value = c.ref2_bonus ?? 500; $('gSpinD').value = c.spin_daily ?? 1; $('gPayPct').value = c.spin_pay_pct ?? 65; $('gSom').value = c.som_rate ?? 1; $('gAucCb').value = c.auction_cashback ?? 0; $('gAucRf').value = c.auction_refund ?? 50; $('gBets').value = (c.spin_bets || [10, 50, 100, 500, 1000]).join(','); $('gBonP').value = c.bonus_price ?? 5000; $('gFsN').value = c.fs_count ?? 10; $('gFsM').value = c.fs_mult ?? 3; $('gSpinF').value = c.spin_friend ?? 1; $('gRefPct').value = c.ref_percent ?? 10; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gTheme').value = c.theme || 'aurora'; $('gRoadOn').checked = c.road?.on !== false; $('gRoadMax').value = c.road?.max ?? 50000; $('gRemind').checked = c.remind_on !== false; const of = c.offer || {}; $('gOfOn').checked = !!of.on; $('gOfT').value = of.title || ''; $('gOfS').value = of.stars || ''; $('gOfC').value = of.coins || ''; $('gOfF').value = of.fs || 0; $('gOfO').value = of.old || 0; $('gOfE').value = of.ends || ''; $('gAdBlock').value = c.adsgram_task || ''; $('gMtTag').value = c.monetag_tag || ''; $('gRaPub').value = c.richads_pub || ''; $('gTdApp').value = c.tads_app || ''; $('gTdWid').value = c.tads_widget || ''; $('gRaApp').value = c.richads_app || ''; $('gMtRew').value = c.monetag_reward ?? 300; $('gMtDay').value = c.monetag_daily ?? 10; $('gAdRew').value = c.adsgram_reward ?? 500; $('gAdDay').value = c.adsgram_daily ?? 10; $('gMaint').checked = !!c.maintenance; $('kItem').innerHTML = '<option value="">— sovg\'a tanlanmagan —</option>' + A.items.map(i => `<option value="${i.id}">${i.kind === 'nft' ? '💎' : '🎁'} ${esc(i.title)}</option>`).join(''); { const k = c.contest || {}; $('kCur').textContent = k.id ? (k.done ? 'Oxirgi konkurs tugagan. G\'olib ID: ' + (k.winner || '—') : 'Faol: «' + k.title + '» — tugaydi: ' + new Date(k.ends * 1000).toLocaleString()) : 'Faol konkurs yo\'q.'; } $('gMaintTxt').value = c.maint_text || ''; { const nw = c.news || {}; $('nEmo').value = nw.emoji || ''; $('nTitle').value = nw.title || ''; $('nText').value = nw.text || ''; $('nBtn').value = nw.btn || ''; $('nCur').textContent = nw.id ? 'Hozir faol: «' + (nw.title || nw.text) + '». Yangi e\'lon hammaga qaytadan chiqadi.' : 'Faol e\'lon yo\'q. «E\'lon qilish» bosilsa, har bir foydalanuvchi ilovani ochganda bir marta ko\'radi.'; } $('gDev').checked = !!c.device_limit;
   $('gDaily').innerHTML = c.daily.map(v => `<input class="inp" type="number" value="${v}">`).join('');
   const opts = A.items.map(i => `<option value="${i.id}">${i.kind === 'nft' ? '💎' : '🎁'} ${esc(i.title)}${i.rarity ? ' ' + esc(i.rarity) : ''}</option>`).join('');
   $('auItem').innerHTML = opts || '<option value="">Avval Gift/NFT qo\'shing</option>';
   $('uGift').innerHTML = opts || '<option value="">Gift yo\'q</option>';
 }
+async function ctStart() {
+  try { await api('/api/admin/contest', {title: $('kTitle').value, ends: $('kEnds').value ? Date.parse($('kEnds').value) / 1000 : 0, prize_item: $('kItem').value, prize_text: $('kText').value, prize_link: $('kLink').value, prize_coins: $('kCoins').value}); toast('Konkurs boshlandi ✓'); await loadAdmin(); await load(); } catch (e) { toast(e.message); }
+}
+async function ctDraw() { if (!confirm('G\'olibni hozir tanlaymizmi?')) return; try { const r = await api('/api/admin/contest', {draw: 1}); toast(r.winner ? 'G\'olib: ' + r.winner : 'Qatnashchi yo\'q'); await loadAdmin(); await load(); } catch (e) { toast(e.message); } }
+async function ctStop() { if (!confirm('Konkurs bekor qilinsinmi?')) return; try { await api('/api/admin/contest', {stop: 1}); await loadAdmin(); await load(); } catch (e) { toast(e.message); } }
 async function newsPublish() {
   try { await api('/api/admin/news', {emoji: $('nEmo').value, title: $('nTitle').value, text: $('nText').value, btn: $('nBtn').value}); toast('E\'lon yuborildi ✓'); await loadAdmin(); } catch (e) { toast(e.message); }
 }

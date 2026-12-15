@@ -250,6 +250,7 @@ CREATE TABLE IF NOT EXISTS auctions(id INTEGER PRIMARY KEY AUTOINCREMENT, item_i
   ends_at REAL, status TEXT DEFAULT 'active', top_bid INTEGER DEFAULT 0, top_user INTEGER, created REAL);
 CREATE TABLE IF NOT EXISTS payments(charge_id TEXT PRIMARY KEY, user_id INTEGER, stars INTEGER, coins INTEGER, ts REAL);
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS contest_users(cid INTEGER, user_id INTEGER, ts REAL, PRIMARY KEY(cid, user_id));
 CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, user_id INTEGER, ts REAL);
 """)
 for col in ("ann_seen INTEGER DEFAULT 1", "news_seen INTEGER DEFAULT 0", "fs_bet INTEGER DEFAULT 0", "seen INTEGER DEFAULT 0", "fs INTEGER DEFAULT 0", "spins INTEGER DEFAULT 0", "spin_day INTEGER DEFAULT 0", "spin_used INTEGER DEFAULT 0", "refs2 INTEGER DEFAULT 0", "ref_cash REAL DEFAULT 0", "banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0", "verified INTEGER DEFAULT 0", "dup INTEGER DEFAULT 0", "lang TEXT"):
@@ -639,7 +640,7 @@ def state(uid, missing=None):
                                     "tgs", "intro_seconds")}},
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
-        "econ_notice": econ_notice(uid, u), "news": news_for(u),
+        "econ_notice": econ_notice(uid, u), "news": news_for(u), "contest": contest_info(uid),
         "tads_app": c.get("tads_app", ""), "som_rate": c.get("som_rate", 1), "auc_cb": c.get("auction_cashback", 0), "auc_rf": c.get("auction_refund", 100), "ton_on": bool(c.get("ton_wallet")), "theme": c.get("theme", "aurora"),
         "spin": spin_info(u), "road": road_info(uid), "advent": advent_info(uid), "goals": goals_info(u), "offer": offer_info(uid), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
         "refs2": u["refs2"] or 0, "ref_cash": int(u["ref_cash"] or 0),
@@ -1408,6 +1409,92 @@ def econ_notice(uid, u):
         return {"div": int(div), "old": r["bal"], "new": r["bal"] // int(div)}
     return {"div": int(div), "old": u["bal"] * int(div), "new": u["bal"]}   # zaxirada yo'q (yangi) foydalanuvchi
 
+# ---------- Konkurs: qancha do'st taklif qilsa, yutish ehtimoli shuncha oshadi ----------
+def contest_tickets(cid, started, uid):
+    n = q1("SELECT COUNT(*) c FROM users WHERE ref_by=? AND created>=? AND ref_paid=1 AND banned=0 AND dup=0", uid, started)["c"]
+    return 1 + n
+
+def contest_board(ct):
+    rows = qa("SELECT user_id FROM contest_users WHERE cid=?", ct["id"])
+    return [(r["user_id"], contest_tickets(ct["id"], ct.get("started", 0), r["user_id"])) for r in rows]
+
+def contest_info(uid):
+    ct = cfg().get("contest") or {}
+    if not ct.get("id") or not ct.get("on"):
+        return None
+    it = q1("SELECT title, kind, media FROM items WHERE id=?", ct["prize_item"]) if ct.get("prize_item") else None
+    out = {"title": ct.get("title", ""), "ends": ct.get("ends", 0), "done": bool(ct.get("done")),
+           "prize": {"title": ct.get("prize_text") or (it["title"] if it else ""), "media": it["media"] if it else "", "coins": ct.get("prize_coins", 0)}}
+    if ct.get("done"):
+        w = get_user(ct["winner"]) if ct.get("winner") else None
+        out["winner"] = (w["name"] if w else "")
+        out["me_won"] = ct.get("winner") == uid
+        return out
+    board = contest_board(ct)
+    total = sum(t for _, t in board)
+    mine = next((t for i, t in board if i == uid), 0)
+    out.update(joined=bool(mine), tickets=mine, players=len(board), chance=round(mine * 100 / total, 1) if mine and total else 0)
+    return out
+
+async def api_contest_join(request):
+    uid = await auth(request)
+    ct = cfg().get("contest") or {}
+    if not ct.get("id") or not ct.get("on") or ct.get("done") or ct.get("ends", 0) <= time.time():
+        raise ApiError("Konkurs tugagan")
+    db.execute("INSERT OR IGNORE INTO contest_users(cid,user_id,ts) VALUES(?,?,?)", (ct["id"], uid, time.time())); db.commit()
+    return J(ok=True, state=state(uid))
+
+async def contest_draw(force=False):
+    import random
+    ct = deepcopy(cfg().get("contest") or {})
+    if not ct.get("id") or ct.get("done") or not ct.get("on") or (not force and ct.get("ends", 0) > time.time()):
+        return None
+    board = contest_board(ct)
+    ct["done"] = True
+    if not board:
+        ct["winner"] = 0
+    else:
+        ct["winner"] = random.choices([i for i, _ in board], weights=[t for _, t in board])[0]
+    c = deepcopy(cfg()); c["contest"] = ct; save_cfg(c)
+    w = ct["winner"]
+    if w:
+        if ct.get("prize_item"):
+            db.execute("INSERT INTO inventory(user_id,item_id,source,created) VALUES(?,?,?,?)", (w, ct["prize_item"], "contest", time.time()))
+        if ct.get("prize_coins"):
+            earn(w, int(ct["prize_coins"]))
+        db.commit()
+        txt = f"🏆 <b>Tabriklaymiz! «{html.escape(ct.get('title',''))}» konkursida yutdingiz!</b>"
+        if ct.get("prize_text"): txt += f"\n🎁 {html.escape(ct['prize_text'])}"
+        if ct.get("prize_coins"): txt += f"\n💰 +{fmt(ct['prize_coins'])} UltraCoin"
+        if ct.get("prize_link"): txt += f"\n🔗 {html.escape(ct['prize_link'])}"
+        try: await bot.send_message(w, txt, reply_markup=open_kb("🏆 Ochish", ""))
+        except Exception: pass
+    for a in all_admins():
+        try: await bot.send_message(a, f"🏆 Konkurs tugadi: «{ct.get('title','')}». G'olib: {w or 'qatnashchi yo‘q'}")
+        except Exception: pass
+    return w
+
+async def api_admin_contest(request):
+    await admin_auth(request)
+    b = await body(request)
+    c = deepcopy(cfg())
+    if b.get("draw"):
+        w = await contest_draw(force=True)
+        return J(ok=True, winner=w)
+    if b.get("stop"):
+        c["contest"] = {}; save_cfg(c)
+        return J(ok=True)
+    t = lambda k, n: str(b.get(k) or "").strip()[:n]
+    ends = float(b.get("ends") or 0)
+    if ends <= time.time():
+        raise ApiError("Tugash vaqti kelajakda bo'lsin")
+    now = time.time()
+    c["contest"] = {"id": int(now), "on": True, "started": now, "done": False, "winner": 0, "ends": ends, "title": t("title", 80) or "Konkurs",
+                    "prize_item": int(b.get("prize_item") or 0), "prize_link": t("prize_link", 300), "prize_text": t("prize_text", 120),
+                    "prize_coins": max(0, int(b.get("prize_coins") or 0))}
+    save_cfg(c)
+    return J(ok=True)
+
 def news_for(u):
     n = cfg().get("news") or {}
     if not n.get("id") or not (n.get("title") or n.get("text")) or (u["news_seen"] or 0) >= n["id"]:
@@ -2053,7 +2140,7 @@ def make_app():
     r = app.router
     r.add_get("/", index)
     r.add_get("/api/me", api_me)
-    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/promo", api_promo), ("/api/bug", api_bug), ("/api/spin", api_spin), ("/api/econ_ack", api_econ_ack), ("/api/news_ack", api_news_ack), ("/api/admin/news", api_admin_news), ("/api/ton/order", api_ton_order), ("/api/ton/check", api_ton_check), ("/api/road", api_road), ("/api/refgoal", api_refgoal), ("/api/offer", api_offer), ("/api/advent", api_advent), ("/api/buy_bonus", api_buy_bonus), ("/api/admin/bug", api_admin_bug), ("/api/admin/promo", api_admin_promo), ("/api/claim", api_claim),
+    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/promo", api_promo), ("/api/bug", api_bug), ("/api/spin", api_spin), ("/api/econ_ack", api_econ_ack), ("/api/news_ack", api_news_ack), ("/api/contest/join", api_contest_join), ("/api/admin/contest", api_admin_contest), ("/api/admin/news", api_admin_news), ("/api/ton/order", api_ton_order), ("/api/ton/check", api_ton_check), ("/api/road", api_road), ("/api/refgoal", api_refgoal), ("/api/offer", api_offer), ("/api/advent", api_advent), ("/api/buy_bonus", api_buy_bonus), ("/api/admin/bug", api_admin_bug), ("/api/admin/promo", api_admin_promo), ("/api/claim", api_claim),
                     ("/api/bid", api_bid), ("/api/captcha", api_captcha), ("/api/buy", api_buy), ("/api/share", api_share),
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),
@@ -2240,6 +2327,7 @@ async def background_loop():
                 if cur > last:
                     meta_set("last_week", cur)
             await finish_auctions()
+            await contest_draw()
         except Exception:
             log.exception("Fon jarayonida xato")
         await asyncio.sleep(20)
