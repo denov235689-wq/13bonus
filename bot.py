@@ -368,6 +368,10 @@ if not meta_get("econ_notice") and meta_get("econ_div") not in (None, "", "undon
         pass
     meta_set("econ_notice", 1)
 
+if not meta_get("econ_notice_all") and meta_get("econ_div") not in (None, "", "undone"):
+    db.execute("UPDATE users SET ann_seen=0"); db.commit()      # hamma foydalanuvchiga almashtirish oynasi kirganda chiqadi
+    meta_set("econ_notice_all", 1)
+
 if not meta_get("free_spins_off"):      # kunlik va do'st uchun bepul aylantirish o'chiriladi (xato va aldov manbai bo'lgan)
     _c = deepcopy(cfg()); _c["spin_daily"] = 0; _c["spin_friend"] = 0; save_cfg(_c); meta_set("free_spins_off", 1)
 
@@ -1388,7 +1392,9 @@ def econ_notice(uid, u):
     if u["ann_seen"] or not div or not str(div).isdigit():
         return None
     r = q1("SELECT bal FROM econ_backup WHERE user_id=?", uid) if q1("SELECT 1 FROM sqlite_master WHERE name='econ_backup'") else None
-    return {"div": int(div), "old": r["bal"] if r else 0, "new": (r["bal"] // int(div)) if r else 0}
+    if r:
+        return {"div": int(div), "old": r["bal"], "new": r["bal"] // int(div)}
+    return {"div": int(div), "old": u["bal"] * int(div), "new": u["bal"]}   # zaxirada yo'q (yangi) foydalanuvchi
 
 def news_for(u):
     n = cfg().get("news") or {}
