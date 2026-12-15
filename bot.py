@@ -914,10 +914,10 @@ def grid_spin(syms, scatter_w=0.0):
 
 async def api_spin(request):
     uid = await auth(request)
+    bet = _int((await body(request)).get("bet"), 0)       # DIQQAT: bundan keyin await bo'lmasligi shart (poyga holati)
     u, c = get_user(uid), cfg()
     info = spin_info(u)
     base = c.get("spin_base", 100)
-    bet = _int((await body(request)).get("bet"), 0)
     in_bonus = info["fs"] > 0
     if in_bonus:                  # free spin (bonus) birinchi — stavka e'tiborga olinmaydi
         bet, mult = 0, info["fsx"]
@@ -1226,9 +1226,18 @@ async def api_daily(request):
     earn(uid, amount); share_ref(uid, amount)
     return J(reward=amount, state=state(uid))
 
+_ulocks: dict = {}
+def ulock(uid):
+    """Bitta foydalanuvchining so'rovlari ketma-ket bajariladi: parallel so'rov bilan mukofotni takror olib bo'lmaydi"""
+    return _ulocks.setdefault(uid, asyncio.Lock())
+
 async def api_task(request):
     uid = await auth(request)
     b = await body(request)
+    async with ulock(uid):
+        return await _api_task(uid, b)
+
+async def _api_task(uid, b):
     t = task_by_id(b.get("id"))
     if not t:
         raise ApiError("Vazifa topilmadi")
@@ -2266,6 +2275,48 @@ async def cmd_maint(m: Message, command: CommandObject):
     save_cfg(c)
     await m.answer("🛠 <b>Texnik rejim YOQILDI</b>\nFoydalanuvchilar ilovaga kira olmaydi, adminlar kira oladi.\nO'chirish: /texnik off"
                    if c["maintenance"] else "✅ <b>Texnik rejim O'CHIRILDI</b>\nBot hamma uchun ishlayapti.")
+
+@router.message(Command("clean"))
+async def cmd_clean(m: Message, command: CommandObject):
+    """/clean [chegara] — balansi chegaradan katta (shubhali) foydalanuvchilar ro'yxati; /clean [chegara] ha — balansi 10% ga tushiriladi"""
+    if m.from_user.id not in ADMIN_IDS:
+        return
+    a = (command.args or "").split()
+    lim = int(a[0]) if a and a[0].isdigit() else 50000
+    rows = qa("SELECT id, name, username, bal, fs, spins FROM users WHERE bal>? AND banned=0 ORDER BY bal DESC LIMIT 40", lim)
+    if not rows:
+        return await m.answer(f"✅ Balansi {fmt(lim)} dan katta foydalanuvchi yo'q.")
+    if len(a) > 1 and a[1].lower() in ("ha", "yes"):
+        db.execute("CREATE TABLE IF NOT EXISTS clean_backup(user_id INTEGER, bal INTEGER, ts REAL)")
+        tot, stamp = 0, time.time()
+        for r in rows:
+            db.execute("INSERT INTO clean_backup VALUES(?,?,?)", (r["id"], r["bal"], stamp))
+            keep = r["bal"] // 10
+            tot += r["bal"] - keep
+            db.execute("UPDATE users SET bal=?, fs=0, spins=0 WHERE id=?", (keep, r["id"]))
+        db.commit()
+        return await m.answer(f"🧹 <b>{len(rows)} ta</b> foydalanuvchining balansi 10% ga tushirildi, free spin'lari nollandi.\n"
+                              f"Jami {fmt(tot)} tanga olib tashlandi.\nQaytarish: /clean_undo")
+    lines = [f"{i + 1}. {html.escape(r['name'] or '')} {'@' + r['username'] if r['username'] else ''} · <code>{r['id']}</code> · <b>{fmt(r['bal'])}</b> · fs {r['fs']}"
+             for i, r in enumerate(rows[:25])]
+    await m.answer(f"🔎 <b>Balansi {fmt(lim)} dan katta: {len(rows)} ta</b>\n\n" + "\n".join(lines) +
+                   f"\n\nHammasining balansini 10% ga tushirish va free spin'larini nollash:\n<code>/clean {lim} ha</code>\n"
+                   "Chegarani o'zgartirish: <code>/clean 100000</code>")
+
+@router.message(Command("clean_undo"))
+async def cmd_clean_undo(m: Message):
+    if m.from_user.id not in ADMIN_IDS:
+        return
+    try:
+        rows = qa("SELECT user_id, bal FROM clean_backup WHERE ts=(SELECT MAX(ts) FROM clean_backup)")
+    except sqlite3.OperationalError:
+        rows = []
+    if not rows:
+        return await m.answer("Qaytariladigan tozalash yo'q.")
+    for r in rows:
+        db.execute("UPDATE users SET bal=bal+? WHERE id=?", (r["bal"] - r["bal"] // 10, r["user_id"]))
+    db.execute("DELETE FROM clean_backup WHERE ts=(SELECT MAX(ts) FROM clean_backup)"); db.commit()
+    await m.answer(f"↩️ {len(rows)} ta foydalanuvchining balansi qaytarildi (free spin'lar qaytmaydi).")
 
 @router.message(Command("econ_undo"))
 async def cmd_econ_undo(m: Message):
