@@ -320,7 +320,7 @@ def update_cfg(**kw):
 
 seed_items()
 seed_items_v2()
-def econ_migrate(div=10):
+def econ_migrate(div=10, aux=True):
     """Bir martalik: tanga inflyatsiyasi — hamma mukofot, narx va balans `div` marta kamayadi. Eskisi zaxiraga saqlanadi (/econ_undo)."""
     import re as _re
     c = deepcopy(cfg())
@@ -351,15 +351,27 @@ def econ_migrate(div=10):
     db.execute("UPDATE users SET bal=MAX(0, bal/?), ref_cash=ref_cash/?", (div, div))
     db.execute("UPDATE users SET energy=MIN(energy, ?)", (c["energy_max"],))
     db.execute("UPDATE auctions SET start_price=MAX(1,start_price/?), step=MAX(1,step/?), top_bid=top_bid/?", (div, div, div))
-    db.execute("UPDATE promos SET reward=MAX(1, reward/?)", (div,))
-    db.execute("UPDATE bigwins SET amount=amount/?", (div,))
-    db.execute("UPDATE road SET bet=MAX(1, bet/?)", (div,))
+    if aux:
+        db.execute("UPDATE promos SET reward=MAX(1, reward/?)", (div,))
+        db.execute("UPDATE bigwins SET amount=amount/?", (div,))
+        db.execute("UPDATE road SET bet=MAX(1, bet/?)", (div,))
     db.commit()
     meta_set("econ_div", div)
     log.info("Iqtisod %s marta kamaytirildi", div)
 
 if not meta_get("econ_div"):
     econ_migrate(10)
+
+def econ_redo():
+    """/econ_undo dan keyin yangi tizimga qayta o'tish (promo/road/bigwin /econ_undo da qaytarilmagan, shuning uchun ularga tegmaydi)"""
+    econ_migrate(10, aux=False)
+    db.execute("UPDATE users SET ann_seen=0"); db.commit()
+    meta_set("econ_notice", 1); meta_set("econ_notice_all", 1)
+
+if meta_get("econ_div") == "undone" and not meta_get("econ_redo_auto"):
+    meta_set("econ_redo_auto", 1)       # egasi yangi tizimni xohlaydi: undo qilingan bo'lsa, bir marta avtomatik qayta o'tkaziladi
+    econ_redo()
+    log.info("Yangi tanga tizimiga qayta o'tkazildi")
 
 if not meta_get("econ_notice") and meta_get("econ_div") not in (None, "", "undone"):
     try:                                 # eski foydalanuvchilarga «yangilanish» oynasi bir marta chiqadi
@@ -2380,6 +2392,14 @@ async def cmd_econ_undo(m: Message):
     db.execute("UPDATE auctions SET start_price=start_price*?, step=step*?, top_bid=top_bid*?", (div, div, div))
     db.commit(); meta_set("econ_div", "undone")
     await m.answer(f"↩️ Iqtisod qaytarildi: sozlamalar eski holatda, balanslar ×{div}.")
+
+@router.message(Command("econ_redo"))
+async def cmd_econ_redo(m: Message):
+    """/econ_undo dan keyin yangi tanga tizimiga qayta o'tish (faqat egalar)"""
+    if m.from_user.id not in ADMIN_IDS or meta_get("econ_div") != "undone":
+        return await m.answer("Qayta o'tkazish kerak emas: yangi tizim allaqachon yoqilgan.")
+    econ_redo()
+    await m.answer("✅ Yangi tanga tizimiga o'tkazildi: balanslar, narxlar, mukofotlar ÷10. Hamma ilovani ochganda almashtirish oynasini ko'radi.")
 
 @router.message(Command("update"))
 async def cmd_update(m: Message):
