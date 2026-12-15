@@ -250,7 +250,7 @@ CREATE TABLE IF NOT EXISTS payments(charge_id TEXT PRIMARY KEY, user_id INTEGER,
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, user_id INTEGER, ts REAL);
 """)
-for col in ("fs_bet INTEGER DEFAULT 0", "seen INTEGER DEFAULT 0", "fs INTEGER DEFAULT 0", "spins INTEGER DEFAULT 0", "spin_day INTEGER DEFAULT 0", "spin_used INTEGER DEFAULT 0", "refs2 INTEGER DEFAULT 0", "ref_cash REAL DEFAULT 0", "banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0", "verified INTEGER DEFAULT 0", "dup INTEGER DEFAULT 0", "lang TEXT"):
+for col in ("ann_seen INTEGER DEFAULT 1", "fs_bet INTEGER DEFAULT 0", "seen INTEGER DEFAULT 0", "fs INTEGER DEFAULT 0", "spins INTEGER DEFAULT 0", "spin_day INTEGER DEFAULT 0", "spin_used INTEGER DEFAULT 0", "refs2 INTEGER DEFAULT 0", "ref_cash REAL DEFAULT 0", "banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0", "verified INTEGER DEFAULT 0", "dup INTEGER DEFAULT 0", "lang TEXT"):
     try:
         db.execute(f"ALTER TABLE users ADD COLUMN {col}")
         if col.startswith("ref_paid"):
@@ -358,6 +358,13 @@ def econ_migrate(div=10):
 
 if not meta_get("econ_div"):
     econ_migrate(10)
+
+if not meta_get("econ_notice") and meta_get("econ_div") not in (None, "", "undone"):
+    try:                                 # eski foydalanuvchilarga «yangilanish» oynasi bir marta chiqadi
+        db.execute("UPDATE users SET ann_seen=0 WHERE id IN (SELECT user_id FROM econ_backup)"); db.commit()
+    except sqlite3.OperationalError:
+        pass
+    meta_set("econ_notice", 1)
 
 if not meta_get("packs_v2"):            # ko'proq paket + har birining TON narxi (admin paneldan o'zgartiriladi)
     _c = deepcopy(cfg())
@@ -608,6 +615,7 @@ def state(uid, missing=None):
                                     "tgs", "intro_seconds")}},
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
+        "econ_notice": econ_notice(uid, u),
         "tads_app": c.get("tads_app", ""), "som_rate": c.get("som_rate", 1), "ton_on": bool(c.get("ton_wallet")), "theme": c.get("theme", "aurora"),
         "spin": spin_info(u), "road": road_info(uid), "advent": advent_info(uid), "goals": goals_info(u), "offer": offer_info(uid), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
         "refs2": u["refs2"] or 0, "ref_cash": int(u["ref_cash"] or 0),
@@ -1352,6 +1360,19 @@ async def finish_auctions():
                 pass
 
 # ---------- Stars do'koni ----------
+# ---------- Iqtisod yangilanishi haqida e'lon ----------
+def econ_notice(uid, u):
+    div = meta_get("econ_div")
+    if u["ann_seen"] or not div or not str(div).isdigit():
+        return None
+    r = q1("SELECT bal FROM econ_backup WHERE user_id=?", uid) if q1("SELECT 1 FROM sqlite_master WHERE name='econ_backup'") else None
+    return {"div": int(div), "old": r["bal"] if r else 0, "new": (r["bal"] // int(div)) if r else 0}
+
+async def api_econ_ack(request):
+    uid = await auth(request, subs=False)
+    db.execute("UPDATE users SET ann_seen=1 WHERE id=?", (uid,)); db.commit()
+    return J(ok=True)
+
 # ---------- TON bilan to'lov (avtomatik tekshiriladi) ----------
 TON_KEY = os.getenv("TONCENTER_KEY", "")
 
@@ -1960,7 +1981,7 @@ def make_app():
     r = app.router
     r.add_get("/", index)
     r.add_get("/api/me", api_me)
-    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/promo", api_promo), ("/api/bug", api_bug), ("/api/spin", api_spin), ("/api/ton/order", api_ton_order), ("/api/ton/check", api_ton_check), ("/api/road", api_road), ("/api/refgoal", api_refgoal), ("/api/offer", api_offer), ("/api/advent", api_advent), ("/api/buy_bonus", api_buy_bonus), ("/api/admin/bug", api_admin_bug), ("/api/admin/promo", api_admin_promo), ("/api/claim", api_claim),
+    for path, h in (("/api/tap", api_tap), ("/api/daily", api_daily), ("/api/task", api_task), ("/api/adtask", api_adtask), ("/api/adwatch", api_adwatch), ("/api/promo", api_promo), ("/api/bug", api_bug), ("/api/spin", api_spin), ("/api/econ_ack", api_econ_ack), ("/api/ton/order", api_ton_order), ("/api/ton/check", api_ton_check), ("/api/road", api_road), ("/api/refgoal", api_refgoal), ("/api/offer", api_offer), ("/api/advent", api_advent), ("/api/buy_bonus", api_buy_bonus), ("/api/admin/bug", api_admin_bug), ("/api/admin/promo", api_admin_promo), ("/api/claim", api_claim),
                     ("/api/bid", api_bid), ("/api/captcha", api_captcha), ("/api/buy", api_buy), ("/api/share", api_share),
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),
