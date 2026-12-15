@@ -366,6 +366,9 @@ if not meta_get("econ_notice") and meta_get("econ_div") not in (None, "", "undon
         pass
     meta_set("econ_notice", 1)
 
+if not meta_get("free_spins_off"):      # kunlik va do'st uchun bepul aylantirish o'chiriladi (xato va aldov manbai bo'lgan)
+    _c = deepcopy(cfg()); _c["spin_daily"] = 0; _c["spin_friend"] = 0; save_cfg(_c); meta_set("free_spins_off", 1)
+
 if not meta_get("packs_v2"):            # ko'proq paket + har birining TON narxi (admin paneldan o'zgartiriladi)
     _c = deepcopy(cfg())
     _c["stars_packs"] = [{"stars": 50, "ton": 0.25, "coins": 500}, {"stars": 100, "ton": 0.5, "coins": 1200},
@@ -878,7 +881,7 @@ def spin_info(u):
     return {"free": max(0, c.get("spin_daily", 0) - used), "bonus": u["spins"] or 0, "fs": u["fs"] or 0,
             "symbols": [x[0] for x in c["spin_grid"]] + ["scatter"], "pays": [[pay_scale(v) for v in x[2]] for x in c["spin_grid"]],
             "friend": c.get("spin_friend", 0), "price": c.get("bonus_price", 0), "mult": c.get("fs_mult", 1),
-            "bets": c.get("spin_bets", []), "base": c.get("spin_base", 100),
+            "bets": c.get("spin_bets", []), "base": c.get("spin_base", 100), "daily": c.get("spin_daily", 0),
             "fsx": round(c.get("fs_mult", 1) * ((u["fs_bet"] or c.get("spin_base", 100)) / c.get("spin_base", 100)), 2),
             "need": c.get("scatter_need", 3), "fs_count": c.get("fs_count", 10)}
 

@@ -826,9 +826,9 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
       <div class="us-frame"><div class="us-grid" id="usGrid"></div><div class="us-burst" id="usBurst"></div></div>
       <div class="us-msg" id="spinRes"></div>
       <div class="us-ctrl">
-        <div class="us-cnt"><b id="usFree">0</b><small data-i="spin_free"></small></div>
+        <div class="us-cnt" id="usCntL"><b id="usFree">0</b><small data-i="spin_free"></small></div>
         <button class="us-btn" id="spinBtn" onclick="doSpin()" aria-label="Spin"><svg viewBox="0 0 24 24" width="40" height="40"><path fill="currentColor" d="M12 4V1L7.5 5.5 12 10V6.5a5.5 5.5 0 1 1-5.5 5.5H4a8 8 0 1 0 8-8z"/></svg></button>
-        <div class="us-cnt"><b id="usBonus">0</b><small data-i="spin_bonus"></small></div>
+        <div class="us-cnt" id="usCntR"><b id="usBonus">0</b><small data-i="spin_bonus"></small></div>
       </div>
       <div class="us-low"><button class="us-auto" id="usAuto" onclick="toggleAuto()">⟳ <span data-i="auto"></span></button>
         <button class="us-buy" id="usBuy" onclick="buyBonus()"></button></div>
@@ -1839,12 +1839,14 @@ function renderSpin() {
   if (spinning) return;
   const n = sp.free + sp.bonus + sp.fs, bet = curBet();
   $('usFree').textContent = sp.free; $('usBonus').textContent = sp.bonus;
+  $('usCntL').style.visibility = sp.daily > 0 || sp.free > 0 ? '' : 'hidden';          // bepul hisoblagichlar — faqat yoqilgan bo'lsa
+  $('usCntR').style.visibility = sp.friend > 0 || sp.bonus > 0 ? '' : 'hidden';
   $('spinBtn').disabled = !canSpin(); $('spinBtn').classList.toggle('fsmode', sp.fs > 0);
   renderBets();
   if (sp.fs) $('spinRes').innerHTML = `🎁 ${L('fs_left').replace('{n}', sp.fs).replace('{m}', sp.fsx)}`;
   $('usBuy').classList.toggle('hidden', !sp.price || sp.fs > 0);
   $('usBuy').innerHTML = `${L('buy_bonus')}<small>${fmt(sp.price)} UltraCoin</small>`;
-  $('spinInfo').textContent = sp.fs ? '' : bet ? L('bet_info').replace('{b}', fmt(bet)).replace('{x}', +(bet / sp.base).toFixed(2)) : L('spin_per').replace('{n}', sp.friend);
+  $('spinInfo').textContent = sp.fs ? '' : bet ? L('bet_info').replace('{b}', fmt(bet)).replace('{x}', +(bet / sp.base).toFixed(2)) : (sp.friend > 0 ? L('spin_per').replace('{n}', sp.friend) : '');
   $('spinPays').innerHTML = `<table><tr><td></td><td>8-9</td><td>10-11</td><td>12+</td></tr>${sp.symbols.map((x, i) =>
     `<tr><td style="font-size:18px;width:40px;height:34px">${symHtml(x)}</td>${(sp.pays[i] || []).map(v => `<td>${fmt(v)}</td>`).join('')}</tr>`).slice(0, sp.pays.length).join('')}</table>
     <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><img src="${asset('assets/scatter.png')}" style="width:40px;height:40px" alt="">
