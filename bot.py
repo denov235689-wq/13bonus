@@ -94,6 +94,7 @@ DEFAULT_CONFIG = {
                   ["tgs:sym_hat", 8, [400, 1000, 2500]], ["tgs:sym_lips", 10, [250, 600, 1500]],
                   ["tgs:sym_lolly", 14, [100, 250, 600]], ["🍉", 15, [80, 200, 500]],
                   ["🍋", 16, [60, 150, 400]], ["🍒", 17, [50, 120, 300]]],
+    "som_rate": 1,         # 1 UltraCoin ≈ necha so'm (faqat ko'rsatish uchun)
     "bug_reward": 500,     # tuzatilgan xato uchun xabar bergan odamga mukofot
     "promo_channel": "",   # promokod posti joylanadigan kanal (@kanal)
     "intro_seconds": 3,
@@ -315,6 +316,47 @@ def update_cfg(**kw):
 
 seed_items()
 seed_items_v2()
+def econ_migrate(div=10):
+    """Bir martalik: tanga inflyatsiyasi — hamma mukofot, narx va balans `div` marta kamayadi. Eskisi zaxiraga saqlanadi (/econ_undo)."""
+    import re as _re
+    c = deepcopy(cfg())
+    meta_set("econ_backup_config", json.dumps(c, ensure_ascii=False))
+    db.execute("CREATE TABLE IF NOT EXISTS econ_backup(user_id INTEGER PRIMARY KEY, bal INTEGER)")
+    db.execute("DELETE FROM econ_backup"); db.execute("INSERT INTO econ_backup SELECT id, bal FROM users")
+    sc = lambda v, lo=1: max(lo, int(round(v / div))) if v and v > 0 else v
+    c["daily"] = [sc(v) for v in c["daily"]]
+    for k in ("ref_bonus", "ref2_bonus", "bug_reward", "bonus_price", "bigwin_min", "adsgram_reward", "monetag_reward"):
+        if k in c:
+            c[k] = sc(c[k])
+    c["ref_goals"] = [[g[0], g[1], sc(g[2]) if g[1] == "coins" else g[2]] for g in c.get("ref_goals", [])]
+    c["advent_rewards"] = [[k, sc(a) if k == "coins" else a, w] for k, a, w in c.get("advent_rewards", [])]
+    if isinstance(c.get("offer"), dict):
+        c["offer"] = {**c["offer"], "coins": sc(c["offer"].get("coins", 0)), "old": sc(c["offer"].get("old", 0))}
+    for t in c.get("tasks", []):
+        t["reward"] = sc(int(t.get("reward", 0)))
+    c["stars_packs"] = [{**p, "coins": sc(p["coins"])} for p in c.get("stars_packs", [])]
+    rd = deepcopy(c.get("road", {})); rd["min"] = 5; rd["max"] = sc(rd.get("max", 50000)); c["road"] = rd
+    c["spin_base"], c["spin_bets"] = 10, [5, 10, 50, 100, 500]
+    c["spin_pay_pct"] = round(float(c.get("spin_pay_pct", 100)) / div, 2)
+    if c.get("energy_max", 0) >= 500:
+        c["energy_max"] = c["energy_max"] // div
+    for pz in c.get("prizes", []):      # «20 000 UltraCoin» kabi yozuvlar
+        pz["name"] = _re.sub(r"(\d[\d ]*?)(\s*UltraCoin)", lambda m: f"{sc(int(m.group(1).replace(chr(32), ''))):,}".replace(",", " ") + m.group(2), pz.get("name", ""))
+    c["som_rate"] = c.get("som_rate", 1)
+    save_cfg(c)
+    db.execute("UPDATE users SET bal=MAX(0, bal/?), ref_cash=ref_cash/?", (div, div))
+    db.execute("UPDATE users SET energy=MIN(energy, ?)", (c["energy_max"],))
+    db.execute("UPDATE auctions SET start_price=MAX(1,start_price/?), step=MAX(1,step/?), top_bid=top_bid/?", (div, div, div))
+    db.execute("UPDATE promos SET reward=MAX(1, reward/?)", (div,))
+    db.execute("UPDATE bigwins SET amount=amount/?", (div,))
+    db.execute("UPDATE road SET bet=MAX(1, bet/?)", (div,))
+    db.commit()
+    meta_set("econ_div", div)
+    log.info("Iqtisod %s marta kamaytirildi", div)
+
+if not meta_get("econ_div"):
+    econ_migrate(10)
+
 if not meta_get("energy_h_mig"):        # eski «regen soniyasiga» o'rniga — 12 soatda to'liq tiklanish
     _c = deepcopy(cfg()); _c.pop("regen", None); _c["energy_hours"] = 12; save_cfg(_c); meta_set("energy_h_mig", 1)
 if cfg().get("adsgram_task") == "task-65272" and not meta_get("adsgram_off"):   # Adsgram rad etdi — blokni o'chiramiz
@@ -557,7 +599,7 @@ def state(uid, missing=None):
                                     "tgs", "intro_seconds")}},
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
-        "tads_app": c.get("tads_app", ""), "theme": c.get("theme", "aurora"),
+        "tads_app": c.get("tads_app", ""), "som_rate": c.get("som_rate", 1), "theme": c.get("theme", "aurora"),
         "spin": spin_info(u), "road": road_info(uid), "advent": advent_info(uid), "goals": goals_info(u), "offer": offer_info(uid), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
         "refs2": u["refs2"] or 0, "ref_cash": int(u["ref_cash"] or 0),
         "ref2_bonus": c.get("ref2_bonus", 0), "ref_percent": c.get("ref_percent", 0),
@@ -826,7 +868,7 @@ def spin_info(u):
 GRID_C, GRID_R, GRID_MIN = 6, 5, 8
 
 def pay_scale(v):
-    return int(round(v * cfg().get("spin_pay_pct", 100) / 100))
+    return int(round(v * float(cfg().get("spin_pay_pct", 100)) / 100))
 
 def grid_spin(syms, scatter_w=0.0):
     """6×5 maydon: 8+ bir xil belgi qayerda bo'lsa ham yutadi, yutganlar yo'qolib ustidan yangisi tushadi.
@@ -841,7 +883,7 @@ def grid_spin(syms, scatter_w=0.0):
         flat = [x for col in g for x in col]
         cnt = {i: flat.count(i) for i in set(flat) if i != SC}
         winners = [i for i, n in cnt.items() if n >= GRID_MIN]
-        pay = sum(pay_scale(syms[i][2][0 if cnt[i] < 10 else 1 if cnt[i] < 12 else 2]) for i in winners)
+        pay = pay_scale(sum(syms[i][2][0 if cnt[i] < 10 else 1 if cnt[i] < 12 else 2] for i in winners))
         steps.append({"g": flat, "new": new, "win": [k for k, x in enumerate(flat) if x in winners], "pay": pay})
         if not winners:
             break
@@ -1474,7 +1516,9 @@ async def api_admin_save(request):
         if bets:
             c["spin_bets"] = bets[:8]
     if "spin_pay_pct" in b:
-        c["spin_pay_pct"] = _int(b["spin_pay_pct"], 10, 300)
+        c["spin_pay_pct"] = round(max(0.5, min(300.0, float(b["spin_pay_pct"] or 0))), 2)
+    if "som_rate" in b:
+        c["som_rate"] = round(max(0.0, min(1e6, float(b["som_rate"] or 0))), 4)
     for k in ("bonus_price", "fs_count", "fs_mult", "scatter_need"):
         if k in b:
             c[k] = _int(b[k], 0, 10**9)
@@ -2093,6 +2137,18 @@ async def cmd_maint(m: Message, command: CommandObject):
     save_cfg(c)
     await m.answer("🛠 <b>Texnik rejim YOQILDI</b>\nFoydalanuvchilar ilovaga kira olmaydi, adminlar kira oladi.\nO'chirish: /texnik off"
                    if c["maintenance"] else "✅ <b>Texnik rejim O'CHIRILDI</b>\nBot hamma uchun ishlayapti.")
+
+@router.message(Command("econ_undo"))
+async def cmd_econ_undo(m: Message):
+    """Iqtisodni kamaytirishni qaytarish (faqat egalar): sozlamalar zaxiradan, balanslar ×10"""
+    if m.from_user.id not in ADMIN_IDS or not meta_get("econ_backup_config") or meta_get("econ_div") in (None, "undone"):
+        return await m.answer("Qaytarish mumkin emas.")
+    div = int(meta_get("econ_div"))
+    c = json.loads(meta_get("econ_backup_config")); save_cfg(c)
+    db.execute("UPDATE users SET bal=bal*?, ref_cash=ref_cash*?", (div, div))
+    db.execute("UPDATE auctions SET start_price=start_price*?, step=step*?, top_bid=top_bid*?", (div, div, div))
+    db.commit(); meta_set("econ_div", "undone")
+    await m.answer(f"↩️ Iqtisod qaytarildi: sozlamalar eski holatda, balanslar ×{div}.")
 
 @router.message(Command("update"))
 async def cmd_update(m: Message):
