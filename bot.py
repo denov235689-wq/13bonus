@@ -95,6 +95,7 @@ DEFAULT_CONFIG = {
                   ["tgs:sym_lolly", 14, [100, 250, 600]], ["🍉", 15, [80, 200, 500]],
                   ["🍋", 16, [60, 150, 400]], ["🍒", 17, [50, 120, 300]]],
     "ton_wallet": "",      # TON hamyon manzili (to'lovlar shu manzilga tushadi). Bo'sh bo'lsa TON to'lovi o'chiq
+    "auction_cashback": 50,   # auksion g'olibiga to'lagan summasining necha foizi qaytariladi
     "som_rate": 1,         # 1 UltraCoin ≈ necha so'm (faqat ko'rsatish uchun)
     "bug_reward": 500,     # tuzatilgan xato uchun xabar bergan odamga mukofot
     "promo_channel": "",   # promokod posti joylanadigan kanal (@kanal)
@@ -619,7 +620,7 @@ def state(uid, missing=None):
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
         "econ_notice": econ_notice(uid, u),
-        "tads_app": c.get("tads_app", ""), "som_rate": c.get("som_rate", 1), "ton_on": bool(c.get("ton_wallet")), "theme": c.get("theme", "aurora"),
+        "tads_app": c.get("tads_app", ""), "som_rate": c.get("som_rate", 1), "auc_cb": c.get("auction_cashback", 0), "ton_on": bool(c.get("ton_wallet")), "theme": c.get("theme", "aurora"),
         "spin": spin_info(u), "road": road_info(uid), "advent": advent_info(uid), "goals": goals_info(u), "offer": offer_info(uid), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
         "refs2": u["refs2"] or 0, "ref_cash": int(u["ref_cash"] or 0),
         "ref2_bonus": c.get("ref2_bonus", 0), "ref_percent": c.get("ref_percent", 0),
@@ -1362,12 +1363,16 @@ async def finish_auctions():
         if a["top_user"]:
             db.execute("INSERT INTO inventory(user_id,item_id,source,created) VALUES(?,?,?,?)",
                        (a["top_user"], a["item_id"], "auction", time.time()))
+        back = (a["top_bid"] or 0) * cfg().get("auction_cashback", 0) // 100 if a["top_user"] else 0
+        if back:
+            earn(a["top_user"], back)                       # g'olibga keshbek
         db.commit()
         if a["top_user"]:
             it = q1("SELECT title FROM items WHERE id=?", a["item_id"])
             try:
                 await bot.send_message(a["top_user"], f"🎉 Auksionda <b>{html.escape(it['title'])}</b> ni yutdingiz! "
-                                                      "U inventaringizga qo'shildi.", reply_markup=open_kb("🎒 Inventar", "profile"))
+                                                      "U inventaringizga qo'shildi." + (f"\n💰 Keshbek: <b>+{fmt(back)} UltraCoin</b> qaytarildi" if back else ""),
+                                       reply_markup=open_kb("🎒 Inventar", "profile"))
             except Exception:
                 pass
 
@@ -1652,6 +1657,8 @@ async def api_admin_save(request):
             c["spin_bets"] = bets[:8]
     if "spin_pay_pct" in b:
         c["spin_pay_pct"] = round(max(0.5, min(300.0, float(b["spin_pay_pct"] or 0))), 2)
+    if "auction_cashback" in b:
+        c["auction_cashback"] = _int(b["auction_cashback"], 0, 100)
     if "som_rate" in b:
         c["som_rate"] = round(max(0.0, min(1e6, float(b["som_rate"] or 0))), 4)
     for k in ("bonus_price", "fs_count", "fs_mult", "scatter_need"):
