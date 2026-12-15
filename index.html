@@ -1785,13 +1785,15 @@ function musicStop() { slotAudio?.pause(); }
 let sfxFs = null, sfxReady = false, sfxBusy = false;
 function sfxInit() { if (!sfxFs) { sfxFs = new Audio(asset('assets/sfx_freespin.mp3')); sfxFs.preload = 'auto'; sfxFs.volume = .9; } }
 function sfxUnlock() {   // brauzer keyinchalik o'zi ovoz chiqarishi uchun birinchi bosishda "ochib" qo'yamiz
-  if (sfxReady) return; sfxInit(); sfxReady = true;
-  sfxFs.muted = true; sfxFs.play().then(() => { if (!sfxBusy) { sfxFs.pause(); sfxFs.currentTime = 0; } sfxFs.muted = false; }).catch(() => { sfxReady = false; sfxFs.muted = false; });
+  if (sfxReady || page !== 'game' || !musicOn) return; sfxInit(); sfxReady = true;   // faqat slot sahifasida (bosh sahifada tasodifiy ovoz chiqmasin)
+  const stop = () => { if (!sfxBusy) { sfxFs.pause(); sfxFs.currentTime = 0; } sfxFs.muted = false; };
+  sfxFs.muted = true; sfxFs.volume = 0; sfxFs.addEventListener('playing', stop, {once: true});
+  sfxFs.play().then(() => { stop(); sfxFs.volume = .9; }).catch(() => { sfxReady = false; sfxFs.muted = false; sfxFs.volume = .9; });
 }
 function sfxFreeSpin() {
   if (!musicOn) return; sfxInit();
   if (slotAudio) slotAudio.volume = .1;
-  sfxBusy = true; sfxFs.muted = false; sfxFs.currentTime = 0; sfxFs.play().catch(() => {});
+  sfxBusy = true; sfxFs.muted = false; sfxFs.volume = .9; sfxFs.currentTime = 0; sfxFs.play().catch(() => {});
   sfxFs.onended = () => { sfxBusy = false; if (slotAudio) slotAudio.volume = .35; };
   setTimeout(() => { if (slotAudio) slotAudio.volume = .35; }, 3600);
 }
