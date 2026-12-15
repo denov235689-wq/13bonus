@@ -636,7 +636,8 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
 .tp-wait i{width:14px;height:14px;border-radius:50%;border:2px solid #4ade80;border-top-color:transparent;animation:usrot .8s linear infinite}
 </style>
 <style>
-.tcbtn{transform:scale(.78);transform-origin:right center;margin-right:-14px}.tcbtn *{white-space:nowrap}
+.top.tc .logo>span{display:none}
+.tcbtn{width:118px;display:flex;justify-content:flex-end;transform:scale(.75);transform-origin:right center}.tcbtn *{white-space:nowrap}
 .en-list{list-style:none;text-align:left;font-size:13px;line-height:1.7;margin:0 0 14px;color:var(--text)}
 .en-row{display:flex;justify-content:space-between;align-items:center;font-weight:800}.en-row b{font:900 18px 'Montserrat';color:var(--gold)}
 .en-arrow{text-align:center;font-size:20px;margin:2px 0;color:#86efac}
@@ -2033,7 +2034,7 @@ function tcLoad() {
   sc.onload = () => {
     try {
       tcUI = new TON_CONNECT_UI.TonConnectUI({manifestUrl: new URL(asset('tonconnect-manifest.json'), location.href).href, buttonRootId: 'tcBtn', language: (LANG === 'ru' ? 'ru' : 'en')});
-      $('tcBtn').classList.remove('hidden');
+      $('tcBtn').classList.remove('hidden'); document.querySelector('header.top').classList.add('tc');
     } catch (e) { console.warn('tonconnect', e); }
   };
   document.head.appendChild(sc);
