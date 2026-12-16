@@ -2122,6 +2122,16 @@ async def api_admin_user(request):
         raise ApiError("Foydalanuvchi topilmadi")
     if b.get("add"):
         earn(uid, int(b["add"]))
+    if b.get("add_refs"):
+        n = _int(b["add_refs"], -100000, 100000)       # qo'lda referal qo'shish/ayirish (reytingga ham ta'sir qiladi)
+        db.execute("UPDATE users SET refs=MAX(0, refs+?) WHERE id=?", (n, uid))
+        if n > 0:
+            base = -int(time.time() * 1000) * 1000
+            db.executemany("INSERT INTO ref_log(user_id,ref_id,day,week,ts) VALUES(?,?,?,?,?)",
+                           [(base - i, uid, day_id(), period_id(), time.time()) for i in range(n)])
+        elif n < 0:
+            db.execute("DELETE FROM ref_log WHERE user_id IN (SELECT user_id FROM ref_log WHERE ref_id=? AND user_id<0 AND week=? LIMIT ?)", (uid, period_id(), -n))
+        db.commit()
     if "banned" in b:
         db.execute("UPDATE users SET banned=? WHERE id=?", (1 if b["banned"] else 0, uid)); db.commit()
     if b.get("give_item"):

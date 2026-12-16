@@ -2516,7 +2516,7 @@ async function loadUsers() {
     <small>${u.username ? '@' + esc(u.username) + ' · ' : ''}ID ${u.id}</small><small style="display:block">🪙 ${fmt(u.bal)} · 👥 ${u.refs} (hafta ${u.week_refs}) · 2-daraja ${u.refs2} · 💸 ${fmt(u.ref_cash)}</small>
     <small style="display:block">🔗 ${u.invited_by ? 'Taklif qilgan: <a href="#" style="color:#7dd3fc" onclick="$(\'uQ\').value=' + u.invited_by.id + ';loadUsers();return false">' + esc(u.invited_by.name || u.invited_by.id) + '</a>' : 'o\'zi kelgan'}${u.dup ? ' · ⚠️ takroriy qurilma' : ''}</small>
     <div id="ur${u.id}"></div></div>
-    <div style="display:grid;gap:4px"><button class="mini ok" onclick="uAct(${u.id},'bal')">± UC</button><button class="mini" onclick="uRefs(${u.id})">👥 Referal</button><button class="mini" onclick="uAct(${u.id},'gift')">🎁 Berish</button>
+    <div style="display:grid;gap:4px"><button class="mini ok" onclick="uAct(${u.id},'bal')">± UC</button><button class="mini" onclick="uRefs(${u.id})">👥 Referal</button><button class="mini ok" onclick="uAct(${u.id},'refs')">➕ Referal</button><button class="mini" onclick="uAct(${u.id},'gift')">🎁 Berish</button>
     <button class="mini ${u.banned ? '' : 'red'}" onclick="uAct(${u.id},${u.banned ? "'unban'" : "'ban'"})">${u.banned ? 'Ochish' : 'Blok'}</button></div></div>`).join('') || '<div class="empty">Topilmadi</div>';
 }
 async function uRefs(id) {
@@ -2527,6 +2527,7 @@ async function uRefs(id) {
 async function uAct(id, act) {
   let b = {id};
   if (act === 'bal') { const v = prompt('Qancha UltraCoin? (ayirish: -500)'); if (!v || isNaN(+v)) return; b.add = +v; }
+  if (act === 'refs') { const v = prompt('Nechta referal qo\'shilsin? (ayirish: -5)'); if (!v || isNaN(+v) || !+v) return; b.add_refs = Math.trunc(+v); }
   if (act === 'gift') { if (!$('uGift').value) return toast('Avval gift tanlang'); if (!confirm('Tanlangan gift berilsinmi?')) return; b.give_item = +$('uGift').value; }
   if (act === 'ban' || act === 'unban') { if (!confirm(act === 'ban' ? 'Bloklansinmi?' : 'Blokdan chiqarilsinmi?')) return; b.banned = act === 'ban'; }
   try { await api('/api/admin/user', b); toast('Bajarildi ✓'); loadUsers(); } catch (e) { toast(e.message); }
