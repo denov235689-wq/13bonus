@@ -365,7 +365,7 @@ try:
 except sqlite3.OperationalError:
     pass
 
-for _t, _c in (("inventory", "fee_deadline REAL"), ("inventory", "value INTEGER DEFAULT 0"), ("ton_orders", "inv_id INTEGER")):
+for _t, _c in (("inventory", "fee_deadline REAL"), ("inventory", "value INTEGER DEFAULT 0"), ("inventory", "fee_remind INTEGER DEFAULT 0"), ("ton_orders", "inv_id INTEGER")):
     try:
         db.execute(f"ALTER TABLE {_t} ADD COLUMN {_c}"); db.commit()
     except sqlite3.OperationalError:
@@ -1639,8 +1639,27 @@ def _fee_order(uid, inv_id):
     return {"id": o["id"], "wallet": w, "ton": o["ton"], "coins": 0, "comment": o["comment"], "fee": True,
             "link": f"ton://transfer/{w}?{q}", "tk": f"https://app.tonkeeper.com/transfer/{w}?{q}"}
 
+async def nft_fee_notify(uid, inv_row, prefix="⏳"):
+    """NFT yechib olish to'lovini eslatish (bot xabari)"""
+    left = max(0, int(((inv_row["fee_deadline"] or 0) - time.time()) / 60))
+    h, m = divmod(left, 60)
+    try:
+        await bot.send_message(uid, f"{prefix} <b>{html.escape(inv_row['title'])}</b> NFT sini yechib olish uchun <b>{cfg().get('nft_fee_ton')} TON</b> to'lash kerak.\n"
+                                    f"Qolgan vaqt: <b>{h} soat {m} daq</b>. To'lanmasa, NFT UltraCoin'ga aylanadi.\n\n"
+                                    "To'lash: Profil → Inventar → «To'lash» tugmasi. To'lovdan keyin NFT 24 soat ichida yuboriladi.",
+                               reply_markup=open_kb("💎 To'lash", "profile"))
+        return True
+    except Exception:
+        return False
+
 async def nft_expire():
     """24 soatda yechib olish to'lovi to'lanmagan NFT — tangaga aylanadi"""
+    for r in qa("SELECT v.*, i.title FROM inventory v JOIN items i ON i.id=v.item_id WHERE v.status='fee_pending' AND v.fee_deadline>=?", time.time()):
+        left = r["fee_deadline"] - time.time()           # avtomatik eslatmalar: 12 soat va 2 soat qolganda
+        stage = 2 if left < 7200 else 1 if left < 43200 else 0
+        if stage > (r["fee_remind"] or 0):
+            db.execute("UPDATE inventory SET fee_remind=? WHERE id=?", (stage, r["id"])); db.commit()
+            await nft_fee_notify(r["user_id"], r, "⏰")
     for r in qa("SELECT v.*, i.title FROM inventory v JOIN items i ON i.id=v.item_id WHERE v.status='fee_pending' AND v.fee_deadline<?", time.time()):
         coins = nft_value(r)
         db.execute("UPDATE inventory SET status='converted' WHERE id=?", (r["id"],))
@@ -1663,7 +1682,8 @@ async def api_claim(request):
     fee_on = bool(c.get("nft_fee_on") and c.get("ton_wallet") and c.get("nft_fee_ton") and it and it["kind"] == "nft")
     if r and fee_on and r["status"] in ("own", "fee_pending"):
         if r["status"] == "own":
-            db.execute("UPDATE inventory SET status='fee_pending', fee_deadline=? WHERE id=?", (time.time() + 86400, inv)); db.commit()
+            db.execute("UPDATE inventory SET status='fee_pending', fee_deadline=?, fee_remind=0 WHERE id=?", (time.time() + 86400, inv)); db.commit()
+            asyncio.create_task(nft_fee_notify(uid, {**dict(r), "fee_deadline": time.time() + 86400, "title": r["title"]}, "💎"))   # to'lamay yopib ketsa ham xabar keladi
         return J(ok=True, fee=_fee_order(uid, inv))
     if not r or r["status"] != "own":
         raise ApiError("So'rov yuborib bo'lmaydi")
@@ -2645,6 +2665,7 @@ def user_row(r):
     return {"id": r["id"], "name": r["name"], "username": r["username"], "bal": r["bal"], "refs": r["refs"],
             "banned": bool(r["banned"]), "week_refs": week_refs(r["id"], period_id()),
             "refs2": r["refs2"] or 0, "ref_cash": round(r["ref_cash"] or 0), "dup": bool(r["dup"]),
+            "fee_wait": q1("SELECT COUNT(*) c FROM inventory WHERE user_id=? AND status='fee_pending'", r["id"])["c"],
             "invited_by": {"id": inv["id"], "name": inv["name"], "username": inv["username"]} if inv else None}
 
 async def api_admin_refs(request):
@@ -2673,6 +2694,15 @@ async def api_admin_user(request):
         raise ApiError("Foydalanuvchi topilmadi")
     if b.get("add"):
         earn(uid, int(b["add"]))
+    if b.get("remind_fee"):
+        rows = qa("SELECT v.*, i.title FROM inventory v JOIN items i ON i.id=v.item_id WHERE v.user_id=? AND v.status='fee_pending'", uid)
+        if not rows:
+            raise ApiError("Bu odamda to'lov kutayotgan NFT yo'q")
+        sent = 0
+        for r in rows:
+            sent += 1 if await nft_fee_notify(uid, r, "⏰") else 0
+        if not sent:
+            raise ApiError("Xabar yetmadi (odam botni to'xtatgan bo'lishi mumkin)")
     if b.get("give_pack") is not None and str(b.get("give_pack")) != "":
         packs = cfg().get("stars_packs", [])
         i = _int(b["give_pack"], 0, max(0, len(packs) - 1))
