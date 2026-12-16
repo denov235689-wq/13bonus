@@ -1832,7 +1832,7 @@ def _case(cid):
 def _prize_view(pz):
     if pz.get("t") == "item":
         it = q1("SELECT title, kind, media FROM items WHERE id=?", pz.get("id"))
-        return {"t": "item", "title": it["title"] if it else "?", "kind": it["kind"] if it else "gift", "media": it["media"] if it else ""}
+        return {"t": "item", "title": it["title"] if it else "?", "kind": it["kind"] if it else "gift", "media": it["media"] if it else "", "val": int(pz.get("val") or 0)}
     return {"t": "coins", "n": int(pz.get("n", 0))}
 
 def cases_visible(uid):
@@ -1858,7 +1858,8 @@ def cases_info(uid):
         tot = sum(max(0, int(p.get("w", 0))) for p in cs.get("prizes", [])) or 1
         d = {"id": cs["id"], "title": cs.get("title", ""), "badge": cs.get("badge", ""), "kind": cs.get("kind", "coins"), "price": cs.get("price", 0),
              "stars": cs.get("stars", 0), "img": cs.get("img", ""),
-             "prizes": [{**_prize_view(p), "pct": round(max(0, int(p.get("w", 0))) * 100 / tot, 1)} for p in cs.get("prizes", [])]}
+             "prizes": [{**_prize_view(p), "pct": round(max(0, int(p.get("w", 0))) * 100 / tot, 1)} for p in cs.get("prizes", [])],
+             "drops": [{**_prize_view(json.loads(r["prize"])), "ts": int(r["ts"] * 1000)} for r in qa("SELECT prize, ts FROM case_opens WHERE case_id=? ORDER BY id DESC LIMIT 6", cs["id"])]}
         if cs.get("kind") == "free":
             d["cond"] = _case_progress(uid, cs)
         out.append(d)
