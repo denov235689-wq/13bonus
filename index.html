@@ -2481,7 +2481,7 @@ async function rHelp() {
 let thUid = 0;
 async function openThread(uid) {
   thUid = uid; let d; try { d = await api('/api/admin/help?uid=' + uid); } catch (e) { return toast(e.message); }
-  $('aThread').innerHTML = `<div class="card" style="margin-top:10px;background:rgba(255,255,255,.04)"><div class="row sb"><b>${esc(d.user.name || uid)}${d.user.username ? ' @' + esc(d.user.username) : ''}</b><button class="mini" onclick="$('aThread').innerHTML=''">✕</button></div>
+  $('aThread').innerHTML = `<div class="card" style="margin-top:10px;background:rgba(255,255,255,.04)"><div class="row sb"><b>${esc(d.user.name || uid)}${d.user.username ? ' @' + esc(d.user.username) : ''}</b><span class="row" style="gap:6px"><button class="mini ok" onclick="packGive(${uid})">📦 Paket</button><button class="mini" onclick="$('aThread').innerHTML=''">✕</button></span></div>
     <div class="chat-box" id="thBox" style="margin-top:8px">${d.msgs.map(m => chatHtml(m, m.admin)).join('')}</div>
     <div class="chat-in"><label class="chat-clip">📎<input type="file" accept="image/*" id="thPh"></label><input class="inp" id="thTxt" placeholder="Javob..." onkeydown="if(event.key==='Enter')sendThread()"><button class="btn sm" onclick="sendThread()">➤</button></div></div>`;
   const b = $('thBox'); b.scrollTop = b.scrollHeight
@@ -2624,8 +2624,17 @@ async function loadUsers() {
     <small>${u.username ? '@' + esc(u.username) + ' · ' : ''}ID ${u.id}</small><small style="display:block">🪙 ${fmt(u.bal)} · 👥 ${u.refs} (hafta ${u.week_refs}) · 2-daraja ${u.refs2} · 💸 ${fmt(u.ref_cash)}</small>
     <small style="display:block">🔗 ${u.invited_by ? 'Taklif qilgan: <a href="#" style="color:#7dd3fc" onclick="$(\'uQ\').value=' + u.invited_by.id + ';loadUsers();return false">' + esc(u.invited_by.name || u.invited_by.id) + '</a>' : 'o\'zi kelgan'}${u.dup ? ' · ⚠️ takroriy qurilma' : ''}</small>
     <div id="ur${u.id}"></div></div>
-    <div style="display:grid;gap:4px"><button class="mini ok" onclick="uAct(${u.id},'bal')">± UC</button><button class="mini" onclick="uRefs(${u.id})">👥 Referal</button><button class="mini ok" onclick="uAct(${u.id},'refs')">➕ Referal</button><button class="mini ok" onclick="uAct(${u.id},'tickets')">🎟 Bilet</button><button class="mini" onclick="uAct(${u.id},'gift')">🎁 Berish</button>
+    <div style="display:grid;gap:4px"><button class="mini ok" onclick="uAct(${u.id},'bal')">± UC</button><button class="mini" onclick="uRefs(${u.id})">👥 Referal</button><button class="mini ok" onclick="uAct(${u.id},'refs')">➕ Referal</button><button class="mini ok" onclick="uAct(${u.id},'tickets')">🎟 Bilet</button><button class="mini ok" onclick="packGive(${u.id})">📦 Paket</button><button class="mini" onclick="uAct(${u.id},'gift')">🎁 Berish</button>
     <button class="mini ${u.banned ? '' : 'red'}" onclick="uAct(${u.id},${u.banned ? "'unban'" : "'ban'"})">${u.banned ? 'Ochish' : 'Blok'}</button></div></div>`).join('') || '<div class="empty">Topilmadi</div>';
+}
+async function packGive(uid) {
+  const ps = A.config.stars_packs || []; if (!ps.length) return toast('Paketlar yo\'q');
+  const v = prompt('Qaysi paket? Raqamini yozing:\n' + ps.map((p, i) => `${i + 1}) ${fmt(p.coins)} UC · ⭐${p.stars}` + (p.ton ? ` · 💎${p.ton}` : '') + (p.bonus ? ` · 🎁+${p.bonus}%` : '')).join('\n'));
+  if (!v || isNaN(+v) || +v < 1 || +v > ps.length) return;
+  const i = +v - 1, tb = A.config.ton_bonus || {}, ton = !!(ps[i].ton && confirm('TON bilan to\'lagan deb hisoblansinmi?' + (tb.pct ? ` (TON bonusi +${tb.pct}% bor bo\'lsa, qo\'shiladi)` : '') + '\nOK = TON, Bekor = oddiy'));
+  const coins = Math.floor(ps[i].coins * (100 + (ps[i].bonus || 0) + (ton && tb.pct ? tb.pct : 0)) / 100);
+  if (!confirm(`ID ${uid} ga ${fmt(coins)} UltraCoin berilsinmi?`)) return;
+  try { await api('/api/admin/user', {id: uid, give_pack: i, ton}); toast('Paket berildi ✓'); if ($('aUsers')) loadUsers(); } catch (e) { toast(e.message); }
 }
 async function uRefs(id) {
   const box = $('ur' + id); if (box.innerHTML) { box.innerHTML = ''; return; }

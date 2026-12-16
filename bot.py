@@ -2299,6 +2299,21 @@ async def api_admin_user(request):
         raise ApiError("Foydalanuvchi topilmadi")
     if b.get("add"):
         earn(uid, int(b["add"]))
+    if b.get("give_pack") is not None and str(b.get("give_pack")) != "":
+        packs = cfg().get("stars_packs", [])
+        i = _int(b["give_pack"], 0, max(0, len(packs) - 1))
+        if not packs:
+            raise ApiError("Paketlar yo'q")
+        coins = pack_coins(packs[i], bool(b.get("ton")))
+        db.execute("INSERT INTO payments(charge_id,user_id,stars,coins,ts) VALUES(?,?,?,?,?)", (f"admin:{int(time.time()*1000)}:{uid}", uid, 0, coins, time.time()))
+        db.execute("UPDATE ton_orders SET status='manual' WHERE user_id=? AND status='pending' AND coins=?", (uid, coins))   # keyin kelsa ikki marta hisoblanmasin
+        db.commit()
+        earn(uid, coins)
+        try:
+            await bot.send_message(uid, f"✅ To'lovingiz tasdiqlandi! <b>+{fmt(coins)} UltraCoin</b> hisobingizga qo'shildi. Rahmat!", reply_markup=open_kb())
+        except Exception:
+            pass
+        log.info("Admin paket berdi: user=%s +%s", uid, coins)
     if b.get("add_tickets"):
         ct = cfg().get("contest") or {}
         if not ct.get("id") or ct.get("done"):
