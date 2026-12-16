@@ -1630,6 +1630,24 @@ async def api_admin_contest(request):
     if b.get("stop"):
         c["contest"] = {}; save_cfg(c)
         return J(ok=True)
+    if b.get("reopen"):                                   # muddatidan oldin tugagan konkursni davom ettirish
+        ct = c.get("contest") or {}
+        if not ct.get("id"):
+            raise ApiError("Konkurs topilmadi")
+        h = max(0.05, min(24 * 90.0, float(b.get("hours") or 3)))
+        w = ct.get("winner")
+        if ct.get("done") and w:                          # g'olibga berilgan sovrin qaytarib olinadi
+            if ct.get("prize_item"):
+                inv = q1("SELECT id FROM inventory WHERE user_id=? AND item_id=? AND source='contest' AND status='own' ORDER BY id DESC LIMIT 1", w, ct["prize_item"])
+                if not inv:
+                    raise ApiError("G'olib sovg'ani allaqachon so'rab olgan — qayta ochib bo'lmaydi")
+                db.execute("DELETE FROM inventory WHERE id=?", (inv["id"],))
+            if ct.get("prize_coins"):
+                earn(w, -min(get_user(w)["bal"], int(ct["prize_coins"])))
+            db.commit()
+        ct.update(done=False, winner=0, on=True, ends=time.time() + h * 3600)
+        c["contest"] = ct; save_cfg(c)
+        return J(ok=True)
     t = lambda k, n: str(b.get(k) or "").strip()[:n]
     ends = float(b.get("ends") or 0)
     if ends <= time.time():

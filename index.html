@@ -1159,7 +1159,7 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
         <label class="fld"><span>Sovrin nomi (matn, ixtiyoriy)</span><input class="inp" id="kText" placeholder="Masalan: Plush Pepe NFT"></label>
         <label class="fld"><span>NFT havolasi (g'olibga yuboriladi, ixtiyoriy)</span><input class="inp" id="kLink" placeholder="https://t.me/nft/..."></label>
         <label class="fld"><span>+ UltraCoin (ixtiyoriy)</span><input class="inp" type="number" id="kCoins" value="0"></label>
-        <div class="row" style="gap:8px"><button class="btn wide" onclick="ctStart()">🚀 Boshlash</button><button class="btn ghost" onclick="ctDraw()">🎲 Hozir tanlash</button><button class="btn ghost" onclick="ctStop()">⛔</button></div>
+        <div class="row" style="gap:8px"><button class="btn wide" onclick="ctStart()">🚀 Boshlash</button><button class="btn ghost" onclick="ctDraw()">🎲 Hozir tanlash</button><button class="btn ghost" onclick="ctReopen()">↻ Davom</button><button class="btn ghost" onclick="ctStop()">⛔</button></div>
         <div class="hint" id="kCur"></div>
       </div>
       <div class="card" style="margin-bottom:12px">
@@ -2356,6 +2356,10 @@ async function ctStart() {
   try { await api('/api/admin/contest', {title: $('kTitle').value, ends: $('kEnds').value ? Date.parse($('kEnds').value) / 1000 : 0, prize_item: $('kItem').value, prize_text: $('kText').value, prize_link: $('kLink').value, prize_coins: $('kCoins').value}); toast('Konkurs boshlandi ✓'); await loadAdmin(); await load(); } catch (e) { toast(e.message); }
 }
 async function ctDraw() { if (!confirm('G\'olibni hozir tanlaymizmi?')) return; try { const r = await api('/api/admin/contest', {draw: 1}); toast(r.winner ? 'G\'olib: ' + r.winner : 'Qatnashchi yo\'q'); await loadAdmin(); await load(); } catch (e) { toast(e.message); } }
+async function ctReopen() {
+  const v = prompt('Konkurs necha soatga qayta ochilsin? (g\'olib va sovrin bekor qilinadi)', '3'); if (!v || isNaN(+v) || +v <= 0) return;
+  try { await api('/api/admin/contest', {reopen: 1, hours: +v}); toast('Konkurs davom etmoqda ✓'); await loadAdmin(); await load(); } catch (e) { toast(e.message); }
+}
 async function ctStop() { if (!confirm('Konkurs bekor qilinsinmi?')) return; try { await api('/api/admin/contest', {stop: 1}); await loadAdmin(); await load(); } catch (e) { toast(e.message); } }
 async function newsPublish() {
   try { await api('/api/admin/news', {emoji: $('nEmo').value, title: $('nTitle').value, text: $('nText').value, btn: $('nBtn').value}); toast('E\'lon yuborildi ✓'); await loadAdmin(); } catch (e) { toast(e.message); }
