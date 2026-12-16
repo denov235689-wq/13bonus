@@ -109,6 +109,10 @@ DEFAULT_CONFIG = {
         {"k": "energiya, energy, энерги", "a": "⚡ Energiya bosish uchun kerak va vaqt o'tishi bilan o'zi tiklanadi (taxminan 12 soatda to'liq)."},
         {"k": "keshbek, qaytar, refund, возврат", "a": "Pul qaytarish va tanga bilan bog'liq alohida holatlarni admin ko'rib chiqadi. Muammoni batafsil yozing, admin tez orada javob beradi.", "admin": True},
     ],
+    "nft_fee_on": True,     # yutilgan NFT ni yechib olish uchun TON to'lovi
+    "nft_fee_ton": 1.5,
+    "nft_convert_pct": 100, # 24 soatda to'lanmasa — yutuq qiymatining necha foizi tangaga aylanadi
+    "nft_default_value": 2000,  # qiymati noma'lum (konkurs/admin bergan) NFT uchun
     "ai_help": False,       # Yordam chatida AI (Claude) avtomatik javob beradi (ANTHROPIC_API_KEY kerak)
     "ai_model": "claude-haiku-5-5",
     "announce_on": True,   # auksion/konkurs yangiliklari kanalga avtomatik joylansin (promo_channel ga)
@@ -346,6 +350,12 @@ try:
     db.execute("ALTER TABLE help_msgs ADD COLUMN ai INTEGER DEFAULT 0"); db.commit()
 except sqlite3.OperationalError:
     pass
+
+for _t, _c in (("inventory", "fee_deadline REAL"), ("inventory", "value INTEGER DEFAULT 0"), ("ton_orders", "inv_id INTEGER")):
+    try:
+        db.execute(f"ALTER TABLE {_t} ADD COLUMN {_c}"); db.commit()
+    except sqlite3.OperationalError:
+        pass
 
 seed_items()
 seed_items_v2()
@@ -1582,15 +1592,58 @@ async def api_top(request):
 # ---------- Inventar ----------
 async def api_inventory(request):
     uid = await auth(request, subs=False)
-    rows = qa("SELECT v.id inv, v.status, v.source, i.* FROM inventory v JOIN items i ON i.id=v.item_id "
+    rows = qa("SELECT v.id inv, v.status, v.source, v.fee_deadline, v.value, i.* FROM inventory v JOIN items i ON i.id=v.item_id "
               "WHERE v.user_id=? ORDER BY v.id DESC", uid)
-    return J(items=[{**item_dict(r), "inv": r["inv"], "status": r["status"], "source": r["source"]} for r in rows])
+    c = cfg()
+    fee_on = bool(c.get("nft_fee_on") and c.get("ton_wallet") and c.get("nft_fee_ton"))
+    return J(items=[{**item_dict(r), "inv": r["inv"], "status": r["status"], "source": r["source"],
+                     "fee": c.get("nft_fee_ton") if fee_on and r["kind"] == "nft" else 0,
+                     "deadline": int(r["fee_deadline"] * 1000) if r["fee_deadline"] else 0, "conv": nft_value(r)} for r in rows])
+
+def nft_value(r):
+    v = int(r["value"] or 0) or int(cfg().get("nft_default_value", 0))
+    return v * int(cfg().get("nft_convert_pct", 100)) // 100
+
+def _fee_order(uid, inv_id):
+    """NFT yechib olish to'lovi buyurtmasi (kutilayotgan bo'lsa — o'sha)"""
+    c = cfg()
+    o = q1("SELECT * FROM ton_orders WHERE inv_id=? AND status='pending' AND created>? ORDER BY id DESC LIMIT 1", inv_id, time.time() - 90000)
+    if not o:
+        nano = int(round(float(c["nft_fee_ton"]) * 1e9))
+        code = "NF" + uuid.uuid4().hex[:10].upper()
+        db.execute("INSERT INTO ton_orders(user_id,coins,nano,ton,comment,created,inv_id) VALUES(?,?,?,?,?,?,?)", (uid, 0, nano, c["nft_fee_ton"], code, time.time(), inv_id))
+        db.commit()
+        o = q1("SELECT * FROM ton_orders WHERE comment=?", code)
+    w, q = c["ton_wallet"], f"amount={o['nano']}&text={o['comment']}"
+    return {"id": o["id"], "wallet": w, "ton": o["ton"], "coins": 0, "comment": o["comment"], "fee": True,
+            "link": f"ton://transfer/{w}?{q}", "tk": f"https://app.tonkeeper.com/transfer/{w}?{q}"}
+
+async def nft_expire():
+    """24 soatda yechib olish to'lovi to'lanmagan NFT — tangaga aylanadi"""
+    for r in qa("SELECT v.*, i.title FROM inventory v JOIN items i ON i.id=v.item_id WHERE v.status='fee_pending' AND v.fee_deadline<?", time.time()):
+        coins = nft_value(r)
+        db.execute("UPDATE inventory SET status='converted' WHERE id=?", (r["id"],))
+        db.execute("UPDATE ton_orders SET status='expired' WHERE inv_id=? AND status='pending'", (r["id"],))
+        db.commit()
+        if coins:
+            earn(r["user_id"], coins)
+        try:
+            await bot.send_message(r["user_id"], f"⏰ <b>{html.escape(r['title'])}</b> uchun 24 soat ichida to'lov qilinmadi — NFT <b>{fmt(coins)} UltraCoin</b>'ga aylantirildi.", reply_markup=open_kb("🪙 Ilovani ochish", "profile"))
+        except Exception:
+            pass
 
 async def api_claim(request):
     """Gift/NFT ni Telegramga chiqarish so'rovi — adminlarga xabar boradi."""
     uid = await auth(request)
     inv = _int((await body(request)).get("inv"), 1)
     r = q1("SELECT v.*, i.title FROM inventory v JOIN items i ON i.id=v.item_id WHERE v.id=? AND v.user_id=?", inv, uid)
+    c = cfg()
+    it = q1("SELECT kind FROM items WHERE id=?", r["item_id"]) if r else None
+    fee_on = bool(c.get("nft_fee_on") and c.get("ton_wallet") and c.get("nft_fee_ton") and it and it["kind"] == "nft")
+    if r and fee_on and r["status"] in ("own", "fee_pending"):
+        if r["status"] == "own":
+            db.execute("UPDATE inventory SET status='fee_pending', fee_deadline=? WHERE id=?", (time.time() + 86400, inv)); db.commit()
+        return J(ok=True, fee=_fee_order(uid, inv))
     if not r or r["status"] != "own":
         raise ApiError("So'rov yuborib bo'lmaydi")
     db.execute("UPDATE inventory SET status='requested' WHERE id=?", (inv,)); db.commit()
@@ -1660,8 +1713,8 @@ async def finish_auctions():
     for a in qa("SELECT * FROM auctions WHERE status='active' AND ends_at<=?", time.time()):
         db.execute("UPDATE auctions SET status='done' WHERE id=?", (a["id"],))
         if a["top_user"]:
-            db.execute("INSERT INTO inventory(user_id,item_id,source,created) VALUES(?,?,?,?)",
-                       (a["top_user"], a["item_id"], "auction", time.time()))
+            db.execute("INSERT INTO inventory(user_id,item_id,source,created,value) VALUES(?,?,?,?,?)",
+                       (a["top_user"], a["item_id"], "auction", time.time(), a["top_bid"] or 0))
         back = (a["top_bid"] or 0) * cfg().get("auction_cashback", 0) // 100 if a["top_user"] else 0
         if back:
             earn(a["top_user"], back)                       # g'olibga keshbek
@@ -1926,6 +1979,19 @@ async def ton_poll(report=False):
                         db.execute("INSERT INTO payments(charge_id,user_id,stars,coins,ts) VALUES(?,?,?,?,?)", ("ton:" + h, o["user_id"], 0, o["coins"], time.time()))
                         db.execute("INSERT OR IGNORE INTO ton_seen(hash,ts) VALUES(?,?)", (h, time.time()))
                         db.commit()
+                        if o["inv_id"]:                                       # NFT yechib olish to'lovi
+                            iv = q1("SELECT v.*, i.title FROM inventory v JOIN items i ON i.id=v.item_id WHERE v.id=?", o["inv_id"])
+                            if iv and iv["status"] == "fee_pending":
+                                db.execute("UPDATE inventory SET status='requested', fee_deadline=NULL WHERE id=?", (iv["id"],)); db.commit()
+                                u = get_user(o["user_id"])
+                                who = f"@{u['username']}" if u["username"] else f"<a href='tg://user?id={o['user_id']}'>{html.escape(u['name'] or '')}</a>"
+                                for a in all_admins():
+                                    try: await bot.send_message(a, f"📦 <b>NFT yechib olish: to'lov tushdi ✅</b>\n{who} (<code>{o['user_id']}</code>)\n🎁 {html.escape(iv['title'])}\n💎 {o['ton']} TON\n\nYuboring, keyin: Admin → So'rovlar → «Berildi»")
+                                    except Exception: pass
+                                try: await bot.send_message(o["user_id"], f"✅ To'lov qabul qilindi! <b>{html.escape(iv['title'])}</b> 24 soat ichida Telegram hisobingizga yuboriladi.", reply_markup=open_kb("🎒 Inventar", "profile"))
+                                except Exception: pass
+                            rows.append((h, val, code, "✅ NFT to'lovi"))
+                            continue
                         earn(o["user_id"], o["coins"])
                         log.info("TON to'lov: user=%s +%s tanga (%s TON)", o["user_id"], o["coins"], o["ton"])
                         try:
@@ -2166,7 +2232,7 @@ async def api_admin_save(request):
             c[k] = _int(b[k], 0)
     if "maint_text" in b:
         c["maint_text"] = str(b["maint_text"] or "").strip()[:500]
-    for k in ("captcha", "device_limit", "maintenance", "announce_on", "ai_help", "faq_on"):
+    for k in ("captcha", "device_limit", "maintenance", "announce_on", "ai_help", "faq_on", "nft_fee_on"):
         if k in b:
             c[k] = bool(b[k])
     if "energy_hours" in b:
@@ -2192,6 +2258,12 @@ async def api_admin_save(request):
     if "stars_packs" in b:
         c["stars_packs"] = [{"stars": _int(p.get("stars"), 1, 100000), "ton": round(max(0.0, float(p.get("ton") or 0)), 4),
                              "coins": _int(p.get("coins"), 1), "bonus": _int(p.get("bonus") or 0, 0, 1000)} for p in b["stars_packs"]]
+    if "nft_fee_ton" in b:
+        c["nft_fee_ton"] = round(max(0.0, float(b["nft_fee_ton"] or 0)), 4)
+    if "nft_convert_pct" in b:
+        c["nft_convert_pct"] = _int(b["nft_convert_pct"] or 0, 0, 1000)
+    if "nft_default_value" in b:
+        c["nft_default_value"] = _int(b["nft_default_value"] or 0, 0)
     if "faq" in b and isinstance(b["faq"], list):
         c["faq"] = [{"k": str(e.get("k", ""))[:300], "a": str(e.get("a", ""))[:1500], "admin": bool(e.get("admin"))} for e in b["faq"][:40] if str(e.get("a", "")).strip()]
     if "ton_bonus" in b and isinstance(b["ton_bonus"], dict):
@@ -2754,6 +2826,7 @@ async def background_loop():
                     meta_set("last_week", cur)
             await finish_auctions()
             await contest_draw()
+            await nft_expire()
         except Exception:
             log.exception("Fon jarayonida xato")
         await asyncio.sleep(20)
