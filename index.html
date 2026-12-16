@@ -650,6 +650,12 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
 .auc2-board{border-radius:18px;background:rgba(0,0,0,.25);padding:4px 12px}.auc2-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}.auc2-row:last-child{border:0}
 .auc2-row .rk{width:18px;color:var(--dim,#9ca3af);font-size:13px}.auc2-row .av{width:34px;height:34px;border-radius:50%;background:#374151;display:grid;place-items:center;font-weight:800;overflow:hidden;flex:none}.auc2-row .av img{width:100%;height:100%;object-fit:cover}
 .auc2-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.auc2-row.me{color:#86efac}
+.auc-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.auc-tile{position:relative;border-radius:22px;padding:12px 10px 12px;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.1);cursor:pointer;overflow:hidden}
+.auc-tile:active{transform:scale(.97)}.auc-tm{height:130px;display:grid;place-items:center;margin:6px 0 8px;border-radius:16px;background:rgba(0,0,0,.18);overflow:hidden}.auc-tm .media{width:100%;height:100%}
+.auc-tile b{display:block;font-size:14px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auc-tp{display:flex;align-items:center;justify-content:center;gap:5px;font-weight:900;font-size:15px;color:#fde68a}
+.auc-pill{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:2;padding:5px 11px;border-radius:14px;background:rgba(10,16,30,.8);font:800 12px Montserrat;white-space:nowrap}
 .en-list{list-style:none;text-align:left;font-size:13px;line-height:1.7;margin:0 0 14px;color:var(--text)}
 .en-row{display:flex;justify-content:space-between;align-items:center;font-weight:800}.en-row b{font:900 18px 'Montserrat';color:var(--gold)}
 .en-arrow{text-align:center;font-size:20px;margin:2px 0;color:#86efac}
@@ -903,7 +909,7 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
     <div class="row sb" style="margin:2px 4px 12px"><h3 style="font-size:18px">🔨 <span data-i="auction"></span></h3><span class="dim" style="font-size:12px"><span data-i="auction_sub"></span></span></div>
     <div class="auc-cb hidden" id="aucCb"></div>
     <div id="aucList"></div>
-    <div class="sec"><span data-i="auction_done"></span></div>
+    <div class="sec" id="aucDoneSec"><span data-i="auction_done"></span></div>
     <div id="aucDone"></div>
   </section>
 
@@ -2150,6 +2156,8 @@ async function renderLB() {
 
 /* ---------- Auksion ---------- */
 let aucData = null;
+let aucOpen = null;
+function aucOpenD(id) { aucOpen = id; loadAuctions(); window.scrollTo?.(0, 0); haptic('soft'); }
 async function loadAuctions() {
   try { aucData = await api('/api/auctions'); } catch (e) { return toast(e.message); }
   const ava = (n, ph) => ph ? `<img src="${esc(ph)}" onerror="this.remove()">` : esc((n || 'U')[0].toUpperCase());
@@ -2166,12 +2174,28 @@ async function loadAuctions() {
     ${a.board?.length ? `<div class="auc2-toggle" onclick="aucToggle(this)">${L('auc_hide')}</div>
       <div class="auc2-board">${a.board.map((x, i) => `<div class="auc2-row ${x.me ? 'me' : ''}"><span class="rk">${i + 2}</span><span class="av">${ava(x.name, x.photo)}</span><span class="nm">${esc(x.name || '—')}${x.me ? ` (${L('you')})` : ''}</span><b>${fmt(x.bid)}</b></div>`).join('')}</div>` : ''}
   </div>`;
-  $('aucList').innerHTML = aucData.active.map(a => card(a, true)).join('') || `<div class="card empty"><div data-slot="auction" data-fb="🔨" style="width:90px;height:90px;margin:0 auto 6px;font-size:48px;display:grid;place-items:center"></div>${L('no_auction')}</div>`;
-  $('aucDone').innerHTML = aucData.done.map(a => card(a, false)).join('') || '<div class="empty">—</div>';
+  const tile = (a, live) => `<div class="auc-tile" onclick="aucOpenD(${a.id})">${live ? `<span class="auc-pill">🕒 <span data-pill="${a.ends_at}"></span></span>` : '<span class="auc-pill">🏁</span>'}
+    <div class="auc-tm">${media(a.item?.media, '🎁', a.item?.data)}</div><b>${esc(a.item?.title || '—')}</b>
+    <div class="auc-tp"><i class="coin sm"></i> ${fmt(a.top_user_bid ?? (a.top_name ? a.top_bid : a.start))}</div></div>`;
+  window._aucAll = [...aucData.active.map(a => [a, true]), ...aucData.done.map(a => [a, false])];
+  if (aucOpen != null && !_aucAll.some(x => x[0].id === aucOpen)) aucOpen = null;
+  if (aucOpen != null) {
+    const [a, live] = _aucAll.find(x => x[0].id === aucOpen);
+    $('aucList').innerHTML = `<button class="g-back" onclick="aucOpenD(null)" style="margin-bottom:10px">‹ ${L('back')}</button>` + card(a, live); $('aucDone').innerHTML = ''; $('aucDoneSec').classList.add('hidden');
+  } else {
+    $('aucList').innerHTML = aucData.active.length ? `<div class="auc-grid">${aucData.active.map(a => tile(a, true)).join('')}</div>` : `<div class="card empty"><div data-slot="auction" data-fb="🔨" style="width:90px;height:90px;margin:0 auto 6px;font-size:48px;display:grid;place-items:center"></div>${L('no_auction')}</div>`;
+    $('aucDoneSec').classList.toggle('hidden', !aucData.done.length);
+    $('aucDone').innerHTML = aucData.done.length ? `<div class="auc-grid">${aucData.done.map(a => tile(a, false)).join('')}</div>` : '';
+  }
   fillSlots(); mountTgs(); tickAuctions();
 }
 function aucToggle(el) { const b = el.nextElementSibling; b.classList.toggle('hidden'); el.textContent = L(b.classList.contains('hidden') ? 'auc_show' : 'auc_hide'); }
 function tickAuctions() {
+  document.querySelectorAll('[data-pill]').forEach(el => {
+    const left = el.dataset.pill - Date.now(); if (left <= 0) { el.textContent = L('ended'); return; }
+    const d = Math.floor(left / 864e5), h = Math.floor(left / 36e5) % 24, m = Math.floor(left / 6e4) % 60, sc = Math.floor(left / 1e3) % 60, z = n => String(n).padStart(2, '0');
+    el.textContent = (d ? d + 'k ' : '') + z(h) + ':' + z(m) + ':' + z(sc);
+  });
   document.querySelectorAll('[data-ends]').forEach(el => {
     const left = el.dataset.ends - Date.now();
     if (left <= 0) { el.textContent = L('ended'); return; }
@@ -2226,7 +2250,7 @@ function go(p, anchor) {
   rdTrafficOn(p === 'road');
   document.body.classList.toggle('roadmode', p === 'road');
   if (p === 'road') { document.body.classList.add('ingame'); if (S?.road) renderRoad(); try { tg.BackButton.show(); tg.BackButton.onClick(backHome); } catch (e) {} }
-  if (p === 'auction') loadAuctions();
+  if (p === 'auction') { aucOpen = null; loadAuctions(); }
   if (p === 'profile') loadInv();
   if (p === 'admin') loadAdmin();
   haptic('soft');
