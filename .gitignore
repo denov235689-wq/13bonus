@@ -5,3 +5,4 @@ __pycache__/
 *.zip
 .deploy_sha
 *.new
+*.mp4
