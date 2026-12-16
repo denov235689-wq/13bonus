@@ -321,6 +321,11 @@ def is_admin(uid):
 def update_cfg(**kw):
     c = deepcopy(cfg()); c.update(kw); save_cfg(c)
 
+try:
+    db.execute("ALTER TABLE contest_users ADD COLUMN bonus INTEGER DEFAULT 0"); db.commit()
+except sqlite3.OperationalError:
+    pass
+
 seed_items()
 seed_items_v2()
 def econ_migrate(div=10, aux=True):
@@ -1457,8 +1462,8 @@ def contest_tickets(cid, started, uid):
     return 1 + n
 
 def contest_board(ct):
-    rows = qa("SELECT user_id FROM contest_users WHERE cid=?", ct["id"])
-    return [(r["user_id"], contest_tickets(ct["id"], ct.get("started", 0), r["user_id"])) for r in rows]
+    rows = qa("SELECT user_id, bonus FROM contest_users WHERE cid=?", ct["id"])
+    return [(r["user_id"], max(1, contest_tickets(ct["id"], ct.get("started", 0), r["user_id"]) + (r["bonus"] or 0))) for r in rows]
 
 def contest_info(uid):
     ct = cfg().get("contest") or {}
@@ -2122,6 +2127,14 @@ async def api_admin_user(request):
         raise ApiError("Foydalanuvchi topilmadi")
     if b.get("add"):
         earn(uid, int(b["add"]))
+    if b.get("add_tickets"):
+        ct = cfg().get("contest") or {}
+        if not ct.get("id") or ct.get("done"):
+            raise ApiError("Faol konkurs yo'q")
+        n = _int(b["add_tickets"], -100000, 100000)
+        db.execute("INSERT OR IGNORE INTO contest_users(cid,user_id,ts,bonus) VALUES(?,?,?,0)", (ct["id"], uid, time.time()))
+        db.execute("UPDATE contest_users SET bonus=MAX(0, COALESCE(bonus,0)+?) WHERE cid=? AND user_id=?", (n, ct["id"], uid))
+        db.commit()
     if b.get("add_refs"):
         n = _int(b["add_refs"], -100000, 100000)       # qo'lda referal qo'shish/ayirish (reytingga ham ta'sir qiladi)
         db.execute("UPDATE users SET refs=MAX(0, refs+?) WHERE id=?", (n, uid))
