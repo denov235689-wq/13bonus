@@ -2688,7 +2688,7 @@ async function rHelp() {
 let thUid = 0;
 async function openThread(uid) {
   thUid = uid; let d; try { d = await api('/api/admin/help?uid=' + uid); } catch (e) { return toast(e.message); }
-  $('aThread').innerHTML = `<div class="card" style="margin-top:10px;background:rgba(255,255,255,.04)"><div class="row sb"><b>${esc(d.user.name || uid)}${d.user.username ? ' @' + esc(d.user.username) : ''}</b><span class="row" style="gap:6px"><button class="mini ok" onclick="packGive(${uid})">📦 Paket</button><button class="mini" style="background:#f59e0b;color:#1a1300" onclick="remindFee(${uid})">⏰ NFT to'lov</button><button class="mini" onclick="$('aThread').innerHTML=''">✕</button></span></div>
+  $('aThread').innerHTML = `<div class="card" style="margin-top:10px;background:rgba(255,255,255,.04)"><div class="row sb"><b>${esc(d.user.name || uid)}${d.user.username ? ' @' + esc(d.user.username) : ''}</b><span class="row" style="gap:6px"><button class="mini ok" onclick="packGive(${uid})">📦 Paket</button><button class="mini" style="background:#f59e0b;color:#1a1300" onclick="remindFee(${uid})">⏰ NFT to'lov</button><button class="mini" style="background:#38bdf8;color:#06222e" onclick="requireFee(${uid})">💎 To'lov so'rash</button><button class="mini" onclick="$('aThread').innerHTML=''">✕</button></span></div>
     <div class="chat-box" id="thBox" style="margin-top:8px">${d.msgs.map(m => chatHtml(m, m.admin)).join('')}</div>
     <div class="chat-in"><label class="chat-clip">📎<input type="file" accept="image/*" id="thPh"></label><input class="inp" id="thTxt" placeholder="Javob..." onkeydown="if(event.key==='Enter')sendThread()"><button class="btn sm" onclick="sendThread()">➤</button></div></div>`;
   const b = $('thBox'); b.scrollTop = b.scrollHeight
@@ -2831,8 +2831,12 @@ async function loadUsers() {
     <small>${u.username ? '@' + esc(u.username) + ' · ' : ''}ID ${u.id}</small><small style="display:block">🪙 ${fmt(u.bal)} · 👥 ${u.refs} (hafta ${u.week_refs}) · 2-daraja ${u.refs2} · 💸 ${fmt(u.ref_cash)}</small>
     <small style="display:block">🔗 ${u.invited_by ? 'Taklif qilgan: <a href="#" style="color:#7dd3fc" onclick="$(\'uQ\').value=' + u.invited_by.id + ';loadUsers();return false">' + esc(u.invited_by.name || u.invited_by.id) + '</a>' : 'o\'zi kelgan'}${u.dup ? ' · ⚠️ takroriy qurilma' : ''}</small>
     <div id="ur${u.id}"></div></div>
-    <div style="display:grid;gap:4px"><button class="mini ok" onclick="uAct(${u.id},'bal')">± UC</button><button class="mini" onclick="uRefs(${u.id})">👥 Referal</button><button class="mini ok" onclick="uAct(${u.id},'refs')">➕ Referal</button><button class="mini ok" onclick="uAct(${u.id},'tickets')">🎟 Bilet</button><button class="mini ok" onclick="packGive(${u.id})">📦 Paket</button>${u.fee_wait ? `<button class="mini" style="background:#f59e0b;color:#1a1300" onclick="remindFee(${u.id})">⏰ NFT to'lov</button>` : ''}<button class="mini" onclick="uAct(${u.id},'gift')">🎁 Berish</button>
+    <div style="display:grid;gap:4px"><button class="mini ok" onclick="uAct(${u.id},'bal')">± UC</button><button class="mini" onclick="uRefs(${u.id})">👥 Referal</button><button class="mini ok" onclick="uAct(${u.id},'refs')">➕ Referal</button><button class="mini ok" onclick="uAct(${u.id},'tickets')">🎟 Bilet</button><button class="mini ok" onclick="packGive(${u.id})">📦 Paket</button>${u.fee_wait ? `<button class="mini" style="background:#f59e0b;color:#1a1300" onclick="remindFee(${u.id})">⏰ NFT to'lov</button>` : ''}${u.nft_req ? `<button class="mini" style="background:#38bdf8;color:#06222e" onclick="requireFee(${u.id})">💎 To'lov so'rash</button>` : ''}<button class="mini" onclick="uAct(${u.id},'gift')">🎁 Berish</button>
     <button class="mini ${u.banned ? '' : 'red'}" onclick="uAct(${u.id},${u.banned ? "'unban'" : "'ban'"})">${u.banned ? 'Ochish' : 'Blok'}</button></div></div>`).join('') || '<div class="empty">Topilmadi</div>';
+}
+async function requireFee(uid) {
+  if (!confirm('Bu odamning «so\'ralgan» NFT si to\'lov kutish holatiga qaytariladi (24 soat). Unga 1.5 TON to\'lash haqida xabar boradi. Davom etamizmi?')) return;
+  try { await api('/api/admin/user', {id: uid, require_fee: 1}); toast('To\'lov so\'raldi ✓'); if ($('aUsers')) loadUsers(); } catch (e) { toast(e.message); }
 }
 async function remindFee(uid) {
   try { await api('/api/admin/user', {id: uid, remind_fee: 1}); toast('Eslatma yuborildi ✓'); } catch (e) { toast(e.message); }

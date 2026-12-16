@@ -2666,6 +2666,7 @@ def user_row(r):
             "banned": bool(r["banned"]), "week_refs": week_refs(r["id"], period_id()),
             "refs2": r["refs2"] or 0, "ref_cash": round(r["ref_cash"] or 0), "dup": bool(r["dup"]),
             "fee_wait": q1("SELECT COUNT(*) c FROM inventory WHERE user_id=? AND status='fee_pending'", r["id"])["c"],
+            "nft_req": q1("SELECT COUNT(*) c FROM inventory v JOIN items i ON i.id=v.item_id WHERE v.user_id=? AND v.status='requested' AND i.kind='nft'", r["id"])["c"],
             "invited_by": {"id": inv["id"], "name": inv["name"], "username": inv["username"]} if inv else None}
 
 async def api_admin_refs(request):
@@ -2694,6 +2695,19 @@ async def api_admin_user(request):
         raise ApiError("Foydalanuvchi topilmadi")
     if b.get("add"):
         earn(uid, int(b["add"]))
+    if b.get("require_fee"):                          # yechish so'rovi to'lovsiz yuborilgan NFT ni to'lov kutish holatiga qaytarish
+        c0 = cfg()
+        if not (c0.get("nft_fee_on") and c0.get("ton_wallet") and c0.get("nft_fee_ton")):
+            raise ApiError("NFT yechish to'lovi yoqilmagan (Admin → Do'kon, TON hamyon va summa)")
+        rows = qa("SELECT v.*, i.title FROM inventory v JOIN items i ON i.id=v.item_id WHERE v.user_id=? AND v.status='requested' AND i.kind='nft'", uid)
+        if not rows:
+            raise ApiError("Bu odamda so'ralgan NFT yo'q")
+        dl = time.time() + 86400
+        for r in rows:
+            db.execute("UPDATE inventory SET status='fee_pending', fee_deadline=?, fee_remind=0 WHERE id=?", (dl, r["id"]))
+        db.commit()
+        for r in rows:
+            await nft_fee_notify(uid, {**dict(r), "fee_deadline": dl}, "💎")
     if b.get("remind_fee"):
         rows = qa("SELECT v.*, i.title FROM inventory v JOIN items i ON i.id=v.item_id WHERE v.user_id=? AND v.status='fee_pending'", uid)
         if not rows:
