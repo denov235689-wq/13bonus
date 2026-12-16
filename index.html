@@ -523,6 +523,9 @@ body.t2 .nav button.on{background:linear-gradient(180deg,rgba(250,204,21,.22),rg
 /* ===== Ultra Road ===== */
 .roadbg{position:fixed;inset:0;z-index:-1;background:#2a1a6e url(assets/road_bg.jpg) center bottom/cover no-repeat;opacity:0;transition:opacity .4s;pointer-events:none}
 body.roadmode .roadbg{opacity:1}
+.casesbg{position:fixed;inset:0;z-index:-1;background:#04100a url(assets/cases_bg.jpg) center/cover no-repeat;opacity:0;transition:opacity .4s;pointer-events:none}
+body.casesmode .casesbg{opacity:1}body.casesmode::before,body.casesmode .aurora,body.casesmode .snow{display:none!important}body.casesmode{background:#04100a}
+.cs-img img.def{mix-blend-mode:screen}
 body.roadmode::before,body.roadmode .aurora,body.roadmode .snow{display:none!important}
 body.roadmode{background:#2a1a6e}
 body.roadmode .rd-ctl{background:rgba(30,20,80,.55)!important;border:1px solid rgba(196,181,253,.25)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
@@ -744,7 +747,7 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
   <button class="btn wide" style="margin-top:18px" onclick="load(true)">🔄 <span data-i="maint_retry"></span></button>
 </div></div>
 
-<div class="aurora"><i></i><i></i><i></i></div><div class="roadbg"></div>
+<div class="aurora"><i></i><i></i><i></i></div><div class="roadbg"></div><div class="casesbg" id="casesBg"></div>
 <div class="app">
   <div id="maintBar" class="hidden" style="background:linear-gradient(90deg,#f59e0b,#ef4444);color:#fff;font-weight:800;font-size:13px;text-align:center;padding:8px 10px;border-radius:12px;margin-bottom:10px;cursor:pointer" onclick="go('admin')">🛠 Texnik rejim yoqilgan — foydalanuvchilar kira olmaydi</div>
   <header class="top">
@@ -839,7 +842,7 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
         <button class="gc-play"><span data-i="play"></span></button>
       </div>
       <div class="gcard hidden" id="gcCases" onclick="go('cases')">
-        <div class="gc-img" id="gcImgCases" style="background:radial-gradient(circle at 50% 40%,#3b2a07,#0b1d12);display:grid;place-items:center;font-size:84px">🎁</div>
+        <div class="gc-img" id="gcImgCases" style="background:#000 url(assets/case_chest.jpg) center/cover no-repeat"></div>
         <span class="gc-new">KEYS</span>
         <button class="gc-play"><span data-i="play"></span></button>
       </div>
@@ -1097,6 +1100,7 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
     <div class="adm" id="a-cases">
       <div class="card" style="margin-bottom:10px"><label class="row" style="font-weight:800"><input type="checkbox" id="kcPub"> 🌍 Hamma ko'rsin (o'chiq bo'lsa — faqat adminlar)</label>
         <div class="hint">Keyslar «O'yinlar» bo'limida chiqadi. Har bir keysda sovrinlar va ularning «og'irligi» (w) bor: og'irlik qancha katta — shuncha tez-tez tushadi. Pastda o'rtacha yutuq (EV) ko'rinadi — narxdan kam bo'lsin (80–90%).</div></div>
+      <div class="card" style="margin-bottom:10px"><div class="row sb"><span style="font-weight:800;font-size:14px">🖼 Keyslar sahifasi orqa foni</span><span class="row" style="gap:6px"><label class="btn ghost sm file">Yuklash<input type="file" accept="image/*" onchange="kcBg(this.files[0])"></label><button class="mini red" onclick="kcBg(null)">Standart</button></span></div></div>
       <div id="kcList"></div>
       <div class="row" style="gap:8px"><button class="btn ghost" onclick="kcAdd()">+ Yangi keys</button><button class="btn wide" onclick="kcSave()">💾 Saqlash</button></div>
     </div>
@@ -1625,7 +1629,7 @@ async function buyBonus() {
   $('usBuy').disabled = false;
 }
 /* ===== Keyslar ===== */
-function csImg(c) { return c.img ? `<img src="${esc(asset(c.img))}" onerror="this.replaceWith(document.createTextNode('🎁'))">` : '🎁'; }
+function csImg(c) { return c.img ? `<img src="${esc(asset(c.img))}" onerror="this.replaceWith(document.createTextNode('🎁'))">` : `<img class="def" src="${asset(S?.cases?.chest || 'assets/case_chest.jpg')}">`; }
 function csPz(p, big) { return p.t === 'coins' ? `<span style="font-size:${big ? 15 : 13}px"><i class="coin sm"></i> ${fmt(p.n)}</span>` : `<div class="media" style="background:none">${media(p.media, '🎁')}</div>`; }
 function csBtn(c) {
   if (c.kind === 'coins') return `<span class="cs-btn ${S.bal < c.price ? 'off' : ''}"><i class="coin sm"></i> ${fmt(c.price)}</span>`;
@@ -2388,7 +2392,7 @@ function go(p, anchor) {
   gameMode(p === 'game');
   if (p === 'game') { musicBtn(); musicPlay(); } else musicStop();
   rdTrafficOn(p === 'road');
-  document.body.classList.toggle('roadmode', p === 'road');
+  document.body.classList.toggle('roadmode', p === 'road'); document.body.classList.toggle('casesmode', p === 'cases'); if (p === 'cases' && S?.cases?.bg) $('casesBg').style.backgroundImage = `url("${asset(S.cases.bg)}")`;
   if (p === 'road') { document.body.classList.add('ingame'); if (S?.road) renderRoad(); try { tg.BackButton.show(); tg.BackButton.onClick(backHome); } catch (e) {} }
   if (p === 'auction') { aucOpen = null; loadAuctions(); }
   if (p === 'profile') loadHelp(true);
@@ -2616,6 +2620,7 @@ function kcRead() {
   });
   A.config.cases.public = $('kcPub').checked; return A.config.cases;
 }
+async function kcBg(f) { try { kcRead(); if (f) { const r = await upload(f, 'item'); A.config.cases.bg = r.media; } else A.config.cases.bg = ''; toast('«Saqlash» ni bosing'); } catch (e) { toast(e.message); } }
 function kcAdd() { kcRead(); A.config.cases.list.push({id: '', title: 'Yangi keys', badge: '', kind: 'coins', price: 500, img: '', prizes: [{t: 'coins', n: 100, w: 700}, {t: 'coins', n: 1000, w: 100}]}); kcRender(); }
 function kcDel(i) { if (!confirm('O\'chirilsinmi?')) return; kcRead(); A.config.cases.list.splice(i, 1); kcRender(); }
 function kcAddP(i) { kcRead(); A.config.cases.list[i].prizes.push({t: 'coins', n: 100, w: 50}); kcRender(); }

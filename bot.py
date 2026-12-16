@@ -1862,7 +1862,7 @@ def cases_info(uid):
         if cs.get("kind") == "free":
             d["cond"] = _case_progress(uid, cs)
         out.append(d)
-    return {"list": out, "public": bool((cfg().get("cases") or {}).get("public"))}
+    return {"list": out, "public": bool((cfg().get("cases") or {}).get("public")), "bg": (cfg().get("cases") or {}).get("bg", "")}
 
 def _case_roll(cs):
     import random
@@ -2412,7 +2412,7 @@ async def api_admin_save(request):
                         "cond": {"type": cond.get("type") if cond.get("type") in ("daily", "friends", "share", "sub") else "daily", "n": _int(cond.get("n") or 1, 1, 1000),
                                  "channel": str(cond.get("channel") or "").strip()[:80]} if kind == "free" else {},
                         "prizes": prizes})
-        c["cases"] = {"public": bool(b["cases"].get("public")), "list": lst}
+        c["cases"] = {"public": bool(b["cases"].get("public")), "list": lst, "bg": str(b["cases"].get("bg") or "")[:200]}
     if "nft_fee_ton" in b:
         c["nft_fee_ton"] = round(max(0.0, float(b["nft_fee_ton"] or 0)), 4)
     if "nft_convert_pct" in b:
