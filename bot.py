@@ -2090,8 +2090,18 @@ async def api_admin_check_channel(request):
         return J(ok=False, msg=f"Kanal topilmadi yoki bot qo'shilmagan ({e.__class__.__name__})")
 
 def user_row(r):
+    inv = get_user(r["ref_by"]) if r["ref_by"] else None
     return {"id": r["id"], "name": r["name"], "username": r["username"], "bal": r["bal"], "refs": r["refs"],
-            "banned": bool(r["banned"]), "week_refs": week_refs(r["id"], period_id())}
+            "banned": bool(r["banned"]), "week_refs": week_refs(r["id"], period_id()),
+            "refs2": r["refs2"] or 0, "ref_cash": round(r["ref_cash"] or 0), "dup": bool(r["dup"]),
+            "invited_by": {"id": inv["id"], "name": inv["name"], "username": inv["username"]} if inv else None}
+
+async def api_admin_refs(request):
+    await admin_auth(request)
+    uid = _int(request.query.get("id"), 1)
+    rows = qa("SELECT id,name,username,created,ref_paid,dup,banned,bal,refs FROM users WHERE ref_by=? ORDER BY created DESC LIMIT 100", uid)
+    return J(refs=[{"id": r["id"], "name": r["name"], "username": r["username"], "ts": r["created"], "valid": bool(r["ref_paid"]),
+                    "dup": bool(r["dup"]), "banned": bool(r["banned"]), "bal": r["bal"], "refs": r["refs"]} for r in rows])
 
 async def api_admin_users(request):
     await admin_auth(request)
@@ -2212,7 +2222,7 @@ def make_app():
                     ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post)):
         r.add_post(path, h)
     for path, h in (("/api/top", api_top), ("/api/inventory", api_inventory), ("/api/auctions", api_auctions),
-                    ("/api/admin", api_admin_get), ("/api/bigwins", api_bigwins), ("/api/admin/users", api_admin_users), ("/api/admin/winners", api_admin_winners)):
+                    ("/api/admin", api_admin_get), ("/api/bigwins", api_bigwins), ("/api/admin/users", api_admin_users), ("/api/admin/refs", api_admin_refs), ("/api/admin/winners", api_admin_winners)):
         r.add_get(path, h)
     r.add_route("OPTIONS", "/api/{tail:.*}", lambda req: web.Response())
     r.add_static("/assets", ASSETS)

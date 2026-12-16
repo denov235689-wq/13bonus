@@ -2513,9 +2513,16 @@ async function delAdmin(id) { if (!confirm('Adminlikdan olinsinmi?')) return; aw
 async function loadUsers() {
   let d; try { d = await api('/api/admin/users?q=' + encodeURIComponent($('uQ').value)); } catch (e) { return toast(e.message); }
   $('aUsers').innerHTML = d.users.map(u => `<div class="urow"><div class="grow who"><b>${esc(u.name)}${u.banned ? ' ⛔' : ''}</b>
-    <small>${u.username ? '@' + esc(u.username) + ' · ' : ''}ID ${u.id}</small><small style="display:block">🪙 ${fmt(u.bal)} · 👥 ${u.refs} (hafta ${u.week_refs})</small></div>
-    <div style="display:grid;gap:4px"><button class="mini ok" onclick="uAct(${u.id},'bal')">± UC</button><button class="mini" onclick="uAct(${u.id},'gift')">🎁 Berish</button>
+    <small>${u.username ? '@' + esc(u.username) + ' · ' : ''}ID ${u.id}</small><small style="display:block">🪙 ${fmt(u.bal)} · 👥 ${u.refs} (hafta ${u.week_refs}) · 2-daraja ${u.refs2} · 💸 ${fmt(u.ref_cash)}</small>
+    <small style="display:block">🔗 ${u.invited_by ? 'Taklif qilgan: <a href="#" style="color:#7dd3fc" onclick="$(\'uQ\').value=' + u.invited_by.id + ';loadUsers();return false">' + esc(u.invited_by.name || u.invited_by.id) + '</a>' : 'o\'zi kelgan'}${u.dup ? ' · ⚠️ takroriy qurilma' : ''}</small>
+    <div id="ur${u.id}"></div></div>
+    <div style="display:grid;gap:4px"><button class="mini ok" onclick="uAct(${u.id},'bal')">± UC</button><button class="mini" onclick="uRefs(${u.id})">👥 Referal</button><button class="mini" onclick="uAct(${u.id},'gift')">🎁 Berish</button>
     <button class="mini ${u.banned ? '' : 'red'}" onclick="uAct(${u.id},${u.banned ? "'unban'" : "'ban'"})">${u.banned ? 'Ochish' : 'Blok'}</button></div></div>`).join('') || '<div class="empty">Topilmadi</div>';
+}
+async function uRefs(id) {
+  const box = $('ur' + id); if (box.innerHTML) { box.innerHTML = ''; return; }
+  let d; try { d = await api('/api/admin/refs?id=' + id); } catch (e) { return toast(e.message); }
+  box.innerHTML = '<div style="margin-top:6px;padding:6px;border-radius:10px;background:rgba(255,255,255,.05);font-size:12px">' + (d.refs.map(r => `<div style="display:flex;justify-content:space-between;gap:6px;padding:3px 0"><a href="#" style="color:#7dd3fc" onclick="$('uQ').value=${r.id};loadUsers();return false">${esc(r.name || r.id)}${r.username ? ' @' + esc(r.username) : ''}</a><span>${r.valid ? '✅' : '⏳'}${r.dup ? ' ⚠️' : ''}${r.banned ? ' ⛔' : ''} · 🪙${fmt(r.bal)} · ${new Date(r.ts * 1000).toLocaleDateString()}</span></div>`).join('') || 'Hali taklif qilmagan') + '</div>';
 }
 async function uAct(id, act) {
   let b = {id};
