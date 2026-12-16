@@ -252,6 +252,7 @@ CREATE TABLE IF NOT EXISTS auctions(id INTEGER PRIMARY KEY AUTOINCREMENT, item_i
   ends_at REAL, status TEXT DEFAULT 'active', top_bid INTEGER DEFAULT 0, top_user INTEGER, created REAL);
 CREATE TABLE IF NOT EXISTS payments(charge_id TEXT PRIMARY KEY, user_id INTEGER, stars INTEGER, coins INTEGER, ts REAL);
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS ton_seen(hash TEXT PRIMARY KEY, ts REAL);
 CREATE TABLE IF NOT EXISTS help_msgs(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, admin INTEGER DEFAULT 0, text TEXT, photo TEXT, ts REAL, seen INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS help_u ON help_msgs(user_id, id);
 CREATE TABLE IF NOT EXISTS auction_bids(aid INTEGER, user_id INTEGER, amount INTEGER, ts REAL);
@@ -1703,9 +1704,16 @@ async def api_econ_ack(request):
 TON_KEY = os.getenv("TONCENTER_KEY", "")
 
 def _ton_get(url):
+    import urllib.error
     req = urllib.request.Request(url, headers={"User-Agent": "ultracoin", **({"X-API-Key": TON_KEY} if TON_KEY else {})})
-    with urllib.request.urlopen(req, timeout=25) as r:
-        return json.loads(r.read())
+    for i in range(3):                                   # toncenter kalitsiz sekundiga 1 ta so'rov — 429 bo'lsa kutib qayta uriniladi
+        try:
+            with urllib.request.urlopen(req, timeout=25) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or i == 2:
+                raise
+            time.sleep(1.5 * (i + 1))
 
 async def api_ton_order(request):
     uid = await auth(request)
@@ -1745,44 +1753,76 @@ def _ton_text(m):
     return t
 
 _ton_lock = asyncio.Lock()
-async def ton_poll():
-    """Hamyonga kelgan o'tkazmalarni tekshiradi: izoh (comment) buyurtma kodi bilan mos va summa yetarli bo'lsa — tanga beriladi"""
+async def ton_poll(report=False):
+    """Hamyonga kelgan o'tkazmalarni tekshiradi: izoh (comment) buyurtma kodi bilan mos va summa yetarli bo'lsa — tanga beriladi.
+    Mos kelmagan kirimlar (izoh yo'q/xato, summa kam, ikki marta to'langan) adminlarga bir marta xabar qilinadi."""
     w = cfg().get("ton_wallet", "")
     if not w:
-        return
+        return []
     async with _ton_lock:
         pend = qa("SELECT * FROM ton_orders WHERE status='pending' AND created>?", time.time() - 86400)
-        if not pend:
-            return
+        first = not meta_get("ton_seen_init")
+        if not pend and not first and not report:
+            # kutilayotgan buyurtma yo'q — faqat kamdan-kam (har 5 daqiqada) mos kelmagan kirimlarni qidiramiz
+            if time.time() - float(meta_get("ton_last_scan") or 0) < 300:
+                return []
+        meta_set("ton_last_scan", time.time())
         try:
             data = await asyncio.to_thread(_ton_get, f"https://toncenter.com/api/v2/getTransactions?address={w}&limit=40&archival=false")
         except Exception as e:
             log.warning("TON tekshiruvi: %s", e)
-            return
+            return []
         by_code = {o["comment"]: o for o in pend}
+        rows = []
         for tx in data.get("result", []):
             m = tx.get("in_msg") or {}
-            code = _ton_text(m)
-            o = by_code.get(code)
-            if not o or not m.get("source"):
+            if not m.get("source") or int(m.get("value") or 0) <= 0:
                 continue
-            if int(m.get("value") or 0) < int(o["nano"] * 0.99):
-                continue
+            code, val = _ton_text(m), int(m.get("value") or 0)
             h = (tx.get("transaction_id") or {}).get("hash", "")
-            cur = db.execute("UPDATE ton_orders SET status='paid', tx=?, paid=? WHERE id=? AND status='pending'", (h, time.time(), o["id"]))
-            if not cur.rowcount:
+            o = by_code.get(code)
+            state_txt = "mos buyurtma yo'q"
+            if o and val >= int(o["nano"] * 0.99):
+                cur = db.execute("UPDATE ton_orders SET status='paid', tx=?, paid=? WHERE id=? AND status='pending'", (h, time.time(), o["id"]))
+                if cur.rowcount:
+                    try:
+                        db.execute("INSERT INTO payments(charge_id,user_id,stars,coins,ts) VALUES(?,?,?,?,?)", ("ton:" + h, o["user_id"], 0, o["coins"], time.time()))
+                        db.execute("INSERT OR IGNORE INTO ton_seen(hash,ts) VALUES(?,?)", (h, time.time()))
+                        db.commit()
+                        earn(o["user_id"], o["coins"])
+                        log.info("TON to'lov: user=%s +%s tanga (%s TON)", o["user_id"], o["coins"], o["ton"])
+                        try:
+                            await bot.send_message(o["user_id"], f"✅ TON to'lov qabul qilindi! +{fmt(o['coins'])} UltraCoin", reply_markup=open_kb())
+                        except Exception:
+                            pass
+                        rows.append((h, val, code, "✅ hisoblandi"))
+                        continue
+                    except sqlite3.IntegrityError:
+                        db.rollback()
+                state_txt = "allaqachon hisoblangan"
+            elif o:
+                state_txt = f"summa kam (kerak {o['ton']} TON)"
+            elif code and q1("SELECT 1 FROM ton_orders WHERE comment=? AND status='paid'", code):
+                state_txt = "buyurtma allaqachon to'langan (ikkinchi marta yuborilgan)"
+            elif code:
+                state_txt = "bunday buyurtma kodi topilmadi/eskirgan"
+            else:
+                state_txt = "izoh (comment) yo'q"
+            rows.append((h, val, code, state_txt))
+            if q1("SELECT 1 FROM payments WHERE charge_id=?", "ton:" + h) or q1("SELECT 1 FROM ton_seen WHERE hash=?", h):
                 continue
-            try:
-                db.execute("INSERT INTO payments(charge_id,user_id,stars,coins,ts) VALUES(?,?,?,?,?)", ("ton:" + h, o["user_id"], 0, o["coins"], time.time()))
-            except sqlite3.IntegrityError:
-                continue
-            db.commit()
-            earn(o["user_id"], o["coins"])
-            log.info("TON to'lov: user=%s +%s tanga (%s TON)", o["user_id"], o["coins"], o["ton"])
-            try:
-                await bot.send_message(o["user_id"], f"✅ TON to'lov qabul qilindi! +{fmt(o['coins'])} UltraCoin", reply_markup=open_kb())
-            except Exception:
-                pass
+            db.execute("INSERT OR IGNORE INTO ton_seen(hash,ts) VALUES(?,?)", (h, time.time())); db.commit()
+            if first:
+                continue                                  # birinchi ishga tushishda eski kirimlar haqida xabar bermaymiz
+            for a in all_admins():
+                try:
+                    await bot.send_message(a, f"⚠️ <b>TON kirim hisoblanmadi</b>\n💎 {val / 1e9:g} TON\n💬 Izoh: <code>{html.escape(code or '—')}</code>\n❓ Sabab: {state_txt}\n"
+                                              f"Qo'lda hisoblash: Admin → Foydalanuvchilar → ± UC")
+                except Exception:
+                    pass
+        if first:
+            meta_set("ton_seen_init", 1)
+        return rows
 
 async def ton_loop():
     while True:
@@ -2720,6 +2760,19 @@ async def cmd_econ_redo(m: Message):
         return await m.answer("Qayta o'tkazish kerak emas: yangi tizim allaqachon yoqilgan.")
     econ_redo()
     await m.answer("✅ Yangi tanga tizimiga o'tkazildi: balanslar, narxlar, mukofotlar ÷10. Hamma ilovani ochganda almashtirish oynasini ko'radi.")
+
+@router.message(Command("ton"))
+async def cmd_ton(m: Message):
+    """/ton — oxirgi TON kirimlar va ularning holati (faqat adminlar)"""
+    if not is_admin(m.from_user.id):
+        return
+    if not cfg().get("ton_wallet"):
+        return await m.answer("TON hamyon kiritilmagan (Admin → Do'kon).")
+    rows = await ton_poll(report=True)
+    pend = q1("SELECT COUNT(*) c FROM ton_orders WHERE status='pending'")["c"]
+    paid = q1("SELECT COUNT(*) c FROM ton_orders WHERE status='paid'")["c"]
+    txt = f"💎 TON: kutilayotgan buyurtma {pend}, to'langan {paid}\n\n" + ("\n".join(f"{v / 1e9:g} TON · <code>{html.escape(c or '—')}</code> · {st}" for _, v, c, st in rows[:12]) or "Oxirgi kirimlar topilmadi (yoki toncenter javob bermadi).")
+    await m.answer(txt)
 
 @router.message(Command("update"))
 async def cmd_update(m: Message):
