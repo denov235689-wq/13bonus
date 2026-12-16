@@ -2360,7 +2360,7 @@ async function ctReopen() {
   const v = prompt('Konkurs necha soatga qayta ochilsin? (g\'olib va sovrin bekor qilinadi)', '3'); if (!v || isNaN(+v) || +v <= 0) return;
   try { await api('/api/admin/contest', {reopen: 1, hours: +v}); toast('Konkurs davom etmoqda ✓'); await loadAdmin(); await load(); }
   catch (e) {
-    if (!/so'rab olgan/.test(e.message) || !confirm('G\'olib sovg\'ani allaqachon so\'ragan. Baribir qayta ochilsinmi? (sovg\'a undan olinmaydi)')) return toast(e.message);
+    if (!/so'rab olgan/.test(e.message) || !confirm('G\'olib sovg\'ani allaqachon so\'ragan. Baribir qayta ochilsinmi? (sovg\'a g\'olibdan olinadi)')) return toast(e.message);
     try { await api('/api/admin/contest', {reopen: 1, hours: +v, force: 1}); toast('Konkurs davom etmoqda ✓'); await loadAdmin(); await load(); } catch (e2) { toast(e2.message); }
   }
 }
@@ -2558,7 +2558,7 @@ async function extendAu(id) {
   const v = prompt('Necha soat qo\'shilsin? (tugagan auksion shuncha soatga qayta ochiladi)', '3'); if (!v || isNaN(+v) || +v <= 0) return;
   try { await api('/api/admin/auction', {extend: id, hours: +v}); toast('Bajarildi ✓'); loadAdmin(); }
   catch (e) {
-    if (!/so'rab olgan/.test(e.message) || !confirm('G\'olib sovg\'ani allaqachon so\'ragan. Baribir qayta ochilsinmi? (sovg\'a undan olinmaydi — yangi g\'olibga alohida beriladi)')) return toast(e.message);
+    if (!/so'rab olgan/.test(e.message) || !confirm('G\'olib sovg\'ani allaqachon so\'ragan. Baribir qayta ochilsinmi? (sovg\'a g\'olibdan olinadi, auksion tugagach yangi g\'olibga beriladi)')) return toast(e.message);
     try { await api('/api/admin/auction', {extend: id, hours: +v, force: 1}); toast('Bajarildi ✓'); loadAdmin(); } catch (e2) { toast(e2.message); }
   }
 }

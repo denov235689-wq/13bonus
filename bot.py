@@ -1638,7 +1638,7 @@ async def api_admin_contest(request):
         w = ct.get("winner")
         if ct.get("done") and w:                          # g'olibga berilgan sovrin qaytarib olinadi
             if ct.get("prize_item"):
-                inv = q1("SELECT id FROM inventory WHERE user_id=? AND item_id=? AND source='contest' AND status='own' ORDER BY id DESC LIMIT 1", w, ct["prize_item"])
+                inv = q1("SELECT id FROM inventory WHERE user_id=? AND item_id=? AND source='contest' AND (status='own' OR ?) ORDER BY id DESC LIMIT 1", w, ct["prize_item"], 1 if b.get("force") else 0)
                 if inv:
                     db.execute("DELETE FROM inventory WHERE id=?", (inv["id"],))
                 elif not b.get("force"):
@@ -2180,8 +2180,8 @@ async def api_admin_auction(request):
         h = max(0.05, min(720.0, float(b.get("hours") or 3)))
         if a["status"] == "done":              # tugagan auksionni qayta ochish: g'olibga berilgan sovg'a qaytarib olinadi
             if a["top_user"]:
-                inv = q1("SELECT id FROM inventory WHERE user_id=? AND item_id=? AND source='auction' AND status='own' ORDER BY id DESC LIMIT 1",
-                         a["top_user"], a["item_id"])
+                inv = q1("SELECT id FROM inventory WHERE user_id=? AND item_id=? AND source='auction' AND (status='own' OR ?) ORDER BY id DESC LIMIT 1",
+                         a["top_user"], a["item_id"], 1 if b.get("force") else 0)
                 if inv:
                     db.execute("DELETE FROM inventory WHERE id=?", (inv["id"],))
                 elif not b.get("force"):
