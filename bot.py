@@ -113,6 +113,18 @@ DEFAULT_CONFIG = {
     "nft_fee_ton": 1.5,
     "nft_convert_pct": 100, # 24 soatda to'lanmasa — yutuq qiymatining necha foizi tangaga aylanadi
     "nft_default_value": 2000,  # qiymati noma'lum (konkurs/admin bergan) NFT uchun
+    "cases": {"public": False, "list": [
+        {"id": "daily", "title": "Kunlik keys", "badge": "BEPUL", "kind": "free", "cond": {"type": "daily", "n": 1}, "img": "",
+         "prizes": [{"t": "coins", "n": 20, "w": 450}, {"t": "coins", "n": 50, "w": 300}, {"t": "coins", "n": 100, "w": 150}, {"t": "coins", "n": 300, "w": 80}, {"t": "coins", "n": 1000, "w": 20}]},
+        {"id": "friends", "title": "Do'st uchun keys", "badge": "3 DO'ST", "kind": "free", "cond": {"type": "friends", "n": 3}, "img": "",
+         "prizes": [{"t": "coins", "n": 100, "w": 450}, {"t": "coins", "n": 300, "w": 300}, {"t": "coins", "n": 600, "w": 150}, {"t": "coins", "n": 1500, "w": 80}, {"t": "coins", "n": 5000, "w": 20}]},
+        {"id": "share", "title": "Ulashish keysi", "badge": "3 ULASHISH", "kind": "free", "cond": {"type": "share", "n": 3}, "img": "",
+         "prizes": [{"t": "coins", "n": 50, "w": 450}, {"t": "coins", "n": 150, "w": 300}, {"t": "coins", "n": 300, "w": 150}, {"t": "coins", "n": 800, "w": 80}, {"t": "coins", "n": 3000, "w": 20}]},
+        {"id": "basic", "title": "Oddiy keys", "badge": "TANGA", "kind": "coins", "price": 500, "img": "",
+         "prizes": [{"t": "coins", "n": 100, "w": 450}, {"t": "coins", "n": 300, "w": 300}, {"t": "coins", "n": 500, "w": 140}, {"t": "coins", "n": 1000, "w": 80}, {"t": "coins", "n": 2500, "w": 25}, {"t": "coins", "n": 10000, "w": 5}]},
+        {"id": "star", "title": "Premium keys", "badge": "STARS", "kind": "stars", "stars": 50, "img": "",
+         "prizes": [{"t": "coins", "n": 200, "w": 450}, {"t": "coins", "n": 500, "w": 300}, {"t": "coins", "n": 800, "w": 140}, {"t": "coins", "n": 1500, "w": 80}, {"t": "coins", "n": 4000, "w": 25}, {"t": "coins", "n": 15000, "w": 5}]},
+    ]},   # keyslar (admin paneldan tahrirlanadi; public=False — hozircha faqat adminlar ko'radi)
     "ai_help": False,       # Yordam chatida AI (Claude) avtomatik javob beradi (ANTHROPIC_API_KEY kerak)
     "ai_model": "claude-haiku-5-5",
     "announce_on": True,   # auksion/konkurs yangiliklari kanalga avtomatik joylansin (promo_channel ga)
@@ -267,6 +279,8 @@ CREATE TABLE IF NOT EXISTS auctions(id INTEGER PRIMARY KEY AUTOINCREMENT, item_i
   ends_at REAL, status TEXT DEFAULT 'active', top_bid INTEGER DEFAULT 0, top_user INTEGER, created REAL);
 CREATE TABLE IF NOT EXISTS payments(charge_id TEXT PRIMARY KEY, user_id INTEGER, stars INTEGER, coins INTEGER, ts REAL);
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS case_opens(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, case_id TEXT, ts REAL, prize TEXT, paid TEXT, shown INTEGER DEFAULT 1);
+CREATE INDEX IF NOT EXISTS co_u ON case_opens(user_id, case_id);
 CREATE TABLE IF NOT EXISTS ton_seen(hash TEXT PRIMARY KEY, ts REAL);
 CREATE TABLE IF NOT EXISTS help_msgs(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, admin INTEGER DEFAULT 0, text TEXT, photo TEXT, ts REAL, seen INTEGER DEFAULT 0, ai INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS help_u ON help_msgs(user_id, id);
@@ -275,7 +289,7 @@ CREATE INDEX IF NOT EXISTS ab_aid ON auction_bids(aid, amount);
 CREATE TABLE IF NOT EXISTS contest_users(cid INTEGER, user_id INTEGER, ts REAL, PRIMARY KEY(cid, user_id));
 CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, user_id INTEGER, ts REAL);
 """)
-for col in ("ann_seen INTEGER DEFAULT 1", "news_seen INTEGER DEFAULT 0", "fs_bet INTEGER DEFAULT 0", "seen INTEGER DEFAULT 0", "fs INTEGER DEFAULT 0", "spins INTEGER DEFAULT 0", "spin_day INTEGER DEFAULT 0", "spin_used INTEGER DEFAULT 0", "refs2 INTEGER DEFAULT 0", "ref_cash REAL DEFAULT 0", "banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0", "verified INTEGER DEFAULT 0", "dup INTEGER DEFAULT 0", "lang TEXT"):
+for col in ("shares INTEGER DEFAULT 0", "share_ts REAL DEFAULT 0", "ann_seen INTEGER DEFAULT 1", "news_seen INTEGER DEFAULT 0", "fs_bet INTEGER DEFAULT 0", "seen INTEGER DEFAULT 0", "fs INTEGER DEFAULT 0", "spins INTEGER DEFAULT 0", "spin_day INTEGER DEFAULT 0", "spin_used INTEGER DEFAULT 0", "refs2 INTEGER DEFAULT 0", "ref_cash REAL DEFAULT 0", "banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0", "verified INTEGER DEFAULT 0", "dup INTEGER DEFAULT 0", "lang TEXT"):
     try:
         db.execute(f"ALTER TABLE users ADD COLUMN {col}")
         if col.startswith("ref_paid"):
@@ -685,7 +699,7 @@ def state(uid, missing=None):
                                     "tgs", "intro_seconds")}},
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
-        "help_unread": q1("SELECT COUNT(*) c FROM help_msgs WHERE user_id=? AND admin=1 AND seen=0", uid)["c"], "econ_notice": econ_notice(uid, u), "ton_bonus": dict(zip(("pct", "ends"), ton_bonus_pct())), "news": news_for(u), "contest": contest_info(uid),
+        "cases": cases_info(uid), "help_unread": q1("SELECT COUNT(*) c FROM help_msgs WHERE user_id=? AND admin=1 AND seen=0", uid)["c"], "econ_notice": econ_notice(uid, u), "ton_bonus": dict(zip(("pct", "ends"), ton_bonus_pct())), "news": news_for(u), "contest": contest_info(uid),
         "tads_app": c.get("tads_app", ""), "som_rate": c.get("som_rate", 1), "auc_cb": c.get("auction_cashback", 0), "auc_rf": c.get("auction_refund", 100), "ton_on": bool(c.get("ton_wallet")), "theme": c.get("theme", "aurora"),
         "spin": spin_info(u), "road": road_info(uid), "advent": advent_info(uid), "goals": goals_info(u), "offer": offer_info(uid), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
         "refs2": u["refs2"] or 0, "ref_cash": int(u["ref_cash"] or 0),
@@ -1811,6 +1825,126 @@ async def contest_draw(force=False):
         except Exception: pass
     return w
 
+# ---------- Keyslar (cases) ----------
+def _case(cid):
+    return next((x for x in (cfg().get("cases") or {}).get("list", []) if x.get("id") == cid), None)
+
+def _prize_view(pz):
+    if pz.get("t") == "item":
+        it = q1("SELECT title, kind, media FROM items WHERE id=?", pz.get("id"))
+        return {"t": "item", "title": it["title"] if it else "?", "kind": it["kind"] if it else "gift", "media": it["media"] if it else ""}
+    return {"t": "coins", "n": int(pz.get("n", 0))}
+
+def cases_visible(uid):
+    return bool((cfg().get("cases") or {}).get("public")) or is_admin(uid)
+
+def _case_progress(uid, cs):
+    u = get_user(uid)
+    cond, n = cs.get("cond") or {}, int((cs.get("cond") or {}).get("n", 1) or 1)
+    opens = q1("SELECT COUNT(*) c, MAX(ts) t FROM case_opens WHERE user_id=? AND case_id=? AND paid='free'", uid, cs["id"])
+    ty = cond.get("type")
+    if ty == "friends":
+        have = int(u["refs"] or 0) - n * opens["c"]; return {"type": ty, "n": n, "have": max(0, have), "ok": have >= n}
+    if ty == "share":
+        have = int(u["shares"] or 0) - n * opens["c"]; return {"type": ty, "n": n, "have": max(0, have), "ok": have >= n}
+    left = max(0, (opens["t"] or 0) + 86400 - time.time())          # daily / sub: 24 soatda 1 marta
+    return {"type": ty or "daily", "n": 1, "left": int(left), "ok": left <= 0, "channel": cond.get("channel", "")}
+
+def cases_info(uid):
+    if not cases_visible(uid):
+        return None
+    out = []
+    for cs in (cfg().get("cases") or {}).get("list", []):
+        tot = sum(max(0, int(p.get("w", 0))) for p in cs.get("prizes", [])) or 1
+        d = {"id": cs["id"], "title": cs.get("title", ""), "badge": cs.get("badge", ""), "kind": cs.get("kind", "coins"), "price": cs.get("price", 0),
+             "stars": cs.get("stars", 0), "img": cs.get("img", ""),
+             "prizes": [{**_prize_view(p), "pct": round(max(0, int(p.get("w", 0))) * 100 / tot, 1)} for p in cs.get("prizes", [])]}
+        if cs.get("kind") == "free":
+            d["cond"] = _case_progress(uid, cs)
+        out.append(d)
+    return {"list": out, "public": bool((cfg().get("cases") or {}).get("public"))}
+
+def _case_roll(cs):
+    import random
+    pz = [p for p in cs.get("prizes", []) if int(p.get("w", 0)) > 0]
+    if not pz:
+        raise ApiError("Keys bo'sh")
+    return random.choices(pz, weights=[int(p["w"]) for p in pz])[0], pz
+
+def _case_apply(uid, cs, pz, paid):
+    if pz.get("t") == "item":
+        db.execute("INSERT INTO inventory(user_id,item_id,source,created,value) VALUES(?,?,?,?,?)",
+                   (uid, int(pz["id"]), "case", time.time(), int(pz.get("val") or 0)))
+    else:
+        earn(uid, int(pz.get("n", 0)))
+    cur = db.execute("INSERT INTO case_opens(user_id,case_id,ts,prize,paid,shown) VALUES(?,?,?,?,?,?)",
+                     (uid, cs["id"], time.time(), json.dumps(pz), paid, 0 if paid == "stars" else 1))
+    db.commit()
+    return cur.lastrowid
+
+def _case_result(uid, cs, pz, pool):
+    import random
+    strip = [_prize_view(random.choice(pool)) for _ in range(34)]
+    strip[28] = _prize_view(pz)
+    return {"prize": _prize_view(pz), "strip": strip, "win": 28}
+
+async def api_case_open(request):
+    uid = await auth(request)
+    b = await body(request)
+    if not cases_visible(uid):
+        raise ApiError("Keyslar hali ochilmagan")
+    cs = _case(str(b.get("id") or ""))
+    if not cs:
+        raise ApiError("Keys topilmadi")
+    kind = cs.get("kind")
+    if kind == "stars":
+        raise ApiError("Bu keys Stars bilan sotib olinadi")
+    async with ulock(uid):
+        pz, pool = _case_roll(cs)
+        if kind == "coins":
+            price = int(cs.get("price", 0))
+            if db.execute("UPDATE users SET bal=bal-? WHERE id=? AND bal>=?", (price, uid, price)).rowcount == 0:
+                raise ApiError("UltraCoin yetarli emas")
+            db.commit(); paid = "coins"
+        else:
+            pr = _case_progress(uid, cs)
+            if not pr["ok"]:
+                raise ApiError("Shart bajarilmagan")
+            if pr["type"] == "sub":
+                ch = pr.get("channel")
+                try:
+                    m = await bot.get_chat_member(ch, uid) if ch else None
+                except Exception:
+                    m = None
+                if not m or m.status in ("left", "kicked"):
+                    raise ApiError("Avval kanalga obuna bo'ling")
+            paid = "free"
+        _case_apply(uid, cs, pz, paid)
+        res = _case_result(uid, cs, pz, pool)
+    if pz.get("t") == "coins" and int(pz.get("n", 0)) >= int(cfg().get("bigwin_min", 0) or 10**12):
+        db.execute("INSERT INTO bigwins(user_id,amount,kind,ts) VALUES(?,?,?,?)", (uid, int(pz["n"]), "case", time.time())); db.commit()
+    return J(**res, state=state(uid))
+
+async def api_case_buy(request):
+    uid = await auth(request)
+    cs = _case(str((await body(request)).get("id") or ""))
+    if not cases_visible(uid) or not cs or cs.get("kind") != "stars":
+        raise ApiError("Keys topilmadi")
+    link = await bot.create_invoice_link(title=cs.get("title", "Keys"), description="Keysni ochish", payload=f"case:{uid}:{cs['id']}:{cs['stars']}",
+                                         currency="XTR", prices=[LabeledPrice(label=cs.get("title", "Keys"), amount=int(cs["stars"]))])
+    return J(link=link)
+
+async def api_case_last(request):
+    """Stars bilan sotib olingan, hali ko'rsatilmagan keys natijasi"""
+    uid = await auth(request, subs=False)
+    r = q1("SELECT * FROM case_opens WHERE user_id=? AND shown=0 ORDER BY id LIMIT 1", uid)
+    if not r:
+        return J(none=True)
+    db.execute("UPDATE case_opens SET shown=1 WHERE id=?", (r["id"],)); db.commit()
+    cs = _case(r["case_id"]) or {"prizes": [json.loads(r["prize"])]}
+    pz = json.loads(r["prize"]); pool = [p for p in cs.get("prizes", []) if int(p.get("w", 0)) > 0] or [pz]
+    return J(**_case_result(uid, cs, pz, pool), state=state(uid))
+
 async def api_admin_contest(request):
     await admin_auth(request)
     b = await body(request)
@@ -2061,6 +2195,9 @@ async def send_share_post(chat_id, uid):
 
 async def api_share(request):
     uid = await auth(request, subs=False)
+    u0 = get_user(uid)
+    if time.time() - (u0["share_ts"] or 0) > 60:                    # keys sharti uchun «ulashish» hisobi (1 daqiqada 1 ta)
+        db.execute("UPDATE users SET shares=shares+1, share_ts=? WHERE id=?", (time.time(), uid)); db.commit()
     if (await body(request)).get("dm"):
         await send_share_post(uid, uid)
         return J(ok=True)
@@ -2258,6 +2395,24 @@ async def api_admin_save(request):
     if "stars_packs" in b:
         c["stars_packs"] = [{"stars": _int(p.get("stars"), 1, 100000), "ton": round(max(0.0, float(p.get("ton") or 0)), 4),
                              "coins": _int(p.get("coins"), 1), "bonus": _int(p.get("bonus") or 0, 0, 1000)} for p in b["stars_packs"]]
+    if "cases" in b and isinstance(b["cases"], dict):
+        lst = []
+        for i, x in enumerate((b["cases"].get("list") or [])[:30]):
+            kind = x.get("kind") if x.get("kind") in ("free", "coins", "stars") else "coins"
+            prizes = []
+            for p in (x.get("prizes") or [])[:40]:
+                if p.get("t") == "item" and q1("SELECT 1 FROM items WHERE id=?", _int(p.get("id") or 0)):
+                    prizes.append({"t": "item", "id": _int(p["id"]), "w": _int(p.get("w") or 0, 0, 10**6), "val": _int(p.get("val") or 0)})
+                elif p.get("t") == "coins":
+                    prizes.append({"t": "coins", "n": _int(p.get("n") or 0), "w": _int(p.get("w") or 0, 0, 10**6)})
+            cond = x.get("cond") or {}
+            lst.append({"id": re.sub(r"[^a-z0-9_]", "", str(x.get("id") or "").lower())[:20] or f"c{i}{int(time.time())%100000}",
+                        "title": str(x.get("title") or "Keys")[:40], "badge": str(x.get("badge") or "")[:20], "kind": kind,
+                        "price": _int(x.get("price") or 0), "stars": _int(x.get("stars") or 0, 0, 100000), "img": str(x.get("img") or "")[:200],
+                        "cond": {"type": cond.get("type") if cond.get("type") in ("daily", "friends", "share", "sub") else "daily", "n": _int(cond.get("n") or 1, 1, 1000),
+                                 "channel": str(cond.get("channel") or "").strip()[:80]} if kind == "free" else {},
+                        "prizes": prizes})
+        c["cases"] = {"public": bool(b["cases"].get("public")), "list": lst}
     if "nft_fee_ton" in b:
         c["nft_fee_ton"] = round(max(0.0, float(b["nft_fee_ton"] or 0)), 4)
     if "nft_convert_pct" in b:
@@ -2640,7 +2795,7 @@ def make_app():
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),
                     ("/api/admin/request", api_admin_request), ("/api/admin/check-channel", api_admin_check_channel),
-                    ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post), ("/api/help", api_help_send), ("/api/admin/help", api_admin_help)):
+                    ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post), ("/api/help", api_help_send), ("/api/admin/help", api_admin_help), ("/api/case/open", api_case_open), ("/api/case/buy", api_case_buy), ("/api/case/last", api_case_last)):
         r.add_post(path, h)
     for path, h in (("/api/top", api_top), ("/api/inventory", api_inventory), ("/api/auctions", api_auctions),
                     ("/api/admin", api_admin_get), ("/api/bigwins", api_bigwins), ("/api/admin/users", api_admin_users), ("/api/admin/refs", api_admin_refs), ("/api/help", api_help_get), ("/api/admin/help", api_admin_help), ("/api/admin/winners", api_admin_winners)):
@@ -2759,6 +2914,20 @@ async def pre_checkout(q: PreCheckoutQuery):
 @router.message(F.successful_payment)
 async def paid(m: Message):
     sp = m.successful_payment
+    if sp.invoice_payload.startswith("case:"):                       # Stars bilan sotib olingan keys
+        _, cuid, cid, cstars = sp.invoice_payload.split(":")
+        try:
+            db.execute("INSERT INTO payments(charge_id,user_id,stars,coins,ts) VALUES(?,?,?,?,?)", (sp.telegram_payment_charge_id, int(cuid), int(cstars), 0, time.time()))
+        except sqlite3.IntegrityError:
+            return
+        cs = _case(cid)
+        if cs:
+            pz, _pool = _case_roll(cs)
+            _case_apply(int(cuid), cs, pz, "stars")
+            pv = _prize_view(pz)
+            await m.answer("✅ To'lov qabul qilindi! Keys ochildi: " + (f"🎁 <b>{html.escape(pv['title'])}</b>" if pv["t"] == "item" else f"💰 <b>+{fmt(pv['n'])} UltraCoin</b>"), reply_markup=open_kb("🎁 Ko'rish", "games"))
+        db.commit()
+        return
     _, uid, coins, stars, *rest = sp.invoice_payload.split(":")
     fs = int(rest[0]) if rest else 0
     try:
