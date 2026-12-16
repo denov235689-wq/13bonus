@@ -100,6 +100,15 @@ DEFAULT_CONFIG = {
     "som_rate": 1,         # 1 UltraCoin ≈ necha so'm (faqat ko'rsatish uchun)
     "bug_reward": 500,     # tuzatilgan xato uchun xabar bergan odamga mukofot
     "ton_bonus": {"pct": 0, "ends": ""},   # TON bilan olganda qo'shimcha % tanga (faqat shu sanagacha: YYYY-MM-DD)
+    "faq_on": True,         # Yordam chatida bepul avto-javob (kalit so'zlar bo'yicha), AI kerak emas
+    "faq": [
+        {"k": "tushmadi, tushmayapti, to'lov, tolov, ton, stars, оплат, не пришл, payment", "a": "To'lov bilan bog'liq savolingiz adminga uzatildi ✅ Tez orada javob beramiz. Tezroq hal qilish uchun TON/Stars to'lov vaqtini, summani va (bo'lsa) izoh kodini yozing.", "admin": True},
+        {"k": "bonus, kunlik, daily, бонус", "a": "📦 Kunlik bonusni har kuni Bosh sahifadagi «Bonusni olish» tugmasi orqali oling. Ketma-ket 7 kun kirsangiz, bonus kattalashib boradi. Bir kun o'tkazib yuborsangiz, seriya boshidan boshlanadi."},
+        {"k": "do'st, dost, taklif, referal, referral, друг, invite", "a": "👥 Profil sahifasidagi havolani do'stlaringizga yuboring. Do'stingiz botga kirib, vazifalarni bajarsa, siz bonus olasiz va uning topganidan foiz ham tushadi. Konkursda har bir do'st sizning yutish ehtimolingizni oshiradi."},
+        {"k": "auksion, auction, stavka, аукцион", "a": "🔨 Auksionda eng ko'p stavka qo'ygan g'olib bo'ladi. Stavkangiz oshirilsa, tanganing bir qismi qaytariladi, g'olib esa to'liq to'laydi. G'olib sovg'ani Profil → Inventardan oladi."},
+        {"k": "energiya, energy, энерги", "a": "⚡ Energiya bosish uchun kerak va vaqt o'tishi bilan o'zi tiklanadi (taxminan 12 soatda to'liq)."},
+        {"k": "keshbek, qaytar, refund, возврат", "a": "Pul qaytarish va tanga bilan bog'liq alohida holatlarni admin ko'rib chiqadi. Muammoni batafsil yozing, admin tez orada javob beradi.", "admin": True},
+    ],
     "ai_help": False,       # Yordam chatida AI (Claude) avtomatik javob beradi (ANTHROPIC_API_KEY kerak)
     "ai_model": "claude-haiku-5-5",
     "announce_on": True,   # auksion/konkurs yangiliklari kanalga avtomatik joylansin (promo_channel ga)
@@ -1372,6 +1381,38 @@ async def ai_help_reply(uid):
     finally:
         _ai_busy.discard(uid)
 
+async def faq_reply(uid, text):
+    """Bepul avto-javob: xabarda kalit so'z bo'lsa tayyor javob yuboriladi (admin 30 daqiqa ichida javob bergan bo'lsa — jim)"""
+    try:
+        now, t = time.time(), text.lower()
+        if q1("SELECT 1 FROM help_msgs WHERE user_id=? AND admin=1 AND ai=0 AND ts>?", uid, now - 1800):
+            return
+        if q1("SELECT COUNT(*) c FROM help_msgs WHERE user_id=? AND ai=1 AND ts>?", uid, now - 3600)["c"] >= 6:
+            return
+        best, bs = None, 0
+        for e in cfg().get("faq", []):
+            sc = sum(1 for k in str(e.get("k", "")).split(",") if len(k.strip()) >= 3 and k.strip().lower() in t)
+            if sc > bs:
+                best, bs = e, sc
+        if not best or not best.get("a"):
+            return
+        await asyncio.sleep(1)
+        db.execute("INSERT INTO help_msgs(user_id,admin,text,ts,ai) VALUES(?,1,?,?,1)", (uid, best["a"][:2000], time.time())); db.commit()
+        try:
+            await bot.send_message(uid, f"🤖 <b>Avto-javob</b>\n\n{html.escape(best['a'])}", reply_markup=open_kb("🆘 Chatni ochish", "profile"))
+        except Exception:
+            pass
+        if best.get("admin"):
+            u = get_user(uid)
+            for a in all_admins():
+                try:
+                    await bot.send_message(a, f"🆘 <b>Yordam: adminga uzatildi</b>\n👤 {html.escape(u['name'] or '')} {'@' + u['username'] if u['username'] else ''} (<code>{uid}</code>)\n\n"
+                                              f"{html.escape(text[:600])}\n\nAdmin → 🆘 Yordam", reply_markup=open_kb("🆘 Ochish", "admin"))
+                except Exception:
+                    pass
+    except Exception as e:
+        log.warning("FAQ javob: %s", e)
+
 async def api_help_get(request):
     uid = await auth(request, subs=False)
     db.execute("UPDATE help_msgs SET seen=1 WHERE user_id=? AND admin=1 AND seen=0", (uid,)); db.commit()
@@ -1391,6 +1432,8 @@ async def api_help_send(request):
     db.execute("INSERT INTO help_msgs(user_id,admin,text,photo,ts) VALUES(?,0,?,?,?)", (uid, text, photo, time.time())); db.commit()
     if text and ai_help_on():
         asyncio.create_task(ai_help_reply(uid))
+    elif text and cfg().get("faq_on", True):
+        asyncio.create_task(faq_reply(uid, text))
     if time.time() - prev > 300:                       # adminlarga har xabar uchun emas, 5 daqiqada bir marta xabar
         u = get_user(uid)
         msg = (f"💬 <b>Yordam: yangi xabar</b>\n👤 {html.escape(u['name'] or '')} {'@' + u['username'] if u['username'] else ''} (<code>{uid}</code>)\n\n"
@@ -2123,7 +2166,7 @@ async def api_admin_save(request):
             c[k] = _int(b[k], 0)
     if "maint_text" in b:
         c["maint_text"] = str(b["maint_text"] or "").strip()[:500]
-    for k in ("captcha", "device_limit", "maintenance", "announce_on", "ai_help"):
+    for k in ("captcha", "device_limit", "maintenance", "announce_on", "ai_help", "faq_on"):
         if k in b:
             c[k] = bool(b[k])
     if "energy_hours" in b:
@@ -2149,6 +2192,8 @@ async def api_admin_save(request):
     if "stars_packs" in b:
         c["stars_packs"] = [{"stars": _int(p.get("stars"), 1, 100000), "ton": round(max(0.0, float(p.get("ton") or 0)), 4),
                              "coins": _int(p.get("coins"), 1), "bonus": _int(p.get("bonus") or 0, 0, 1000)} for p in b["stars_packs"]]
+    if "faq" in b and isinstance(b["faq"], list):
+        c["faq"] = [{"k": str(e.get("k", ""))[:300], "a": str(e.get("a", ""))[:1500], "admin": bool(e.get("admin"))} for e in b["faq"][:40] if str(e.get("a", "")).strip()]
     if "ton_bonus" in b and isinstance(b["ton_bonus"], dict):
         tb = b["ton_bonus"]
         c["ton_bonus"] = {"pct": _int(tb.get("pct") or 0, 0, 1000), "ends": str(tb.get("ends", ""))[:10] if _ord(tb.get("ends")) else ""}

@@ -1071,6 +1071,9 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
         <div class="hint">Nusxalangan matnni Claude'ga yuboring — u tuzatadi, bot o'zi yangilanadi. Keyin bu yerda «✅» ni bosing: odamga xabar va mukofot boradi.</div>
       </div>
       <div class="card" id="aHelp" style="margin-bottom:10px"></div>
+      <div class="card" style="margin-bottom:10px"><label class="row" style="font-weight:800;margin-bottom:6px"><input type="checkbox" id="faqOn"> 🤖 Bepul avto-javoblar (kalit so'z bo'yicha)</label>
+        <div class="hint" style="margin-bottom:8px">Foydalanuvchi xabarida kalit so'z bo'lsa, shu javob avtomatik yuboriladi. «Adminga uzat» belgilansa, sizga ham xabar boradi. Siz 30 daqiqa ichida o'zingiz javob bersangiz, avto-javob jim turadi.</div>
+        <div id="faqList"></div><div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost" onclick="faqAdd()">+ Qo'shish</button><button class="btn wide" onclick="faqSave()">💾 Saqlash</button></div></div>
       <div class="sec">Eski murojaatlar</div>
       <div class="card" id="aBugs"></div>
     </div>
@@ -2476,7 +2479,19 @@ async function upGameImg(inp, key) {
   try { const r = await upload(f, 'item'); await saveCfg({[key]: r.media}); } catch (e) { toast(e.message); }
   inp.value = '';
 }
+function faqRender() {
+  $('faqOn').checked = A.config.faq_on !== false;
+  $('faqList').innerHTML = (A.config.faq || []).map((e, i) => `<div style="border-bottom:1px solid rgba(255,255,255,.08);padding:8px 0">
+    <input class="inp" data-fq="${i}" data-k="k" placeholder="kalit so'zlar, vergul bilan" value="${esc(e.k)}" style="margin-bottom:6px">
+    <textarea class="inp" data-fq="${i}" data-k="a" rows="3" placeholder="Javob matni">${esc(e.a)}</textarea>
+    <div class="row sb" style="margin-top:6px"><label class="row" style="font-size:13px"><input type="checkbox" data-fq="${i}" data-k="admin" ${e.admin ? 'checked' : ''}> Adminga ham uzat</label><button class="mini red" onclick="faqDel(${i})">✕</button></div></div>`).join('') || '<div class="empty">Savol yo\'q</div>';
+}
+function faqRead() { document.querySelectorAll('[data-fq]').forEach(el => { A.config.faq[el.dataset.fq][el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value; }); return A.config.faq; }
+function faqAdd() { faqRead(); A.config.faq = A.config.faq || []; A.config.faq.push({k: '', a: '', admin: false}); faqRender(); }
+function faqDel(i) { faqRead(); A.config.faq.splice(i, 1); faqRender(); }
+function faqSave() { saveCfg({faq: faqRead(), faq_on: $('faqOn').checked}); }
 async function rHelp() {
+  faqRender();
   let d; try { d = await api('/api/admin/help'); } catch (e) { return; }
   $('aHelp').innerHTML = '<b>💬 Suhbatlar</b>' + (d.threads.map(t => `<div class="urow" style="cursor:pointer" onclick="openThread(${t.id})"><div class="grow who"><b>${t.unread ? '🔴 ' : ''}${esc(t.name || t.id)}${t.username ? ' @' + esc(t.username) : ''}</b><small>${t.admin ? 'Siz: ' : ''}${esc(t.last)}</small></div><small>${new Date(t.ts * 1000).toLocaleDateString()}</small></div>`).join('') || '<div class="empty">Suhbat yo\'q</div>') + '<div id="aThread"></div>';
 }
