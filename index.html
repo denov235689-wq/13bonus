@@ -739,6 +739,7 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
 
   <!-- BOSH -->
   <section class="page on" id="p-home">
+    <div class="card hidden" id="ctCard" style="margin-bottom:14px"></div>
     <div class="hero">
       <div class="ic" data-slot="trophy" data-fb="🏆"></div>
       <span class="badge">● <span data-i="tour_badge"></span></span>
@@ -801,8 +802,6 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
       <div class="streak" id="streak"></div>
       <button class="btn wide" id="dailyBtn" onclick="claimDaily()">Bonusni olish</button>
     </div>
-    <div class="sec hidden" id="ctSec">🏆 Konkurs</div>
-    <div class="card hidden" id="ctCard"></div>
 
   </section>
 
@@ -1438,9 +1437,9 @@ function renderTour() {   // admin sana qo'ygan bo'lsa — katta turnir matni
 }
 function ctLeft(ms) { const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (d ? d + 'k ' : '') + h + 's ' + m + 'd'; }
 function renderContest() {
-  const c = S.contest; $('ctSec').classList.toggle('hidden', !c); $('ctCard').classList.toggle('hidden', !c); if (!c) return;
+  const c = S.contest; $('ctCard').classList.toggle('hidden', !c); if (!c) return;
   const pr = c.prize || {}, prizeTxt = [pr.title, pr.coins ? '💰 ' + fmt(pr.coins) : ''].filter(Boolean).join(' + ');
-  let h = `<div style="font-weight:800;font-size:16px">${esc(c.title)}</div><div style="margin:6px 0;display:flex;gap:10px;align-items:center">${pr.media ? `<div style="width:56px;height:56px">${media(pr.media, '🎁')}</div>` : '<span style="font-size:34px">🎁</span>'}<div><div class="dim" style="font-size:12px">Sovrin</div><b>${esc(prizeTxt || '—')}</b></div></div>`;
+  let h = `<div style="font-weight:800;font-size:16px">🏆 ${esc(c.title)}</div><div style="margin:6px 0;display:flex;gap:10px;align-items:center">${pr.media ? `<div style="width:56px;height:56px">${media(pr.media, '🎁')}</div>` : '<span style="font-size:34px">🎁</span>'}<div><div class="dim" style="font-size:12px">Sovrin</div><b>${esc(prizeTxt || '—')}</b></div></div>`;
   if (c.done) h += `<div class="hint" style="font-size:14px">${c.me_won ? '🎉 Siz yutdingiz!' : '🏁 Konkurs tugadi. G\'olib: <b>' + esc(c.winner || '—') + '</b>'}</div>`;
   else {
     h += `<div class="hint" style="font-size:13px">⏳ Qoldi: <b id="ctTime">${ctLeft(c.ends * 1000 - Date.now())}</b> · 👥 ${c.players} ta qatnashchi</div>`;
