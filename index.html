@@ -2492,8 +2492,12 @@ function rAuctions() {
   const st = {active: '🟢 Faol', done: '✅ Tugagan', cancelled: '⛔ Bekor'};
   $('aAuctions').innerHTML = A.auctions.map(a => `<div class="urow"><div class="media" style="width:48px;height:48px;font-size:24px">${media(a.item?.media, '🎁', a.item?.data)}</div>
     <div class="grow who"><b>${esc(a.item?.title || '—')}</b><small>${st[a.status]} · ${a.top_name ? esc(a.top_name) + ' — ' + fmt(a.top_bid) : 'stavka yo\'q'}</small></div>
-    ${a.status === 'active' ? `<button class="mini red" onclick="cancelAu(${a.id})">Bekor</button>` : ''}</div>`).join('') || '<div class="empty">Auksion yo\'q</div>';
+    <div style="display:grid;gap:4px">${a.status === 'active' || a.status === 'done' ? `<button class="mini ok" onclick="extendAu(${a.id})">${a.status === 'done' ? '↻ Qayta ochish' : '➕ Vaqt'}</button>` : ''}${a.status === 'active' ? `<button class="mini red" onclick="cancelAu(${a.id})">Bekor</button>` : ''}</div></div>`).join('') || '<div class="empty">Auksion yo\'q</div>';
   mountTgs();
+}
+async function extendAu(id) {
+  const v = prompt('Necha soat qo\'shilsin? (tugagan auksion shuncha soatga qayta ochiladi)', '3'); if (!v || isNaN(+v) || +v <= 0) return;
+  try { await api('/api/admin/auction', {extend: id, hours: +v}); toast('Bajarildi ✓'); loadAdmin(); } catch (e) { toast(e.message); }
 }
 async function addAuction() {
   try { await api('/api/admin/auction', {item_id: $('auItem').value, start: $('auStart').value, step: $('auStep').value, hours: $('auHours').value}); toast('Auksion boshlandi ✓'); loadAdmin(); }

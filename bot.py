@@ -2066,6 +2066,23 @@ async def api_admin_auction(request):
                 earn(a["top_user"], a["top_bid"])
             db.execute("UPDATE auctions SET status='cancelled' WHERE id=?", (a["id"],)); db.commit()
         return J(ok=True)
+    if b.get("extend"):
+        a = q1("SELECT * FROM auctions WHERE id=?", _int(b["extend"]))
+        if not a or a["status"] not in ("active", "done"):
+            raise ApiError("Auksion topilmadi")
+        h = max(0.05, min(720.0, float(b.get("hours") or 3)))
+        if a["status"] == "done":              # tugagan auksionni qayta ochish: g'olibga berilgan sovg'a qaytarib olinadi
+            if a["top_user"]:
+                inv = q1("SELECT id FROM inventory WHERE user_id=? AND item_id=? AND source='auction' AND status='own' ORDER BY id DESC LIMIT 1",
+                         a["top_user"], a["item_id"])
+                if not inv:
+                    raise ApiError("G'olib sovg'ani allaqachon so'rab olgan — qayta ochib bo'lmaydi")
+                db.execute("DELETE FROM inventory WHERE id=?", (inv["id"],))
+            db.execute("UPDATE auctions SET status='active', ends_at=? WHERE id=?", (time.time() + h * 3600, a["id"]))
+        else:
+            db.execute("UPDATE auctions SET ends_at=ends_at+? WHERE id=?", (h * 3600, a["id"]))
+        db.commit()
+        return J(ok=True)
     item = q1("SELECT id FROM items WHERE id=?", _int(b.get("item_id")))
     if not item:
         raise ApiError("Gift tanlang")
