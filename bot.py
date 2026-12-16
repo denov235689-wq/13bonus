@@ -1639,9 +1639,10 @@ async def api_admin_contest(request):
         if ct.get("done") and w:                          # g'olibga berilgan sovrin qaytarib olinadi
             if ct.get("prize_item"):
                 inv = q1("SELECT id FROM inventory WHERE user_id=? AND item_id=? AND source='contest' AND status='own' ORDER BY id DESC LIMIT 1", w, ct["prize_item"])
-                if not inv:
+                if inv:
+                    db.execute("DELETE FROM inventory WHERE id=?", (inv["id"],))
+                elif not b.get("force"):
                     raise ApiError("G'olib sovg'ani allaqachon so'rab olgan — qayta ochib bo'lmaydi")
-                db.execute("DELETE FROM inventory WHERE id=?", (inv["id"],))
             if ct.get("prize_coins"):
                 earn(w, -min(get_user(w)["bal"], int(ct["prize_coins"])))
             db.commit()
@@ -2181,9 +2182,10 @@ async def api_admin_auction(request):
             if a["top_user"]:
                 inv = q1("SELECT id FROM inventory WHERE user_id=? AND item_id=? AND source='auction' AND status='own' ORDER BY id DESC LIMIT 1",
                          a["top_user"], a["item_id"])
-                if not inv:
+                if inv:
+                    db.execute("DELETE FROM inventory WHERE id=?", (inv["id"],))
+                elif not b.get("force"):
                     raise ApiError("G'olib sovg'ani allaqachon so'rab olgan — qayta ochib bo'lmaydi")
-                db.execute("DELETE FROM inventory WHERE id=?", (inv["id"],))
             db.execute("UPDATE auctions SET status='active', ends_at=? WHERE id=?", (time.time() + h * 3600, a["id"]))
         else:
             db.execute("UPDATE auctions SET ends_at=ends_at+? WHERE id=?", (h * 3600, a["id"]))

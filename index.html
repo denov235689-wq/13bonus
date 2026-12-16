@@ -2358,7 +2358,11 @@ async function ctStart() {
 async function ctDraw() { if (!confirm('G\'olibni hozir tanlaymizmi?')) return; try { const r = await api('/api/admin/contest', {draw: 1}); toast(r.winner ? 'G\'olib: ' + r.winner : 'Qatnashchi yo\'q'); await loadAdmin(); await load(); } catch (e) { toast(e.message); } }
 async function ctReopen() {
   const v = prompt('Konkurs necha soatga qayta ochilsin? (g\'olib va sovrin bekor qilinadi)', '3'); if (!v || isNaN(+v) || +v <= 0) return;
-  try { await api('/api/admin/contest', {reopen: 1, hours: +v}); toast('Konkurs davom etmoqda ✓'); await loadAdmin(); await load(); } catch (e) { toast(e.message); }
+  try { await api('/api/admin/contest', {reopen: 1, hours: +v}); toast('Konkurs davom etmoqda ✓'); await loadAdmin(); await load(); }
+  catch (e) {
+    if (!/so'rab olgan/.test(e.message) || !confirm('G\'olib sovg\'ani allaqachon so\'ragan. Baribir qayta ochilsinmi? (sovg\'a undan olinmaydi)')) return toast(e.message);
+    try { await api('/api/admin/contest', {reopen: 1, hours: +v, force: 1}); toast('Konkurs davom etmoqda ✓'); await loadAdmin(); await load(); } catch (e2) { toast(e2.message); }
+  }
 }
 async function ctStop() { if (!confirm('Konkurs bekor qilinsinmi?')) return; try { await api('/api/admin/contest', {stop: 1}); await loadAdmin(); await load(); } catch (e) { toast(e.message); } }
 async function newsPublish() {
@@ -2552,7 +2556,11 @@ function rAuctions() {
 }
 async function extendAu(id) {
   const v = prompt('Necha soat qo\'shilsin? (tugagan auksion shuncha soatga qayta ochiladi)', '3'); if (!v || isNaN(+v) || +v <= 0) return;
-  try { await api('/api/admin/auction', {extend: id, hours: +v}); toast('Bajarildi ✓'); loadAdmin(); } catch (e) { toast(e.message); }
+  try { await api('/api/admin/auction', {extend: id, hours: +v}); toast('Bajarildi ✓'); loadAdmin(); }
+  catch (e) {
+    if (!/so'rab olgan/.test(e.message) || !confirm('G\'olib sovg\'ani allaqachon so\'ragan. Baribir qayta ochilsinmi? (sovg\'a undan olinmaydi — yangi g\'olibga alohida beriladi)')) return toast(e.message);
+    try { await api('/api/admin/auction', {extend: id, hours: +v, force: 1}); toast('Bajarildi ✓'); loadAdmin(); } catch (e2) { toast(e2.message); }
+  }
 }
 async function addAuction() {
   try { await api('/api/admin/auction', {item_id: $('auItem').value, start: $('auStart').value, step: $('auStep').value, hours: $('auHours').value}); toast('Auksion boshlandi ✓'); loadAdmin(); }
