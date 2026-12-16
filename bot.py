@@ -114,13 +114,13 @@ DEFAULT_CONFIG = {
     "nft_convert_pct": 100, # 24 soatda to'lanmasa — yutuq qiymatining necha foizi tangaga aylanadi
     "nft_default_value": 2000,  # qiymati noma'lum (konkurs/admin bergan) NFT uchun
     "cases": {"public": False, "list": [
-        {"id": "daily", "title": "Kunlik keys", "badge": "BEPUL", "kind": "free", "cond": {"type": "daily", "n": 1}, "img": "",
+        {"id": "daily", "title": "Kunlik keys", "badge": "BEPUL", "kind": "free", "cond": {"type": "daily", "n": 1}, "img": "assets/case_daily.jpg",
          "prizes": [{"t": "coins", "n": 20, "w": 450}, {"t": "coins", "n": 50, "w": 300}, {"t": "coins", "n": 100, "w": 150}, {"t": "coins", "n": 300, "w": 80}, {"t": "coins", "n": 1000, "w": 20}]},
-        {"id": "friends", "title": "Do'st uchun keys", "badge": "3 DO'ST", "kind": "free", "cond": {"type": "friends", "n": 3}, "img": "",
+        {"id": "friends", "title": "Do'st uchun keys", "badge": "3 DO'ST", "kind": "free", "cond": {"type": "friends", "n": 3}, "img": "assets/case_friends.jpg",
          "prizes": [{"t": "coins", "n": 100, "w": 450}, {"t": "coins", "n": 300, "w": 300}, {"t": "coins", "n": 600, "w": 150}, {"t": "coins", "n": 1500, "w": 80}, {"t": "coins", "n": 5000, "w": 20}]},
-        {"id": "share", "title": "Ulashish keysi", "badge": "3 ULASHISH", "kind": "free", "cond": {"type": "share", "n": 3}, "img": "",
+        {"id": "share", "title": "Ulashish keysi", "badge": "3 ULASHISH", "kind": "free", "cond": {"type": "share", "n": 3}, "img": "assets/case_share.jpg",
          "prizes": [{"t": "coins", "n": 50, "w": 450}, {"t": "coins", "n": 150, "w": 300}, {"t": "coins", "n": 300, "w": 150}, {"t": "coins", "n": 800, "w": 80}, {"t": "coins", "n": 3000, "w": 20}]},
-        {"id": "basic", "title": "Oddiy keys", "badge": "TANGA", "kind": "coins", "price": 500, "img": "",
+        {"id": "basic", "title": "Oddiy keys", "badge": "TANGA", "kind": "coins", "price": 500, "img": "assets/case_basic.jpg",
          "prizes": [{"t": "coins", "n": 100, "w": 450}, {"t": "coins", "n": 300, "w": 300}, {"t": "coins", "n": 500, "w": 140}, {"t": "coins", "n": 1000, "w": 80}, {"t": "coins", "n": 2500, "w": 25}, {"t": "coins", "n": 10000, "w": 5}]},
         {"id": "star", "title": "Premium keys", "badge": "STARS", "kind": "stars", "stars": 50, "img": "",
          "prizes": [{"t": "coins", "n": 200, "w": 450}, {"t": "coins", "n": 500, "w": 300}, {"t": "coins", "n": 800, "w": 140}, {"t": "coins", "n": 1500, "w": 80}, {"t": "coins", "n": 4000, "w": 25}, {"t": "coins", "n": 15000, "w": 5}]},
@@ -456,6 +456,13 @@ if not meta_get("bonus_v1"):            # TON uchun vaqtinchalik +25% va Stars u
     if not any(x.get("bonus") for x in _c.get("stars_packs", [])):
         _c["stars_packs"] = sorted(_c.get("stars_packs", []) + [{"stars": 150, "ton": 0.75, "coins": 1950, "bonus": 15}], key=lambda x: x["stars"])
     save_cfg(_c); meta_set("bonus_v1", 1)
+
+if not meta_get("case_imgs_v1"):          # tayyor keys rasmlari: bo'sh joylarga qo'yiladi
+    _c = deepcopy(cfg()); _k = _c.get("cases") or {}
+    for _x in _k.get("list", []):
+        if not _x.get("img") and _x.get("id") in ("daily", "friends", "share", "basic"):
+            _x["img"] = f"assets/case_{_x['id']}.jpg"
+    _c["cases"] = _k; save_cfg(_c); meta_set("case_imgs_v1", 1)
 
 if not meta_get("energy_h_mig"):        # eski «regen soniyasiga» o'rniga — 12 soatda to'liq tiklanish
     _c = deepcopy(cfg()); _c.pop("regen", None); _c["energy_hours"] = 12; save_cfg(_c); meta_set("energy_h_mig", 1)
