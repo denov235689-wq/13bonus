@@ -252,6 +252,8 @@ CREATE TABLE IF NOT EXISTS auctions(id INTEGER PRIMARY KEY AUTOINCREMENT, item_i
   ends_at REAL, status TEXT DEFAULT 'active', top_bid INTEGER DEFAULT 0, top_user INTEGER, created REAL);
 CREATE TABLE IF NOT EXISTS payments(charge_id TEXT PRIMARY KEY, user_id INTEGER, stars INTEGER, coins INTEGER, ts REAL);
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS auction_bids(aid INTEGER, user_id INTEGER, amount INTEGER, ts REAL);
+CREATE INDEX IF NOT EXISTS ab_aid ON auction_bids(aid, amount);
 CREATE TABLE IF NOT EXISTS contest_users(cid INTEGER, user_id INTEGER, ts REAL, PRIMARY KEY(cid, user_id));
 CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, user_id INTEGER, ts REAL);
 """)
@@ -1383,7 +1385,11 @@ def auction_dict(r, uid=None):
     return {"id": r["id"], "item": item_dict(it) if it else None, "start": r["start_price"], "step": r["step"],
             "ends_at": int(r["ends_at"] * 1000), "status": r["status"], "top_bid": r["top_bid"],
             "top_name": top["name"] if top else None, "mine": bool(uid and r["top_user"] == uid),
-            "min_bid": max(r["start_price"], r["top_bid"] + r["step"]) if r["top_user"] else r["start_price"]}
+            "min_bid": max(r["start_price"], r["top_bid"] + r["step"]) if r["top_user"] else r["start_price"],
+            "top_photo": top["photo"] if top else None,
+            "board": [{"name": x["name"], "photo": x["photo"], "bid": x["m"], "me": x["user_id"] == uid}
+                      for x in qa("SELECT b.user_id, MAX(b.amount) m, u.name, u.photo FROM auction_bids b JOIN users u ON u.id=b.user_id "
+                                  "WHERE b.aid=? GROUP BY b.user_id ORDER BY m DESC LIMIT 11", r["id"])][1:] if r["top_user"] else []}
 
 async def api_auctions(request):
     uid = await auth(request, subs=False)
@@ -1420,6 +1426,7 @@ async def api_bid(request):
                 pass
         ends = max(a["ends_at"], time.time() + 60)                   # oxirgi daqiqada stavka — +1 daqiqa
         db.execute("UPDATE auctions SET top_bid=?, top_user=?, ends_at=? WHERE id=?", (amount, uid, ends, a["id"]))
+        db.execute("INSERT INTO auction_bids(aid,user_id,amount,ts) VALUES(?,?,?,?)", (a["id"], uid, amount, time.time()))
         db.commit()
     return J(ok=True, state=state(uid))
 
