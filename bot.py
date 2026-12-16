@@ -252,6 +252,8 @@ CREATE TABLE IF NOT EXISTS auctions(id INTEGER PRIMARY KEY AUTOINCREMENT, item_i
   ends_at REAL, status TEXT DEFAULT 'active', top_bid INTEGER DEFAULT 0, top_user INTEGER, created REAL);
 CREATE TABLE IF NOT EXISTS payments(charge_id TEXT PRIMARY KEY, user_id INTEGER, stars INTEGER, coins INTEGER, ts REAL);
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS help_msgs(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, admin INTEGER DEFAULT 0, text TEXT, photo TEXT, ts REAL, seen INTEGER DEFAULT 0);
+CREATE INDEX IF NOT EXISTS help_u ON help_msgs(user_id, id);
 CREATE TABLE IF NOT EXISTS auction_bids(aid INTEGER, user_id INTEGER, amount INTEGER, ts REAL);
 CREATE INDEX IF NOT EXISTS ab_aid ON auction_bids(aid, amount);
 CREATE TABLE IF NOT EXISTS contest_users(cid INTEGER, user_id INTEGER, ts REAL, PRIMARY KEY(cid, user_id));
@@ -656,7 +658,7 @@ def state(uid, missing=None):
                                     "tgs", "intro_seconds")}},
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
-        "econ_notice": econ_notice(uid, u), "ton_bonus": dict(zip(("pct", "ends"), ton_bonus_pct())), "news": news_for(u), "contest": contest_info(uid),
+        "help_unread": q1("SELECT COUNT(*) c FROM help_msgs WHERE user_id=? AND admin=1 AND seen=0", uid)["c"], "econ_notice": econ_notice(uid, u), "ton_bonus": dict(zip(("pct", "ends"), ton_bonus_pct())), "news": news_for(u), "contest": contest_info(uid),
         "tads_app": c.get("tads_app", ""), "som_rate": c.get("som_rate", 1), "auc_cb": c.get("auction_cashback", 0), "auc_rf": c.get("auction_refund", 100), "ton_on": bool(c.get("ton_wallet")), "theme": c.get("theme", "aurora"),
         "spin": spin_info(u), "road": road_info(uid), "advent": advent_info(uid), "goals": goals_info(u), "offer": offer_info(uid), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
         "refs2": u["refs2"] or 0, "ref_cash": int(u["ref_cash"] or 0),
@@ -1261,6 +1263,84 @@ async def api_bug(request):
         except Exception:
             pass
     return J(ok=True, id=cur.lastrowid)
+
+# ---------- Yordam: foydalanuvchi va admin o'rtasida chat ----------
+def _help_dict(r):
+    return {"id": r["id"], "admin": bool(r["admin"]), "text": r["text"] or "", "photo": r["photo"], "ts": r["ts"]}
+
+def _save_help_photo(f):
+    if not hasattr(f, "file"):
+        return None
+    data, name = f.file.read(), (f.filename or "").lower()
+    ext = name.rsplit(".", 1)[-1] if "." in name else "jpg"
+    if ext not in ("jpg", "jpeg", "png", "webp") or len(data) > 5 * 1024 * 1024:
+        raise ApiError("Faqat rasm (5 MB gacha)")
+    photo = f"assets/bugs/{uuid.uuid4().hex}.{ext}"
+    (BASE / photo).write_bytes(data)
+    return photo
+
+async def api_help_get(request):
+    uid = await auth(request, subs=False)
+    db.execute("UPDATE help_msgs SET seen=1 WHERE user_id=? AND admin=1 AND seen=0", (uid,)); db.commit()
+    rows = qa("SELECT * FROM (SELECT * FROM help_msgs WHERE user_id=? ORDER BY id DESC LIMIT 100) ORDER BY id", uid)
+    return J(msgs=[_help_dict(r) for r in rows])
+
+async def api_help_send(request):
+    uid = await auth(request, subs=False)
+    form = await request.post()
+    text = str(form.get("text") or "").strip()[:2000]
+    photo = _save_help_photo(form.get("photo"))
+    if not text and not photo:
+        raise ApiError("Xabar yozing")
+    if q1("SELECT COUNT(*) c FROM help_msgs WHERE user_id=? AND admin=0 AND ts>?", uid, time.time() - 3600)["c"] >= 30:
+        raise ApiError("Juda ko'p xabar, birozdan keyin yozing")
+    prev = q1("SELECT MAX(ts) t FROM help_msgs WHERE user_id=? AND admin=0", uid)["t"] or 0
+    db.execute("INSERT INTO help_msgs(user_id,admin,text,photo,ts) VALUES(?,0,?,?,?)", (uid, text, photo, time.time())); db.commit()
+    if time.time() - prev > 300:                       # adminlarga har xabar uchun emas, 5 daqiqada bir marta xabar
+        u = get_user(uid)
+        msg = (f"💬 <b>Yordam: yangi xabar</b>\n👤 {html.escape(u['name'] or '')} {'@' + u['username'] if u['username'] else ''} (<code>{uid}</code>)\n\n"
+               f"{html.escape(text) or '🖼 rasm'}\n\nJavob: Admin → 🆘 Yordam")
+        for a in all_admins():
+            try: await bot.send_message(a, msg, reply_markup=open_kb("🆘 Ochish", "admin"))
+            except Exception: pass
+    return J(ok=True)
+
+async def api_admin_help(request):
+    await admin_auth(request)
+    if request.method == "GET":
+        uid = request.query.get("uid")
+        if uid:
+            uid = _int(uid, 1)
+            db.execute("UPDATE help_msgs SET seen=1 WHERE user_id=? AND admin=0 AND seen=0", (uid,)); db.commit()
+            rows = qa("SELECT * FROM (SELECT * FROM help_msgs WHERE user_id=? ORDER BY id DESC LIMIT 100) ORDER BY id", uid)
+            u = get_user(uid)
+            return J(user={"id": uid, "name": u["name"] if u else "", "username": u["username"] if u else ""}, msgs=[_help_dict(r) for r in rows])
+        rows = qa("SELECT user_id, MAX(id) last, SUM(CASE WHEN admin=0 AND seen=0 THEN 1 ELSE 0 END) unread FROM help_msgs GROUP BY user_id ORDER BY unread>0 DESC, last DESC LIMIT 60")
+        out = []
+        for r in rows:
+            u, m = get_user(r["user_id"]), q1("SELECT * FROM help_msgs WHERE id=?", r["last"])
+            out.append({"id": r["user_id"], "name": u["name"] if u else "", "username": u["username"] if u else "", "unread": r["unread"],
+                        "last": (m["text"] or "🖼 rasm")[:80], "admin": bool(m["admin"]), "ts": m["ts"]})
+        return J(threads=out)
+    form = await request.post()
+    uid = _int(form.get("uid"), 1)
+    text = str(form.get("text") or "").strip()[:2000]
+    photo = _save_help_photo(form.get("photo"))
+    if not get_user(uid):
+        raise ApiError("Foydalanuvchi topilmadi")
+    if not text and not photo:
+        raise ApiError("Javob yozing")
+    db.execute("INSERT INTO help_msgs(user_id,admin,text,photo,ts) VALUES(?,1,?,?,?)", (uid, text, photo, time.time()))
+    db.execute("UPDATE help_msgs SET seen=1 WHERE user_id=? AND admin=0", (uid,)); db.commit()
+    try:
+        cap = f"💬 <b>Yordam javobi</b>\n\n{html.escape(text)}"
+        if photo:
+            await bot.send_photo(uid, FSInputFile(BASE / photo), caption=cap[:1024], reply_markup=open_kb("🆘 Javob yozish", "profile"))
+        else:
+            await bot.send_message(uid, cap, reply_markup=open_kb("🆘 Javob yozish", "profile"))
+    except Exception:
+        pass
+    return J(ok=True)
 
 async def api_admin_bug(request):
     await admin_auth(request)
@@ -2274,10 +2354,10 @@ def make_app():
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),
                     ("/api/admin/request", api_admin_request), ("/api/admin/check-channel", api_admin_check_channel),
-                    ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post)):
+                    ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post), ("/api/help", api_help_send), ("/api/admin/help", api_admin_help)):
         r.add_post(path, h)
     for path, h in (("/api/top", api_top), ("/api/inventory", api_inventory), ("/api/auctions", api_auctions),
-                    ("/api/admin", api_admin_get), ("/api/bigwins", api_bigwins), ("/api/admin/users", api_admin_users), ("/api/admin/refs", api_admin_refs), ("/api/admin/winners", api_admin_winners)):
+                    ("/api/admin", api_admin_get), ("/api/bigwins", api_bigwins), ("/api/admin/users", api_admin_users), ("/api/admin/refs", api_admin_refs), ("/api/help", api_help_get), ("/api/admin/help", api_admin_help), ("/api/admin/winners", api_admin_winners)):
         r.add_get(path, h)
     r.add_route("OPTIONS", "/api/{tail:.*}", lambda req: web.Response())
     r.add_static("/assets", ASSETS)
