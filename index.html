@@ -1114,6 +1114,9 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
       <div class="card" style="margin-bottom:10px"><label class="row" style="font-weight:800"><input type="checkbox" id="kcPub"> 🌍 Hamma ko'rsin (o'chiq bo'lsa — faqat adminlar)</label>
         <div class="hint">Keyslar «O'yinlar» bo'limida chiqadi. Har bir keysda sovrinlar va ularning «og'irligi» (w) bor: og'irlik qancha katta — shuncha tez-tez tushadi. Pastda o'rtacha yutuq (EV) ko'rinadi — narxdan kam bo'lsin (80–90%).</div></div>
       <div class="card" style="margin-bottom:10px"><div class="row sb"><span style="font-weight:800;font-size:14px">🖼 Keyslar sahifasi orqa foni</span><span class="row" style="gap:6px"><label class="btn ghost sm file">Yuklash<input type="file" accept="image/*" onchange="kcBg(this.files[0])"></label><button class="mini red" onclick="kcBg(null)">Standart</button></span></div></div>
+      <div class="card" style="margin-bottom:10px"><label class="row" style="font-weight:800;margin-bottom:6px"><input type="checkbox" id="kcPostOn"> 📣 Har kuni kanalga «bepul keys» posti</label>
+        <label class="fld" style="margin:0"><span>Soat (Toshkent vaqti)</span><input class="inp" type="number" min="0" max="23" id="kcPostH"></label>
+        <div class="hint">Post «promo kanali»ga ketadi (bot kanalda admin bo'lishi shart) va tugma botdagi Keyslarni ochadi. Foydalanuvchilarga kunlik eslatma xabarida ham «Bepul keys» eslatiladi.</div></div>
       <div id="kcList"></div>
       <div class="row" style="gap:8px"><button class="btn ghost" onclick="kcAdd()">+ Yangi keys</button><button class="btn wide" onclick="kcSave()">💾 Saqlash</button></div>
     </div>
@@ -2633,7 +2636,7 @@ async function upGameImg(inp, key) {
   inp.value = '';
 }
 function kcRender() {
-  const K = A.config.cases || {public: false, list: []}; A.config.cases = K; $('kcPub').checked = !!K.public;
+  const K = A.config.cases || {public: false, list: []}; A.config.cases = K; $('kcPub').checked = !!K.public; $('kcPostOn').checked = (A.config.cases_post || {on: true}).on !== false; $('kcPostH').value = (A.config.cases_post || {hour: 10}).hour ?? 10;
   const itOpts = sel => '<option value="">— sovg\'a —</option>' + A.items.map(i => `<option value="${i.id}" ${+sel === i.id ? 'selected' : ''}>${i.kind === 'nft' ? '💎' : '🎁'} ${esc(i.title)}</option>`).join('');
   $('kcList').innerHTML = K.list.map((c, i) => {
     const tot = c.prizes.reduce((a, p) => a + (+p.w || 0), 0) || 1, ev = c.prizes.reduce((a, p) => a + (p.t === 'coins' ? (+p.n || 0) : (+p.val || 0)) * (+p.w || 0), 0) / tot;
@@ -2668,7 +2671,7 @@ function kcDel(i) { if (!confirm('O\'chirilsinmi?')) return; kcRead(); A.config.
 function kcAddP(i) { kcRead(); A.config.cases.list[i].prizes.push({t: 'coins', n: 100, w: 50}); kcRender(); }
 function kcDelP(i, j) { kcRead(); A.config.cases.list[i].prizes.splice(j, 1); kcRender(); }
 async function kcImg(i, f) { if (!f) return; try { const r = await upload(f, 'item'); kcRead(); A.config.cases.list[i].img = r.media; kcRender(); toast('Yuklandi — «Saqlash» ni bosing'); } catch (e) { toast(e.message); } }
-function kcSave() { saveCfg({cases: kcRead()}); }
+function kcSave() { saveCfg({cases: kcRead(), cases_post: {on: $('kcPostOn').checked, hour: $('kcPostH').value}}); }
 function faqRender() {
   $('faqOn').checked = A.config.faq_on !== false;
   $('faqList').innerHTML = (A.config.faq || []).map((e, i) => `<div style="border-bottom:1px solid rgba(255,255,255,.08);padding:8px 0">

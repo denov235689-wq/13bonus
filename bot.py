@@ -113,7 +113,8 @@ DEFAULT_CONFIG = {
     "nft_fee_ton": 1.5,
     "nft_convert_pct": 100, # 24 soatda to'lanmasa — yutuq qiymatining necha foizi tangaga aylanadi
     "nft_default_value": 2000,  # qiymati noma'lum (konkurs/admin bergan) NFT uchun
-    "cases": {"public": False, "list": [
+    "cases_post": {"on": True, "hour": 10},   # har kuni kanalga «bepul keys» posti (promo kanaliga)
+    "cases": {"public": True, "list": [
         {"id": "daily", "title": "Kunlik keys", "badge": "BEPUL", "kind": "free", "cond": {"type": "daily", "n": 1}, "img": "assets/case_daily.jpg",
          "prizes": [{"t": "coins", "n": 20, "w": 450}, {"t": "coins", "n": 50, "w": 300}, {"t": "coins", "n": 100, "w": 150}, {"t": "coins", "n": 300, "w": 80}, {"t": "coins", "n": 1000, "w": 20}]},
         {"id": "friends", "title": "Do'st uchun keys", "badge": "3 DO'ST", "kind": "free", "cond": {"type": "friends", "n": 3}, "img": "assets/case_friends.jpg",
@@ -122,7 +123,7 @@ DEFAULT_CONFIG = {
          "prizes": [{"t": "coins", "n": 50, "w": 450}, {"t": "coins", "n": 150, "w": 300}, {"t": "coins", "n": 300, "w": 150}, {"t": "coins", "n": 800, "w": 80}, {"t": "coins", "n": 3000, "w": 20}]},
         {"id": "basic", "title": "Oddiy keys", "badge": "TANGA", "kind": "coins", "price": 500, "img": "assets/case_basic.jpg",
          "prizes": [{"t": "coins", "n": 100, "w": 450}, {"t": "coins", "n": 300, "w": 300}, {"t": "coins", "n": 500, "w": 140}, {"t": "coins", "n": 1000, "w": 80}, {"t": "coins", "n": 2500, "w": 25}, {"t": "coins", "n": 10000, "w": 5}]},
-        {"id": "star", "title": "Premium keys", "badge": "STARS", "kind": "stars", "stars": 50, "img": "",
+        {"id": "star", "title": "Premium keys", "badge": "STARS", "kind": "stars", "stars": 50, "img": "assets/case_star.jpg",
          "prizes": [{"t": "coins", "n": 200, "w": 450}, {"t": "coins", "n": 500, "w": 300}, {"t": "coins", "n": 800, "w": 140}, {"t": "coins", "n": 1500, "w": 80}, {"t": "coins", "n": 4000, "w": 25}, {"t": "coins", "n": 15000, "w": 5}]},
     ]},   # keyslar (admin paneldan tahrirlanadi; public=False — hozircha faqat adminlar ko'radi)
     "ai_help": False,       # Yordam chatida AI (Claude) avtomatik javob beradi (ANTHROPIC_API_KEY kerak)
@@ -464,6 +465,14 @@ if not meta_get("case_imgs_v1"):          # tayyor keys rasmlari: bo'sh joylarga
             _x["img"] = f"assets/case_{_x['id']}.jpg"
     _c["cases"] = _k; save_cfg(_c); meta_set("case_imgs_v1", 1)
 
+if not meta_get("cases_public_v1"):       # keyslar hammaga ochiladi + premium rasmi
+    _c = deepcopy(cfg()); _k = _c.get("cases") or {}
+    _k["public"] = True
+    for _x in _k.get("list", []):
+        if not _x.get("img") and _x.get("id") == "star":
+            _x["img"] = "assets/case_star.jpg"
+    _c["cases"] = _k; save_cfg(_c); meta_set("cases_public_v1", 1)
+
 if not meta_get("energy_h_mig"):        # eski «regen soniyasiga» o'rniga — 12 soatda to'liq tiklanish
     _c = deepcopy(cfg()); _c.pop("regen", None); _c["energy_hours"] = 12; save_cfg(_c); meta_set("energy_h_mig", 1)
 if cfg().get("adsgram_task") == "task-65272" and not meta_get("adsgram_off"):   # Adsgram rad etdi — blokni o'chiramiz
@@ -569,7 +578,7 @@ TR = {
            "promo_ok": "🎉 Promokod faollashdi! <b>+{b} UltraCoin</b>", "promo_used": "ℹ️ Bu promokodni allaqachon ishlatgansiz",
            "promo_bad": "❌ Promokod topilmadi", "promo_end": "⌛ Promokod tugagan",
            "bug_fixed": "✅ Siz xabar bergan xato #{id} tuzatildi. Yordamingiz uchun rahmat!",
-           "remind": "🎁 <b>Bugungi sovg'angiz kutmoqda!</b>\n\n📦 Kunlik bonus · 🎄 Qishki quti · 🎰 Bepul aylantirish\n🔥 Ketma-ket kunlar: <b>{s}</b> — uzilib qolmasin!",
+           "remind": "🎁 <b>Bugungi sovg'angiz kutmoqda!</b>\n\n📦 Kunlik bonus · 🎄 Qishki quti · 🎁 Bepul keys\n🔥 Ketma-ket kunlar: <b>{s}</b> — uzilib qolmasin!",
            "remind_btn": "🎁 Sovg'ani olish",
            "maint": "🛠 <b>Texnik ishlar olib borilmoqda</b>\n\nBot tez orada yana ishlaydi. Biroz kuting 🙏"},
     "ru": {"subs": "📢 <b>Чтобы пользоваться ботом, подпишитесь на каналы ниже</b>, затем нажмите «✅ Проверить».",
@@ -580,7 +589,7 @@ TR = {
            "promo_ok": "🎉 Промокод активирован! <b>+{b} UltraCoin</b>", "promo_used": "ℹ️ Вы уже использовали этот промокод",
            "promo_bad": "❌ Промокод не найден", "promo_end": "⌛ Промокод закончился",
            "bug_fixed": "✅ Ошибка #{id}, о которой вы сообщили, исправлена. Спасибо за помощь!",
-           "remind": "🎁 <b>Ваш подарок на сегодня ждёт!</b>\n\n📦 Ежедневный бонус · 🎄 Зимняя коробка · 🎰 Бесплатное вращение\n🔥 Дней подряд: <b>{s}</b> — не прерывайте серию!",
+           "remind": "🎁 <b>Ваш подарок на сегодня ждёт!</b>\n\n📦 Ежедневный бонус · 🎄 Зимняя коробка · 🎁 Бесплатный кейс\n🔥 Дней подряд: <b>{s}</b> — не прерывайте серию!",
            "remind_btn": "🎁 Забрать подарок",
            "maint": "🛠 <b>Идут технические работы</b>\n\nБот скоро снова заработает. Немного подождите 🙏"},
     "en": {"subs": "📢 <b>To use the bot, subscribe to the channels below</b>, then tap «✅ Check».",
@@ -591,7 +600,7 @@ TR = {
            "promo_ok": "🎉 Promo code activated! <b>+{b} UltraCoin</b>", "promo_used": "ℹ️ You already used this promo code",
            "promo_bad": "❌ Promo code not found", "promo_end": "⌛ Promo code has ended",
            "bug_fixed": "✅ The bug #{id} you reported has been fixed. Thanks for your help!",
-           "remind": "🎁 <b>Your daily gift is waiting!</b>\n\n📦 Daily bonus · 🎄 Winter box · 🎰 Free spin\n🔥 Streak: <b>{s}</b> days — don't break it!",
+           "remind": "🎁 <b>Your daily gift is waiting!</b>\n\n📦 Daily bonus · 🎄 Winter box · 🎁 Free case\n🔥 Streak: <b>{s}</b> days — don't break it!",
            "remind_btn": "🎁 Get gift",
            "maint": "🛠 <b>Maintenance in progress</b>\n\nThe bot will be back soon. Please wait 🙏"},
 }
@@ -1261,6 +1270,11 @@ async def remind_loop():
                         pass
                     await asyncio.sleep(0.06)
                 log.info("Kunlik eslatma: %s/%s", sent, len(rows))
+            cp = c.get("cases_post") or {}
+            if cp.get("on", True) and (c.get("cases") or {}).get("public") and now.hour >= int(cp.get("hour", 10)) and meta_get("cases_post_day") != str(day_id()):
+                meta_set("cases_post_day", day_id())
+                await announce("🎁 <b>Bugungi BEPUL keys tayyor!</b>\n\n📦 Har kuni 1 ta keysni bepul oching — ichida UltraCoin va sovg'alar!\n👥 Do'st taklif qilib yoki botni ulashib, qo'shimcha bepul keyslar oling.\n\n👇 Tugmani bosing va omadingizni sinang",
+                               None, "games", "🎁 Keysni ochish")
         except Exception:
             log.exception("Eslatmada xato")
         await asyncio.sleep(300)
@@ -2441,6 +2455,8 @@ async def api_admin_save(request):
                                  "channel": str(cond.get("channel") or "").strip()[:80]} if kind == "free" else {},
                         "prizes": prizes})
         c["cases"] = {"public": bool(b["cases"].get("public")), "list": lst, "bg": str(b["cases"].get("bg") or "")[:200]}
+    if "cases_post" in b and isinstance(b["cases_post"], dict):
+        c["cases_post"] = {"on": bool(b["cases_post"].get("on")), "hour": _int(b["cases_post"].get("hour") or 10, 0, 23)}
     if "nft_fee_ton" in b:
         c["nft_fee_ton"] = round(max(0.0, float(b["nft_fee_ton"] or 0)), 4)
     if "nft_convert_pct" in b:
