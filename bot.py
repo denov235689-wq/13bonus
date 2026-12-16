@@ -1271,6 +1271,14 @@ async def api_admin_bug(request):
     if b.get("delete"):
         db.execute("DELETE FROM bugs WHERE id=?", (bug["id"],)); db.commit()
         return J(ok=True)
+    if b.get("reply"):
+        txt = str(b["reply"]).strip()[:1500]
+        try:
+            await bot.send_message(bug["user_id"], f"💬 <b>Yordam javobi</b> (#{bug['id']}):\n\n{html.escape(txt)}", reply_markup=open_kb("🚀 Ilovani ochish", "profile"))
+        except Exception as e:
+            raise ApiError(f"Yuborib bo'lmadi (foydalanuvchi botni to'xtatgan bo'lishi mumkin): {e}")
+        db.execute("UPDATE bugs SET status='fixed' WHERE id=? AND status='new'", (bug["id"],)); db.commit()
+        return J(ok=True)
     status = b.get("status")
     if status not in ("new", "fixed", "rejected"):
         raise ApiError("Holat noto'g'ri")
