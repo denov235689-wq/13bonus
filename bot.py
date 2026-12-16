@@ -473,6 +473,12 @@ if not meta_get("cases_public_v1"):       # keyslar hammaga ochiladi + premium r
             _x["img"] = "assets/case_star.jpg"
     _c["cases"] = _k; save_cfg(_c); meta_set("cases_public_v1", 1)
 
+if not meta_get("cases_since_v1"):        # do'st sharti: eski do'stlar hisobga olinmaydi — shu paytdan boshlab
+    _c = deepcopy(cfg()); _k = _c.get("cases") or {}
+    for _x in _k.get("list", []):
+        _x.setdefault("since", time.time())
+    _c["cases"] = _k; save_cfg(_c); meta_set("cases_since_v1", 1)
+
 if not meta_get("energy_h_mig"):        # eski «regen soniyasiga» o'rniga — 12 soatda to'liq tiklanish
     _c = deepcopy(cfg()); _c.pop("regen", None); _c["energy_hours"] = 12; save_cfg(_c); meta_set("energy_h_mig", 1)
 if cfg().get("adsgram_task") == "task-65272" and not meta_get("adsgram_off"):   # Adsgram rad etdi — blokni o'chiramiz
@@ -1882,10 +1888,12 @@ def cases_visible(uid):
 def _case_progress(uid, cs):
     u = get_user(uid)
     cond, n = cs.get("cond") or {}, int((cs.get("cond") or {}).get("n", 1) or 1)
-    opens = q1("SELECT COUNT(*) c, MAX(ts) t FROM case_opens WHERE user_id=? AND case_id=? AND paid='free'", uid, cs["id"])
+    since = float(cs.get("since") or 0)
+    opens = q1("SELECT COUNT(*) c, MAX(ts) t FROM case_opens WHERE user_id=? AND case_id=? AND paid='free' AND ts>=?", uid, cs["id"], since)
     ty = cond.get("type")
-    if ty == "friends":
-        have = int(u["refs"] or 0) - n * opens["c"]; return {"type": ty, "n": n, "have": max(0, have), "ok": have >= n}
+    if ty == "friends":     # faqat keys ochilgandan KEYIN olib kelingan do'stlar hisoblanadi
+        cnt = q1("SELECT COUNT(*) c FROM users WHERE ref_by=? AND created>=? AND ref_paid=1 AND banned=0 AND dup=0", uid, since)["c"]
+        have = cnt - n * opens["c"]; return {"type": ty, "n": n, "have": max(0, have), "ok": have >= n}
     if ty == "share":
         have = int(u["shares"] or 0) - n * opens["c"]; return {"type": ty, "n": n, "have": max(0, have), "ok": have >= n}
     left = max(0, (opens["t"] or 0) + 86400 - time.time())          # daily / sub: 24 soatda 1 marta
@@ -2451,6 +2459,7 @@ async def api_admin_save(request):
             lst.append({"id": re.sub(r"[^a-z0-9_]", "", str(x.get("id") or "").lower())[:20] or f"c{i}{int(time.time())%100000}",
                         "title": str(x.get("title") or "Keys")[:40], "badge": str(x.get("badge") or "")[:20], "kind": kind,
                         "price": _int(x.get("price") or 0), "stars": _int(x.get("stars") or 0, 0, 100000), "img": str(x.get("img") or "")[:200],
+                        "since": float(x.get("since") or time.time()),
                         "cond": {"type": cond.get("type") if cond.get("type") in ("daily", "friends", "share", "sub") else "daily", "n": _int(cond.get("n") or 1, 1, 1000),
                                  "channel": str(cond.get("channel") or "").strip()[:80]} if kind == "free" else {},
                         "prizes": prizes})
