@@ -3284,6 +3284,24 @@ async def cmd_ton(m: Message):
     txt = f"💎 TON: kutilayotgan buyurtma {pend}, to'langan {paid}\n\n" + ("\n".join(f"{v / 1e9:g} TON · <code>{html.escape(c or '—')}</code> · {st}" for _, v, c, st in rows[:12]) or "Oxirgi kirimlar topilmadi (yoki toncenter javob bermadi).")
     await m.answer(txt)
 
+def _has_custom_emoji(m: Message):
+    ents = (m.entities or []) + (m.caption_entities or [])
+    return bool(m.from_user and is_admin(m.from_user.id) and any(e.type == "custom_emoji" for e in ents))
+
+@router.message(_has_custom_emoji)
+async def emoji_ids(m: Message):
+    """Admin premium (custom) emoji yuborsa — botga ID larini ko'rsatadi: postlarda <tg-emoji emoji-id="ID"> va tugma ikonkasi uchun"""
+    txt, ents = (m.text or m.caption or ""), (m.entities or []) + (m.caption_entities or [])
+    seen, lines = set(), []
+    for e in ents:
+        if e.type != "custom_emoji" or e.custom_emoji_id in seen:
+            continue
+        seen.add(e.custom_emoji_id)
+        ch = txt.encode("utf-16-le")[e.offset * 2:(e.offset + e.length) * 2].decode("utf-16-le") or "⭐"
+        lines.append(f"{ch} <code>{e.custom_emoji_id}</code>\n<code>&lt;tg-emoji emoji-id=\"{e.custom_emoji_id}\"&gt;{ch}&lt;/tg-emoji&gt;</code>")
+    await m.answer("🆔 <b>Emoji ID lar</b>\n\n" + "\n\n".join(lines[:20]) +
+                   "\n\nPostda: pastdagi <code>&lt;tg-emoji …&gt;</code> qatorini matnga qo'ying.\nTugma ikonkasi uchun: ID ni Admin → 👋 /start → «Tugma emoji ID» ga yozing.")
+
 @router.message(Command("update"))
 async def cmd_update(m: Message):
     if is_admin(m.from_user.id):
