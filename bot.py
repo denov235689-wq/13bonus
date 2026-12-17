@@ -126,6 +126,7 @@ DEFAULT_CONFIG = {
         {"id": "star", "title": "Premium keys", "badge": "STARS", "kind": "stars", "stars": 50, "img": "assets/case_star.jpg",
          "prizes": [{"t": "coins", "n": 200, "w": 450}, {"t": "coins", "n": 500, "w": 300}, {"t": "coins", "n": 800, "w": 140}, {"t": "coins", "n": 1500, "w": 80}, {"t": "coins", "n": 4000, "w": 25}, {"t": "coins", "n": 15000, "w": 5}]},
     ]},   # keyslar (admin paneldan tahrirlanadi; public=False — hozircha faqat adminlar ko'radi)
+    "emoji_map": {"✅": "5474188835275417788", "👇🏻": "5278263456707942882", "👇": "5278263456707942882"},   # oddiy emoji → premium (custom) emoji ID; botning hamma xabarida almashtiriladi
     "ai_help": False,       # Yordam chatida AI (Claude) avtomatik javob beradi (ANTHROPIC_API_KEY kerak)
     "ai_model": "claude-haiku-5-5",
     "announce_on": True,   # auksion/konkurs yangiliklari kanalga avtomatik joylansin (promo_channel ga)
@@ -2482,6 +2483,8 @@ async def api_admin_save(request):
         c["cases"] = {"public": bool(b["cases"].get("public")), "list": lst, "bg": str(b["cases"].get("bg") or "")[:200]}
     if "cases_post" in b and isinstance(b["cases_post"], dict):
         c["cases_post"] = {"on": bool(b["cases_post"].get("on")), "hour": _int(b["cases_post"].get("hour") or 10, 0, 23)}
+    if "emoji_map" in b and isinstance(b["emoji_map"], dict):
+        c["emoji_map"] = {str(k)[:8]: str(v).strip() for k, v in b["emoji_map"].items() if str(k).strip() and str(v).strip().isdigit()}
     if "nft_fee_ton" in b:
         c["nft_fee_ton"] = round(max(0.0, float(b["nft_fee_ton"] or 0)), 4)
     if "nft_convert_pct" in b:
@@ -2903,8 +2906,30 @@ def make_app():
 # ============================================================
 # BOT
 # ============================================================
-bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode="HTML"))
+class CBot(Bot):
+    """Barcha chiquvchi xabarlarda (m.answer ham) oddiy emoji → premium emoji almashtiriladi"""
+    async def __call__(self, method, request_timeout=None):
+        for f in ("text", "caption"):
+            v = getattr(method, f, None)
+            if isinstance(v, str):
+                try: setattr(method, f, cem(v))
+                except Exception: pass
+        return await super().__call__(method, request_timeout=request_timeout)
+
+bot = CBot(BOT_TOKEN, default=DefaultBotProperties(parse_mode="HTML"))
 router = Router()
+
+def cem(text):
+    """Matndagi oddiy emoji larni sozlamadagi premium (custom) emoji ga almashtiradi (bot xabarlari uchun)"""
+    if not text or not isinstance(text, str):
+        return text
+    mp = {k: str(v) for k, v in (cfg().get("emoji_map") or {}).items() if str(v).isdigit() and k}
+    if not mp:
+        return text
+    rx = re.compile("|".join(re.escape(k) for k in sorted(mp, key=len, reverse=True)))
+    parts = re.split(r"(<tg-emoji.*?</tg-emoji>)", text, flags=re.S)        # tayyor <tg-emoji> larga tegmaymiz
+    return "".join(p if p.startswith("<tg-emoji") else rx.sub(lambda m: f'<tg-emoji emoji-id="{mp[m.group(0)]}">{m.group(0)}</tg-emoji>', p) for p in parts)
+
 
 def open_kb(text=None, page=""):
     c = cfg()
