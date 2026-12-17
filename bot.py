@@ -366,7 +366,7 @@ try:
 except sqlite3.OperationalError:
     pass
 
-for _t, _c in (("inventory", "fee_deadline REAL"), ("inventory", "value INTEGER DEFAULT 0"), ("inventory", "fee_remind INTEGER DEFAULT 0"), ("ton_orders", "inv_id INTEGER")):
+for _t, _c in (("inventory", "fee_deadline REAL"), ("inventory", "value INTEGER DEFAULT 0"), ("inventory", "fee_remind INTEGER DEFAULT 0"), ("items", "fee_stars INTEGER DEFAULT 0"), ("ton_orders", "inv_id INTEGER")):
     try:
         db.execute(f"ALTER TABLE {_t} ADD COLUMN {_c}"); db.commit()
     except sqlite3.OperationalError:
@@ -478,6 +478,16 @@ if not meta_get("cases_since_v1"):        # do'st sharti: eski do'stlar hisobga 
     for _x in _k.get("list", []):
         _x.setdefault("since", time.time())
     _c["cases"] = _k; save_cfg(_c); meta_set("cases_since_v1", 1)
+
+if not meta_get("gift_fees_v1"):          # sovg'ani yechib olish narxi (⭐): nomiga qarab dastlabki qiymatlar (admin paneldan o'zgartiriladi)
+    _map = (("ayiq", 5), ("teddy", 5), ("olmos", 45), ("diamond", 45), ("raket", 45), ("rocket", 45), ("sovg'a qutisi", 10), ("podarka", 10),
+            ("kubok", 45), ("cup", 45), ("trophy", 45), ("sirli gift", 45))
+    for _it in qa("SELECT id, title, media, kind FROM items WHERE kind='gift' AND COALESCE(fee_stars,0)=0"):
+        _t = (_it["title"] or "").lower()
+        for _k, _v in _map:
+            if _k in _t:
+                db.execute("UPDATE items SET fee_stars=? WHERE id=?", (_v, _it["id"])); break
+    db.commit(); meta_set("gift_fees_v1", 1)
 
 if not meta_get("energy_h_mig"):        # eski «regen soniyasiga» o'rniga — 12 soatda to'liq tiklanish
     _c = deepcopy(cfg()); _c.pop("regen", None); _c["energy_hours"] = 12; save_cfg(_c); meta_set("energy_h_mig", 1)
@@ -684,7 +694,7 @@ def inline_file(path):
     return _inline_cache[key]
 
 def item_dict(r):
-    return {"id": r["id"], "title": r["title"], "kind": r["kind"], "media": r["media"], "rarity": r["rarity"],
+    return {"id": r["id"], "title": r["title"], "kind": r["kind"], "media": r["media"], "rarity": r["rarity"], "fee_stars": (r["fee_stars"] if "fee_stars" in r.keys() else 0) or 0,
             "data": inline_file(r["media"])}
 
 def state(uid, missing=None):
@@ -1639,6 +1649,7 @@ async def api_inventory(request):
     fee_on = bool(c.get("nft_fee_on") and c.get("ton_wallet") and c.get("nft_fee_ton"))
     return J(items=[{**item_dict(r), "inv": r["inv"], "status": r["status"], "source": r["source"],
                      "fee": c.get("nft_fee_ton") if fee_on and r["kind"] == "nft" else 0,
+                     "sfee": int(r["fee_stars"] or 0) if r["kind"] != "nft" else 0,
                      "deadline": int(r["fee_deadline"] * 1000) if r["fee_deadline"] else 0, "conv": nft_value(r)} for r in rows])
 
 def nft_value(r):
@@ -1707,6 +1718,11 @@ async def api_claim(request):
         return J(ok=True, fee=_fee_order(uid, inv))
     if not r or r["status"] != "own":
         raise ApiError("So'rov yuborib bo'lmaydi")
+    sfee = int(q1("SELECT fee_stars FROM items WHERE id=?", r["item_id"])["fee_stars"] or 0)
+    if sfee > 0 and not is_admin(uid):               # sovg'ani yechib olish — Telegram Stars bilan to'lanadi
+        link = await bot.create_invoice_link(title=f"{r['title']} — yechib olish", description="Sovg'ani Telegram hisobingizga yuborish uchun to'lov",
+                                             payload=f"claim:{uid}:{inv}:{sfee}", currency="XTR", prices=[LabeledPrice(label="Yechib olish", amount=sfee)])
+        return J(ok=True, link=link, stars=sfee)
     db.execute("UPDATE inventory SET status='requested' WHERE id=?", (inv,)); db.commit()
     u = get_user(uid)
     who = f"@{u['username']}" if u["username"] else f"<a href='tg://user?id={uid}'>{html.escape(u['name'] or '')}</a>"
@@ -2578,11 +2594,14 @@ async def api_admin_item(request):
     if b.get("delete"):
         db.execute("DELETE FROM items WHERE id=?", (_int(b["id"]),)); db.commit()
         return J(ok=True)
+    if b.get("set_fee") is not None and b.get("id"):
+        db.execute("UPDATE items SET fee_stars=? WHERE id=?", (_int(b["set_fee"], 0, 100000), _int(b["id"]))); db.commit()
+        return J(ok=True)
     title = str(b.get("title", "")).strip()[:80]
     if not title or not b.get("media"):
         raise ApiError("Nom va fayl kerak")
-    db.execute("INSERT INTO items(title,kind,media,rarity,created) VALUES(?,?,?,?,?)",
-               (title, "nft" if b.get("kind") == "nft" else "gift", str(b["media"]), str(b.get("rarity", ""))[:30], time.time()))
+    db.execute("INSERT INTO items(title,kind,media,rarity,created,fee_stars) VALUES(?,?,?,?,?,?)",
+               (title, "nft" if b.get("kind") == "nft" else "gift", str(b["media"]), str(b.get("rarity", ""))[:30], time.time(), _int(b.get("fee_stars") or 0, 0, 100000)))
     db.commit()
     return J(ok=True)
 
@@ -2991,6 +3010,24 @@ async def pre_checkout(q: PreCheckoutQuery):
 @router.message(F.successful_payment)
 async def paid(m: Message):
     sp = m.successful_payment
+    if sp.invoice_payload.startswith("claim:"):                      # sovg'ani yechib olish to'lovi
+        _, cuid, cinv, cstars = sp.invoice_payload.split(":")
+        try:
+            db.execute("INSERT INTO payments(charge_id,user_id,stars,coins,ts) VALUES(?,?,?,?,?)", (sp.telegram_payment_charge_id, int(cuid), int(cstars), 0, time.time()))
+        except sqlite3.IntegrityError:
+            return
+        iv = q1("SELECT v.*, i.title FROM inventory v JOIN items i ON i.id=v.item_id WHERE v.id=? AND v.user_id=?", int(cinv), int(cuid))
+        if iv and iv["status"] == "own":
+            db.execute("UPDATE inventory SET status='requested' WHERE id=?", (iv["id"],))
+        db.commit()
+        if iv:
+            u = get_user(int(cuid))
+            who = f"@{u['username']}" if u["username"] else f"<a href='tg://user?id={cuid}'>{html.escape(u['name'] or '')}</a>"
+            for a in all_admins():
+                try: await bot.send_message(a, f"📦 <b>Chiqarish so'rovi (⭐{cstars} to'langan ✅)</b>\n{who} (<code>{cuid}</code>)\n🎁 {html.escape(iv['title'])}\n\nBerib bo'lgach: Admin panel → So'rovlar → «Berildi»")
+                except Exception: pass
+            await m.answer(f"✅ To'lov qabul qilindi! <b>{html.escape(iv['title'])}</b> tez orada Telegram hisobingizga yuboriladi.", reply_markup=open_kb("🎒 Inventar", "profile"))
+        return
     if sp.invoice_payload.startswith("case:"):                       # Stars bilan sotib olingan keys
         _, cuid, cid, cstars = sp.invoice_payload.split(":")
         try:
