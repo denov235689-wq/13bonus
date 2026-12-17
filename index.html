@@ -1686,7 +1686,7 @@ function csOpenSheet(i) {
     <button class="btn wide cs-go" id="csGo" onclick="csGo()">🎁 ${c.kind === 'coins' ? L('cs_open') + ' · ' + fmt(c.price) : c.kind === 'stars' ? L('cs_open') + ' · ⭐ ' + c.stars : (k.ok ? L('cs_open') : '🔒 ' + L('cs_locked'))}</button>
     <div class="cs-sec">📦 ${L('cs_inside')}</div>
     <div class="cs-rw">${c.prizes.map(p => `<div class="cs-rc"><div class="pic">${p.t === 'coins' ? '<div class="pc"><i class="coin"></i></div>' : media(p.media, '🎁')}</div>${p.t === 'item' && p.val ? `<span class="val"><i class="coin sm"></i>${fmt(p.val)}</span>` : p.t === 'coins' ? `<span class="val"><i class="coin sm"></i>${fmt(p.n)}</span>` : ''}
-      <b>${p.t === 'coins' ? fmt(p.n) + ' UltraCoin' : esc(p.title)}</b><span class="cs-chip">${p.pct}%</span></div>`).join('')}</div>`;
+      <b>${p.t === 'coins' ? fmt(p.n) + ' UltraCoin' : esc(p.title)}</b><span class="cs-chip">${c.hide_odds ? 'Random' : p.pct + '%'}</span></div>`).join('')}</div>`;
   mountTgs($('csSheet')); $('csPop').classList.remove('hidden'); $('csSheet').scrollTop = 0;
   clearInterval(csDropT); csDropI = 0; if (c.drops?.length > 1) csDropT = setInterval(() => { csDropI++; const el = $('csDrop'); if (el) { el.innerHTML = csDropCard(c); mountTgs(el); } }, 3500);
 }
@@ -2657,7 +2657,7 @@ function kcRender() {
     <div class="g2"><label class="fld"><span>Nomi</span><input class="inp" data-kc="${i}" data-k="title" value="${esc(c.title)}"></label><label class="fld"><span>Belgi (yozuv)</span><input class="inp" data-kc="${i}" data-k="badge" value="${esc(c.badge || '')}"></label></div>
     <div class="g2"><label class="fld"><span>Turi</span><select class="inp" data-kc="${i}" data-k="kind" onchange="kcRead();kcRender()"><option value="free" ${c.kind === 'free' ? 'selected' : ''}>Bepul (shart bilan)</option><option value="coins" ${c.kind === 'coins' ? 'selected' : ''}>Tanga bilan</option><option value="stars" ${c.kind === 'stars' ? 'selected' : ''}>Stars bilan</option></select></label>
     ${c.kind === 'coins' ? `<label class="fld"><span>Narxi (UltraCoin)</span><input class="inp" type="number" data-kc="${i}" data-k="price" value="${c.price || 0}"></label>` : c.kind === 'stars' ? `<label class="fld"><span>Narxi (⭐)</span><input class="inp" type="number" data-kc="${i}" data-k="stars" value="${c.stars || 0}"></label>` : `<label class="fld"><span>Shart</span><select class="inp" data-kc="${i}" data-k="ctype"><option value="daily" ${c.cond?.type === 'daily' ? 'selected' : ''}>Kuniga 1 marta</option><option value="friends" ${c.cond?.type === 'friends' ? 'selected' : ''}>N ta do'st</option><option value="share" ${c.cond?.type === 'share' ? 'selected' : ''}>N marta ulashish</option><option value="sub" ${c.cond?.type === 'sub' ? 'selected' : ''}>Kanalga obuna</option></select></label>`}</div>
-    ${c.kind === 'free' ? `<div class="g2"><label class="fld"><span>N (do'st/ulashish soni)</span><input class="inp" type="number" data-kc="${i}" data-k="cn" value="${c.cond?.n || 1}"></label><label class="fld"><span>Kanal (@kanal, obuna sharti uchun)</span><input class="inp" data-kc="${i}" data-k="cch" value="${esc(c.cond?.channel || '')}"></label></div>` : ''}
+    ${c.kind === 'free' ? `<label class="row" style="margin:4px 0 8px;font-size:13px"><input type="checkbox" data-kc="${i}" data-k="hide_odds" ${c.hide_odds ? 'checked' : ''}> Sovrin ehtimollarini (%) yashirish — «Random» deb ko'rsatiladi (faqat bepul keyslar uchun)</label><div class="g2"><label class="fld"><span>N (do'st/ulashish soni)</span><input class="inp" type="number" data-kc="${i}" data-k="cn" value="${c.cond?.n || 1}"></label><label class="fld"><span>Kanal (@kanal, obuna sharti uchun)</span><input class="inp" data-kc="${i}" data-k="cch" value="${esc(c.cond?.channel || '')}"></label></div>` : ''}
     <div class="row" style="gap:8px;margin-bottom:8px"><div class="cs-img" style="width:64px;height:64px;font-size:30px;margin:0">${csImg(c)}</div>
       <label class="btn ghost sm file">🖼 Keys rasmi<input type="file" accept="image/*" onchange="kcImg(${i},this.files[0])"></label></div>
     <div style="font-weight:800;font-size:13px;margin:6px 0">Sovrinlar (og'irlik = tushish ehtimoli)</div>
@@ -2673,7 +2673,7 @@ function kcRead() {
     const c = A.config.cases.list[el.dataset.kc], k = el.dataset.k, v = el.value;
     if (el.dataset.p !== undefined) { const p = c.prizes[el.dataset.p]; if (k === 't') { if (p.t !== v) { p.t = v; if (v === 'coins') { p.n = 100; delete p.id; } else { p.id = 0; p.val = 0; delete p.n; } } } else p[k] = k === 'id' ? +v : +v || 0; }
     else if (k === 'ctype') { c.cond = c.cond || {}; c.cond.type = v; } else if (k === 'cn') { c.cond = c.cond || {}; c.cond.n = +v || 1; } else if (k === 'cch') { c.cond = c.cond || {}; c.cond.channel = v; }
-    else if (k === 'price' || k === 'stars') c[k] = +v || 0; else c[k] = v;
+    else if (k === 'hide_odds') c[k] = el.checked; else if (k === 'price' || k === 'stars') c[k] = +v || 0; else c[k] = v;
   });
   A.config.cases.public = $('kcPub').checked; return A.config.cases;
 }

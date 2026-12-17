@@ -116,11 +116,11 @@ DEFAULT_CONFIG = {
     "cases_post": {"on": True, "hour": 10},   # har kuni kanalga «bepul keys» posti (promo kanaliga)
     "cases": {"public": True, "list": [
         {"id": "daily", "title": "Kunlik keys", "badge": "BEPUL", "kind": "free", "cond": {"type": "daily", "n": 1}, "img": "assets/case_daily.jpg",
-         "prizes": [{"t": "coins", "n": 20, "w": 450}, {"t": "coins", "n": 50, "w": 300}, {"t": "coins", "n": 100, "w": 150}, {"t": "coins", "n": 300, "w": 80}, {"t": "coins", "n": 1000, "w": 20}]},
+         "prizes": [{"t": "coins", "n": 5, "w": 450}, {"t": "coins", "n": 10, "w": 300}, {"t": "coins", "n": 20, "w": 150}, {"t": "coins", "n": 50, "w": 80}, {"t": "coins", "n": 200, "w": 20}]},
         {"id": "friends", "title": "Do'st uchun keys", "badge": "3 DO'ST", "kind": "free", "cond": {"type": "friends", "n": 3}, "img": "assets/case_friends.jpg",
-         "prizes": [{"t": "coins", "n": 100, "w": 450}, {"t": "coins", "n": 300, "w": 300}, {"t": "coins", "n": 600, "w": 150}, {"t": "coins", "n": 1500, "w": 80}, {"t": "coins", "n": 5000, "w": 20}]},
+         "prizes": [{"t": "coins", "n": 30, "w": 450}, {"t": "coins", "n": 80, "w": 300}, {"t": "coins", "n": 150, "w": 150}, {"t": "coins", "n": 400, "w": 80}, {"t": "coins", "n": 1500, "w": 20}]},
         {"id": "share", "title": "Ulashish keysi", "badge": "3 ULASHISH", "kind": "free", "cond": {"type": "share", "n": 3}, "img": "assets/case_share.jpg",
-         "prizes": [{"t": "coins", "n": 50, "w": 450}, {"t": "coins", "n": 150, "w": 300}, {"t": "coins", "n": 300, "w": 150}, {"t": "coins", "n": 800, "w": 80}, {"t": "coins", "n": 3000, "w": 20}]},
+         "prizes": [{"t": "coins", "n": 15, "w": 450}, {"t": "coins", "n": 40, "w": 300}, {"t": "coins", "n": 80, "w": 150}, {"t": "coins", "n": 200, "w": 80}, {"t": "coins", "n": 800, "w": 20}]},
         {"id": "basic", "title": "Oddiy keys", "badge": "TANGA", "kind": "coins", "price": 500, "img": "assets/case_basic.jpg",
          "prizes": [{"t": "coins", "n": 100, "w": 450}, {"t": "coins", "n": 300, "w": 300}, {"t": "coins", "n": 500, "w": 140}, {"t": "coins", "n": 1000, "w": 80}, {"t": "coins", "n": 2500, "w": 25}, {"t": "coins", "n": 10000, "w": 5}]},
         {"id": "star", "title": "Premium keys", "badge": "STARS", "kind": "stars", "stars": 50, "img": "assets/case_star.jpg",
@@ -489,6 +489,17 @@ if not meta_get("gift_fees_v1"):          # sovg'ani yechib olish narxi (⭐): n
             if _k in _t:
                 db.execute("UPDATE items SET fee_stars=? WHERE id=?", (_v, _it["id"])); break
     db.commit(); meta_set("gift_fees_v1", 1)
+
+if not meta_get("free_cases_v2"):         # bepul keyslar juda saxiy edi: yutuqlar kamaytiriladi (faqat admin o'zgartirmagan bo'lsa)
+    _old = {"daily": [20, 50, 100, 300, 1000], "friends": [100, 300, 600, 1500, 5000], "share": [50, 150, 300, 800, 3000]}
+    _new = {"daily": [5, 10, 20, 50, 200], "friends": [30, 80, 150, 400, 1500], "share": [15, 40, 80, 200, 800]}
+    _c = deepcopy(cfg()); _k = _c.get("cases") or {}
+    for _x in _k.get("list", []):
+        _o = _old.get(_x.get("id"))
+        if _o and [p.get("n") for p in _x.get("prizes", []) if p.get("t") == "coins"] == _o and len(_x.get("prizes", [])) == len(_o):
+            for _p, _n in zip(_x["prizes"], _new[_x["id"]]):
+                _p["n"] = _n
+    _c["cases"] = _k; save_cfg(_c); meta_set("free_cases_v2", 1)
 
 if not meta_get("energy_h_mig"):        # eski «regen soniyasiga» o'rniga — 12 soatda to'liq tiklanish
     _c = deepcopy(cfg()); _c.pop("regen", None); _c["energy_hours"] = 12; save_cfg(_c); meta_set("energy_h_mig", 1)
@@ -1927,7 +1938,7 @@ def cases_info(uid):
     for cs in (cfg().get("cases") or {}).get("list", []):
         tot = sum(max(0, int(p.get("w", 0))) for p in cs.get("prizes", [])) or 1
         d = {"id": cs["id"], "title": cs.get("title", ""), "badge": cs.get("badge", ""), "kind": cs.get("kind", "coins"), "price": cs.get("price", 0),
-             "stars": cs.get("stars", 0), "img": cs.get("img", ""),
+             "stars": cs.get("stars", 0), "img": cs.get("img", ""), "hide_odds": bool(cs.get("hide_odds")) and cs.get("kind") == "free",
              "prizes": [{**_prize_view(p), "pct": round(max(0, int(p.get("w", 0))) * 100 / tot, 1)} for p in cs.get("prizes", [])],
              "drops": [{**_prize_view(json.loads(r["prize"])), "ts": int(r["ts"] * 1000)} for r in qa("SELECT prize, ts FROM case_opens WHERE case_id=? ORDER BY id DESC LIMIT 6", cs["id"])]}
         if cs.get("kind") == "free":
@@ -2519,7 +2530,7 @@ async def api_admin_save(request):
             lst.append({"id": re.sub(r"[^a-z0-9_]", "", str(x.get("id") or "").lower())[:20] or f"c{i}{int(time.time())%100000}",
                         "title": str(x.get("title") or "Keys")[:40], "badge": str(x.get("badge") or "")[:20], "kind": kind,
                         "price": _int(x.get("price") or 0), "stars": _int(x.get("stars") or 0, 0, 100000), "img": str(x.get("img") or "")[:200],
-                        "since": float(x.get("since") or time.time()),
+                        "since": float(x.get("since") or time.time()), "hide_odds": bool(x.get("hide_odds")) and kind == "free",
                         "cond": {"type": cond.get("type") if cond.get("type") in ("daily", "friends", "share", "sub") else "daily", "n": _int(cond.get("n") or 1, 1, 1000),
                                  "channel": str(cond.get("channel") or "").strip()[:80]} if kind == "free" else {},
                         "prizes": prizes})
