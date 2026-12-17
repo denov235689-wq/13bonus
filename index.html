@@ -1596,7 +1596,7 @@ async function tadsInit(wid) {
   if (!wid || tadsWid === wid || !window.tads?.ads) return;
   tadsWid = wid;
   try {
-    window.tadsCtl = await window.tads.ads.init({placement: /^\d+$/.test(wid) ? +wid : wid, type: 'FULLSCREEN_REWARDED',
+    window.tadsCtl = await window.tads.ads.init({placement: /^\d+$/.test(wid) ? +wid : wid, type: 'FULLSCREEN_REWARDED', debug: false,   // haqiqiy reklama (test emas)
       onShowReward: () => { const r = tadsWait; tadsWait = null; r?.res(); },
       onAdsNotFound: () => { const r = tadsWait; tadsWait = null; r?.rej(new Error(L('ad_none'))); }});
   } catch (e) { console.warn(e); tadsWid = ''; }
