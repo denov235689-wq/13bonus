@@ -1720,9 +1720,13 @@ async def api_claim(request):
     if not r or r["status"] != "own":
         raise ApiError("So'rov yuborib bo'lmaydi")
     sfee = int(q1("SELECT fee_stars FROM items WHERE id=?", r["item_id"])["fee_stars"] or 0)
-    if sfee > 0 and not is_admin(uid):               # sovg'ani yechib olish — Telegram Stars bilan to'lanadi
-        link = await bot.create_invoice_link(title=f"{r['title']} — yechib olish", description="Sovg'ani Telegram hisobingizga yuborish uchun to'lov",
-                                             payload=f"claim:{uid}:{inv}:{sfee}", currency="XTR", prices=[LabeledPrice(label="Yechib olish", amount=sfee)])
+    if sfee > 0:                                      # sovg'ani yechib olish — Telegram Stars bilan to'lanadi (adminlar ham, sinab ko'rish uchun)
+        try:
+            link = await bot.create_invoice_link(title=(f"{r['title']}")[:24] + " ⭐", description=f"{r['title']} — Telegram hisobingizga yuborish uchun to'lov"[:200],
+                                                 payload=f"claim:{uid}:{inv}:{sfee}", currency="XTR", prices=[LabeledPrice(label="Yechib olish", amount=sfee)])
+        except Exception as e:
+            log.warning("Yechib olish invoysi: %s", e)
+            raise ApiError("Stars to'lov oynasini ochib bo'lmadi, birozdan keyin urinib ko'ring")
         return J(ok=True, link=link, stars=sfee)
     db.execute("UPDATE inventory SET status='requested' WHERE id=?", (inv,)); db.commit()
     u = get_user(uid)
