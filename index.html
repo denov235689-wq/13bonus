@@ -2257,7 +2257,7 @@ function showTonOrder(o) {
   el.querySelector('.tp-box').innerHTML = `<button class="tp-x" onclick="tonClose()">✕</button>
     <div class="tp-title">💎 ${L('ton_title')}</div>
     <div class="tp-amt">${o.ton} <small>TON</small></div><div class="tp-get">${o.fee ? '🎁 ' + L('nft_fee_for') : '→ <i class="coin sm"></i> ' + fmt(o.coins) + ' UltraCoin'}</div>
-    ${tcUI?.connected ? `<button class="btn wide" style="margin-bottom:8px" onclick="tonConnectPay('${esc(o.wallet)}', ${Math.round(o.ton * 1e9)}, '${esc(o.comment)}')">💎 ${L('ton_wallet_pay')}</button>` : (tcUI ? `<button class="btn wide" style="margin-bottom:8px" onclick="tcUI.openModal()">🔗 ${L('ton_connect')}</button>` : '')}
+    ${tcUI?.connected ? `<button class="btn wide" style="margin-bottom:8px" onclick="tonConnectPay('${esc(o.wallet)}', ${o.nano || Math.round(o.ton * 1e9)}, '${esc(o.comment)}')">💎 ${L('ton_wallet_pay')}</button>` : (tcUI ? `<button class="btn wide" style="margin-bottom:8px" onclick="tcUI.openModal()">🔗 ${L('ton_connect')}</button>` : '')}
     <button class="btn ${tcUI ? 'ghost ' : ''}wide" onclick="openLink('${esc(o.tk)}')">💎 ${L('ton_open')}</button>
     <div class="tp-or">${L('ton_manual')}</div>
     <div class="tp-row"><span>${L('ton_addr')}</span><b>${esc(o.wallet.slice(0, 8))}…${esc(o.wallet.slice(-6))}</b><button onclick="copyText('${esc(o.wallet)}', '✓')">📋</button></div>

@@ -1662,13 +1662,13 @@ def _fee_order(uid, inv_id):
     c = cfg()
     o = q1("SELECT * FROM ton_orders WHERE inv_id=? AND status='pending' AND created>? ORDER BY id DESC LIMIT 1", inv_id, time.time() - 90000)
     if not o:
-        nano = int(round(float(c["nft_fee_ton"]) * 1e9))
+        nano = _unique_nano(int(round(float(c["nft_fee_ton"]) * 1e9)))
         code = "NF" + uuid.uuid4().hex[:10].upper()
-        db.execute("INSERT INTO ton_orders(user_id,coins,nano,ton,comment,created,inv_id) VALUES(?,?,?,?,?,?,?)", (uid, 0, nano, c["nft_fee_ton"], code, time.time(), inv_id))
+        db.execute("INSERT INTO ton_orders(user_id,coins,nano,ton,comment,created,inv_id) VALUES(?,?,?,?,?,?,?)", (uid, 0, nano, nano / 1e9, code, time.time(), inv_id))
         db.commit()
         o = q1("SELECT * FROM ton_orders WHERE comment=?", code)
     w, q = c["ton_wallet"], f"amount={o['nano']}&text={o['comment']}"
-    return {"id": o["id"], "wallet": w, "ton": o["ton"], "coins": 0, "comment": o["comment"], "fee": True,
+    return {"id": o["id"], "wallet": w, "ton": o["ton"], "nano": o["nano"], "coins": 0, "comment": o["comment"], "fee": True,
             "link": f"ton://transfer/{w}?{q}", "tk": f"https://app.tonkeeper.com/transfer/{w}?{q}"}
 
 async def nft_fee_notify(uid, inv_row, prefix="⏳"):
@@ -2106,6 +2106,16 @@ def _ton_get(url):
                 raise
             time.sleep(1.5 * (i + 1))
 
+def _unique_nano(base_nano):
+    """Har bir buyurtma summasiga kichik noyob qo'shimcha (nanoTON) qo'shiladi: izoh yo'qolsa ham to'lovni summasi bo'yicha aniqlash mumkin"""
+    import random
+    used = {r["nano"] for r in qa("SELECT nano FROM ton_orders WHERE status='pending' AND created>?", time.time() - 90000)}
+    for _ in range(200):
+        n = base_nano + random.randint(11, 9999)
+        if n not in used:
+            return n
+    return base_nano + random.randint(10000, 99999)
+
 async def api_ton_order(request):
     uid = await auth(request)
     c, b = cfg(), await body(request)
@@ -2115,11 +2125,11 @@ async def api_ton_order(request):
         raise ApiError("TON to'lovi yoqilmagan")
     p = packs[i]
     code = "UC" + uuid.uuid4().hex[:10].upper()
-    nano = int(round(float(p["ton"]) * 1e9))
-    cur = db.execute("INSERT INTO ton_orders(user_id,coins,nano,ton,comment,created) VALUES(?,?,?,?,?,?)", (uid, pack_coins(p, True), nano, p["ton"], code, time.time()))
+    nano = _unique_nano(int(round(float(p["ton"]) * 1e9)))
+    cur = db.execute("INSERT INTO ton_orders(user_id,coins,nano,ton,comment,created) VALUES(?,?,?,?,?,?)", (uid, pack_coins(p, True), nano, nano / 1e9, code, time.time()))
     db.commit()
     q = f"amount={nano}&text={code}"
-    return J(id=cur.lastrowid, wallet=w, ton=p["ton"], coins=pack_coins(p, True), comment=code,
+    return J(id=cur.lastrowid, wallet=w, ton=nano / 1e9, nano=nano, coins=pack_coins(p, True), comment=code,
              link=f"ton://transfer/{w}?{q}", tk=f"https://app.tonkeeper.com/transfer/{w}?{q}")
 
 async def api_ton_check(request):
@@ -2132,8 +2142,34 @@ async def api_ton_check(request):
         o = q1("SELECT * FROM ton_orders WHERE id=?", o["id"])
     return J(status=o["status"], state=state(uid) if o["status"] == "paid" else None)
 
+def _boc_text(b64):
+    """Oddiy (bir hujayrali) izoh BOC sini matnga aylantiradi: 32 nol bit + matn"""
+    try:
+        raw = base64.b64decode(b64)
+        if raw[:4] != bytes([0xb5, 0xee, 0x9c, 0x72]):
+            return ""
+        flags = raw[4]; size, off = flags & 7, raw[5]
+        pos = 6
+        cells = int.from_bytes(raw[pos:pos + size], "big"); pos += size
+        pos += size                                     # roots
+        pos += size                                     # absent
+        pos += off                                      # tot_cells_size
+        pos += size                                     # root index (roots=1)
+        d1, d2 = raw[pos], raw[pos + 1]; pos += 2
+        n = (d2 + 1) // 2
+        data = raw[pos:pos + n]
+        if len(data) >= 4 and data[:4] == b"\0\0\0\0":
+            return data[4:].decode("utf-8", "ignore").strip()
+    except Exception:
+        pass
+    return ""
+
 def _ton_text(m):
     t = (m.get("message") or "").strip()
+    if not t:
+        d0 = m.get("msg_data") or {}
+        if d0.get("body"):
+            t = _boc_text(d0["body"])
     if not t:
         d = m.get("msg_data") or {}
         if d.get("@type") == "msg.dataText" and d.get("text"):
@@ -2164,6 +2200,7 @@ async def ton_poll(report=False):
             log.warning("TON tekshiruvi: %s", e)
             return []
         by_code = {o["comment"]: o for o in pend}
+        by_nano = {o["nano"]: o for o in pend}
         rows = []
         for tx in data.get("result", []):
             m = tx.get("in_msg") or {}
@@ -2172,6 +2209,8 @@ async def ton_poll(report=False):
             code, val = _ton_text(m), int(m.get("value") or 0)
             h = (tx.get("transaction_id") or {}).get("hash", "")
             o = by_code.get(code)
+            if not o and val in by_nano:                        # izoh yo'q/xato bo'lsa — noyob summa bo'yicha aniqlash
+                o = by_nano[val]
             state_txt = "mos buyurtma yo'q"
             if o and val >= int(o["nano"] * 0.99):
                 cur = db.execute("UPDATE ton_orders SET status='paid', tx=?, paid=? WHERE id=? AND status='pending'", (h, time.time(), o["id"]))
