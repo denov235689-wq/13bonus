@@ -501,6 +501,12 @@ if not meta_get("free_cases_v2"):         # bepul keyslar juda saxiy edi: yutuql
                 _p["n"] = _n
     _c["cases"] = _k; save_cfg(_c); meta_set("free_cases_v2", 1)
 
+if not meta_get("odds_hidden_v1"):         # sovrin ehtimollari (%) hamma keysda yashiriladi («Random»); admin keysda qayta yoqishi mumkin
+    _c = deepcopy(cfg()); _k = _c.get("cases") or {}
+    for _x in _k.get("list", []):
+        _x["hide_odds"] = True
+    _c["cases"] = _k; save_cfg(_c); meta_set("odds_hidden_v1", 1)
+
 if not meta_get("energy_h_mig"):        # eski «regen soniyasiga» o'rniga — 12 soatda to'liq tiklanish
     _c = deepcopy(cfg()); _c.pop("regen", None); _c["energy_hours"] = 12; save_cfg(_c); meta_set("energy_h_mig", 1)
 if cfg().get("adsgram_task") == "task-65272" and not meta_get("adsgram_off"):   # Adsgram rad etdi — blokni o'chiramiz
@@ -1938,7 +1944,7 @@ def cases_info(uid):
     for cs in (cfg().get("cases") or {}).get("list", []):
         tot = sum(max(0, int(p.get("w", 0))) for p in cs.get("prizes", [])) or 1
         d = {"id": cs["id"], "title": cs.get("title", ""), "badge": cs.get("badge", ""), "kind": cs.get("kind", "coins"), "price": cs.get("price", 0),
-             "stars": cs.get("stars", 0), "img": cs.get("img", ""), "hide_odds": bool(cs.get("hide_odds")) and cs.get("kind") == "free",
+             "stars": cs.get("stars", 0), "img": cs.get("img", ""), "hide_odds": bool(cs.get("hide_odds")),
              "prizes": [{**_prize_view(p), "pct": round(max(0, int(p.get("w", 0))) * 100 / tot, 1)} for p in cs.get("prizes", [])],
              "drops": [{**_prize_view(json.loads(r["prize"])), "ts": int(r["ts"] * 1000)} for r in qa("SELECT prize, ts FROM case_opens WHERE case_id=? ORDER BY id DESC LIMIT 6", cs["id"])]}
         if cs.get("kind") == "free":
@@ -2530,7 +2536,7 @@ async def api_admin_save(request):
             lst.append({"id": re.sub(r"[^a-z0-9_]", "", str(x.get("id") or "").lower())[:20] or f"c{i}{int(time.time())%100000}",
                         "title": str(x.get("title") or "Keys")[:40], "badge": str(x.get("badge") or "")[:20], "kind": kind,
                         "price": _int(x.get("price") or 0), "stars": _int(x.get("stars") or 0, 0, 100000), "img": str(x.get("img") or "")[:200],
-                        "since": float(x.get("since") or time.time()), "hide_odds": bool(x.get("hide_odds")) and kind == "free",
+                        "since": float(x.get("since") or time.time()), "hide_odds": bool(x.get("hide_odds")),
                         "cond": {"type": cond.get("type") if cond.get("type") in ("daily", "friends", "share", "sub") else "daily", "n": _int(cond.get("n") or 1, 1, 1000),
                                  "channel": str(cond.get("channel") or "").strip()[:80]} if kind == "free" else {},
                         "prizes": prizes})
