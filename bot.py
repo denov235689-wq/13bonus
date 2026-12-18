@@ -128,7 +128,7 @@ DEFAULT_CONFIG = {
     ]},   # keyslar (admin paneldan tahrirlanadi; public=False — hozircha faqat adminlar ko'radi)
     "emoji_map": {"✅": "5474188835275417788", "👇🏻": "5278263456707942882", "👇": "5278263456707942882"},   # oddiy emoji → premium (custom) emoji ID; botning hamma xabarida almashtiriladi
     "gift_auto": True,      # sovg'a yechish to'langanda bot Telegram sovg'asini o'z Stars balansidan avtomatik yuboradi (sovg'aga gift_id biriktirilgan bo'lsa)
-    "gift_text": "🎁 UltraCoin botidan sovg'a! Siz ham o'ynang: t.me/{bot}",
+    "gift_text": "🎁 UltraCoin dan sovg'a! Vazifa bajaring, sovg'a yuting: t.me/{bot}",
     "ai_help": False,       # Yordam chatida AI (Claude) avtomatik javob beradi (ANTHROPIC_API_KEY kerak)
     "ai_model": "claude-haiku-5-5",
     "announce_on": True,   # auksion/konkurs yangiliklari kanalga avtomatik joylansin (promo_channel ga)
@@ -2578,6 +2578,8 @@ async def api_admin_save(request):
         c["cases_post"] = {"on": bool(b["cases_post"].get("on")), "hour": _int(b["cases_post"].get("hour") or 10, 0, 23)}
     if "emoji_map" in b and isinstance(b["emoji_map"], dict):
         c["emoji_map"] = {str(k)[:8]: str(v).strip() for k, v in b["emoji_map"].items() if str(k).strip() and str(v).strip().isdigit()}
+    if "gift_text" in b:
+        c["gift_text"] = str(b["gift_text"] or "").strip()[:128]
     if "nft_fee_ton" in b:
         c["nft_fee_ton"] = round(max(0.0, float(b["nft_fee_ton"] or 0)), 4)
     if "nft_convert_pct" in b:
