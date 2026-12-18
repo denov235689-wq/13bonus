@@ -2620,8 +2620,14 @@ function addTask() {
 /* gift / nft */
 function rItems() {
   $('aItems').innerHTML = A.items.map(i => `<div class="it"><div class="media">${media(i.media, '🎁', i.data)}</div><b>${esc(i.title)}</b>
-    <small>${i.kind === 'nft' ? '💎 NFT' : '🎁 Gift'} ${esc(i.rarity || '')}</small>${i.kind === 'nft' ? '' : `<button class="mini" style="width:100%;margin-top:6px;background:#facc15;color:#1a1300" onclick="setFee(${i.id},${i.fee_stars || 0})">⭐ Yechish: ${i.fee_stars || 0}</button>`}<button class="mini red" style="width:100%;margin-top:6px" onclick="delItem(${i.id})">O'chirish</button></div>`).join('') || '<div class="empty" style="grid-column:1/-1">Hali yo\'q</div>';
+    <small>${i.kind === 'nft' ? '💎 NFT' : '🎁 Gift'} ${esc(i.rarity || '')}</small>${i.kind === 'nft' ? '' : `<button class="mini" style="width:100%;margin-top:6px;background:#facc15;color:#1a1300" onclick="setFee(${i.id},${i.fee_stars || 0})">⭐ Yechish: ${i.fee_stars || 0}</button><button class="mini" style="width:100%;margin-top:4px;background:#38bdf8;color:#06222e" onclick="setGiftId(${i.id})">${i.gift_id ? '✅ TG gift ulangan' : '🔗 TG gift ulash'}</button>`}<button class="mini red" style="width:100%;margin-top:6px" onclick="delItem(${i.id})">O'chirish</button></div>`).join('') || '<div class="empty" style="grid-column:1/-1">Hali yo\'q</div>';
   mountTgs();
+}
+async function setGiftId(id) {
+  let g; try { g = (await api('/api/admin/item', {list_gifts: 1})).gifts; } catch (e) { return toast(e.message); }
+  const v = prompt('Telegram sovg\'asini tanlang (raqam). Bot yechib olish to\'langanda shuni o\'z Stars balansidan yuboradi. 0 — o\'chirish:\n' + g.map((x, i) => `${i + 1}) ${x.emoji} ⭐${x.stars}`).join('\n'));
+  if (v === null || isNaN(+v)) return;
+  try { await api('/api/admin/item', {id, set_gift_id: +v ? g[+v - 1].id : ''}); toast('Saqlandi ✓'); loadAdmin(); } catch (e) { toast(e.message); }
 }
 async function setFee(id, cur) {
   const v = prompt('Sovg\'ani yechib olish narxi (⭐ Stars). 0 — bepul:', cur); if (v === null || isNaN(+v)) return;
