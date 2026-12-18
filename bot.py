@@ -3121,7 +3121,25 @@ async def cmd_setphoto(m: Message):
 
 @router.pre_checkout_query()
 async def pre_checkout(q: PreCheckoutQuery):
-    await q.answer(ok=q.invoice_payload.startswith("buy:"))
+    """Stars to'lovi tasdig'i (10 soniya ichida javob berish shart): paket, keys va sovg'a yechish to'lovlari"""
+    pl, ok, msg = q.invoice_payload or "", False, None
+    try:
+        if pl.startswith("buy:"):
+            ok = True
+        elif pl.startswith("case:"):
+            ok = _case(pl.split(":")[2]) is not None
+            msg = None if ok else "Keys topilmadi"
+        elif pl.startswith("claim:"):
+            _, cuid, cinv, _s = pl.split(":")
+            r = q1("SELECT status FROM inventory WHERE id=? AND user_id=?", int(cinv), int(cuid))
+            ok = bool(r and r["status"] == "own")
+            msg = None if ok else "Bu sovg'a allaqachon so'ralgan"
+    except Exception:
+        ok, msg = False, "Xatolik, qayta urinib ko'ring"
+    if ok:
+        await q.answer(ok=True)
+    else:
+        await q.answer(ok=False, error_message=msg or "To'lovni qabul qilib bo'lmadi")
 
 @router.message(F.successful_payment)
 async def paid(m: Message):
