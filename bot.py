@@ -2201,6 +2201,39 @@ def _ton_text(m):
     return t
 
 _ton_lock = asyncio.Lock()
+def _ton_fetch(w):
+    """Hamyonga kelgan oxirgi kirimlar: avval toncenter, ishlamasa tonapi.io (zaxira). Qaytadi: [{hash, value, text}]"""
+    err = ""
+    try:
+        data = _ton_get(f"https://toncenter.com/api/v2/getTransactions?address={w}&limit=40&archival=false")
+        if not data.get("ok", True):
+            raise RuntimeError(str(data.get("error"))[:120])
+        out = []
+        for tx in data.get("result", []):
+            m = tx.get("in_msg") or {}
+            if m.get("source") and int(m.get("value") or 0) > 0:
+                out.append({"hash": (tx.get("transaction_id") or {}).get("hash", ""), "value": int(m.get("value") or 0), "text": _ton_text(m)})
+        return out, "toncenter"
+    except Exception as e:
+        err = f"toncenter: {str(e)[:100]}"
+    try:
+        req = urllib.request.Request(f"https://tonapi.io/v2/blockchain/accounts/{w}/transactions?limit=40", headers={"User-Agent": "ultracoin"})
+        with urllib.request.urlopen(req, timeout=25) as r:
+            data = json.loads(r.read())
+        out = []
+        for tx in data.get("transactions", []):
+            m = tx.get("in_msg") or {}
+            if not m.get("source") or int(m.get("value") or 0) <= 0 or tx.get("success") is False:
+                continue
+            txt = ((m.get("decoded_body") or {}).get("text") or "").strip() if m.get("decoded_op_name") == "text_comment" else ""
+            if not txt and m.get("raw_body"):
+                try: txt = _boc_text(base64.b64encode(bytes.fromhex(m["raw_body"])).decode())
+                except Exception: txt = ""
+            out.append({"hash": tx.get("hash", ""), "value": int(m["value"]), "text": txt})
+        return out, f"tonapi ({err})"
+    except Exception as e2:
+        raise RuntimeError(f"{err}; tonapi: {str(e2)[:100]}")
+
 async def ton_poll(report=False):
     """Hamyonga kelgan o'tkazmalarni tekshiradi: izoh (comment) buyurtma kodi bilan mos va summa yetarli bo'lsa — tanga beriladi.
     Mos kelmagan kirimlar (izoh yo'q/xato, summa kam, ikki marta to'langan) adminlarga bir marta xabar qilinadi."""
@@ -2216,19 +2249,17 @@ async def ton_poll(report=False):
                 return []
         meta_set("ton_last_scan", time.time())
         try:
-            data = await asyncio.to_thread(_ton_get, f"https://toncenter.com/api/v2/getTransactions?address={w}&limit=40&archival=false")
+            items, src = await asyncio.to_thread(_ton_fetch, w)
+            meta_set("ton_last", f"{datetime.now(TZ).strftime('%d.%m %H:%M')} ✅ {src}, {len(items)} ta kirim")
         except Exception as e:
             log.warning("TON tekshiruvi: %s", e)
+            meta_set("ton_last", f"{datetime.now(TZ).strftime('%d.%m %H:%M')} ❌ {e}")
             return []
         by_code = {o["comment"]: o for o in pend}
         by_nano = {o["nano"]: o for o in pend}
         rows = []
-        for tx in data.get("result", []):
-            m = tx.get("in_msg") or {}
-            if not m.get("source") or int(m.get("value") or 0) <= 0:
-                continue
-            code, val = _ton_text(m), int(m.get("value") or 0)
-            h = (tx.get("transaction_id") or {}).get("hash", "")
+        for it in items:
+            code, val, h = it["text"], it["value"], it["hash"]
             o = by_code.get(code)
             if not o and val in by_nano:                        # izoh yo'q/xato bo'lsa — noyob summa bo'yicha aniqlash
                 o = by_nano[val]
@@ -3366,7 +3397,7 @@ async def cmd_ton(m: Message):
     rows = await ton_poll(report=True)
     pend = q1("SELECT COUNT(*) c FROM ton_orders WHERE status='pending'")["c"]
     paid = q1("SELECT COUNT(*) c FROM ton_orders WHERE status='paid'")["c"]
-    txt = f"💎 TON: kutilayotgan buyurtma {pend}, to'langan {paid}\n\n" + ("\n".join(f"{v / 1e9:g} TON · <code>{html.escape(c or '—')}</code> · {st}" for _, v, c, st in rows[:12]) or "Oxirgi kirimlar topilmadi (yoki toncenter javob bermadi).")
+    txt = f"💎 TON: kutilayotgan buyurtma {pend}, to'langan {paid}\n🔎 Oxirgi tekshiruv: {html.escape(str(meta_get('ton_last') or 'hali yo`q'))}\n\n" + ("\n".join(f"{v / 1e9:g} TON · <code>{html.escape(c or '—')}</code> · {st}" for _, v, c, st in rows[:12]) or "Oxirgi kirimlar topilmadi (yoki toncenter javob bermadi).")
     await m.answer(txt)
 
 def _has_custom_emoji(m: Message):
