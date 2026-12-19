@@ -1742,7 +1742,7 @@ function crDraw() {
   const cv = $('crCv'), r = CRS; if (!cv || !r) return; const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
   if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; } const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
   const m = crMultNow(), t = r.phase === 'run' ? Math.max(0, (crSrvNow() - r.start) / 1000) : r.phase === 'crashed' ? Math.log(Math.max(1, r.crash)) / r.k : 0;
-  const tmax = Math.max(6, t * 1.2), ymax = Math.max(2, m * 1.25), px = tt => 14 + (tt / tmax) * (W - 40), py = mm => H - 18 - ((mm - 1) / (ymax - 1)) * (H - 70);
+  const tmax = Math.max(6, t * 1.2), ymax = Math.max(2, m * 1.25), px = tt => W * 0.46 + (tt / tmax) * (W * 0.44), py = mm => H * 0.62 - ((mm - 1) / (ymax - 1)) * (H * 0.46);   // raketa raund boshida o'rtada, keyin yuqoriga-o'ngga suzadi
   x.strokeStyle = 'rgba(255,255,255,.06)'; x.lineWidth = 1; for (let i = 1; i < 5; i++) { x.beginPath(); x.moveTo(0, H - 18 - i * (H - 70) / 4); x.lineTo(W, H - 18 - i * (H - 70) / 4); x.stroke(); }
   const col = r.phase === 'crashed' ? '#ef4444' : m < 2 ? '#60a5fa' : m < 5 ? '#a78bfa' : '#f472b6';
   let ex = px(0), ey = py(1);
@@ -1750,7 +1750,7 @@ function crDraw() {
   const ro = $('crRocket'), ang = t > 0 ? Math.atan2(py(Math.exp(r.k * (t + 0.05))) - ey, px(t + 0.05) - ex) : -0.5;
   const stage = r.phase === 'bet' ? 0 : CR_STAGES.filter(v => m >= v).length, model = crPick(r.round, stage);
   if (model !== crModel) { crModel = model; $('crTgs').innerHTML = `<div class="tgs" style="width:100%;height:100%" data-tgs="assets/crash/rocket${model + 1}.tgs"></div>`; mountTgs($('crTgs')); }
-  if (t <= 0) { ex = 58; ey = H - 52; } ro.style.left = ex + 'px'; ro.style.top = ey + 'px'; ro.style.transform = `translate(-50%,-50%) rotate(${ang * 180 / Math.PI - CR_BASE[model]}deg)`;
+  const sc = 1.45 - 0.45 * Math.min(1, t / 2.5), rot = t > 0 ? ang * 180 / Math.PI - CR_BASE[model] : 0; ro.style.left = ex + 'px'; ro.style.top = ey + 'px'; ro.style.transform = `translate(-50%,-50%) rotate(${rot}deg) scale(${sc})`;
   $('crTgs').style.display = r.phase === 'crashed' ? 'none' : ''; $('crBoom').style.display = r.phase === 'crashed' ? 'block' : 'none';
   const mu = $('crMult'); mu.classList.toggle('crash', r.phase === 'crashed');
   if (r.phase === 'bet') { const left = Math.max(0, Math.ceil((r.bet_end - crSrvNow()) / 1000)); mu.textContent = left + ''; $('crMsg').textContent = 'Stavka vaqti — ' + left + ' soniya'; }
