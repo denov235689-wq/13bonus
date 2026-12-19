@@ -529,6 +529,9 @@ if not meta_get("small_packs_v1"):        # kichik paketlar: birinchi marta sina
             _pk.append({"stars": _st, "ton": _ton, "coins": _co, "bonus": 0})
     _c["stars_packs"] = sorted(_pk, key=lambda x: x["stars"]); save_cfg(_c); meta_set("small_packs_v1", 1)
 
+if not meta_get("crash_public_v1"):       # Crash hammaga ochiladi
+    _c = deepcopy(cfg()); _k = dict(_c.get("crash") or {}); _k["public"] = True; _c["crash"] = _k; save_cfg(_c); meta_set("crash_public_v1", 1)
+
 if not meta_get("energy_h_mig"):        # eski «regen soniyasiga» o'rniga — 12 soatda to'liq tiklanish
     _c = deepcopy(cfg()); _c.pop("regen", None); _c["energy_hours"] = 12; save_cfg(_c); meta_set("energy_h_mig", 1)
 if cfg().get("adsgram_task") == "task-65272" and not meta_get("adsgram_off"):   # Adsgram rad etdi — blokni o'chiramiz
@@ -2196,6 +2199,25 @@ async def api_crash_cash(request):
     win = cr_cash(uid, cr_mult(t))
     return J(ok=True, win=win, **cr_state(uid), bal=get_user(uid)["bal"])
 
+CRASH_POST = ("🚀 <b>CRASH o'yini ochildi!</b>\n\n"
+              "Raketa uchadi, ko'paytma o'sadi — ✅ <b>raketa portlashidan oldin yechib oling</b> va stavkangizni ko'paytiring!\n\n"
+              "✅ Hamma o'yinchi bir raundda birga o'ynaydi\n"
+              "✅ Stavka — 5 dan 5 000 UltraCoin gacha\n"
+              "✅ Avto yechish: 2x, 5x yoki 10x da o'zi yechadi\n"
+              "✅ Adolatli: har raund natijasi oldindan shifrlangan (hash) va tekshiriladi\n\n"
+              "⚠️ O'yin ko'ngil ochish uchun. Faqat yo'qotishga tayyor bo'lgan miqdorda o'ynang.\n\n"
+              "👇 Hoziroq sinab ko'ring")
+
+async def api_admin_announce(request):
+    await admin_auth(request)
+    b = await body(request)
+    if b.get("kind") == "crash":
+        if not norm_channel(cfg().get("promo_channel")):
+            raise ApiError("Promo kanali kiritilmagan (Admin → Promo)")
+        await announce(CRASH_POST, None, "crash", "🚀 O'ynash")
+        return J(ok=True)
+    raise ApiError("Noma'lum")
+
 async def api_admin_notes(request):
     uid = await admin_auth(request)
     if request.method == "GET":
@@ -3201,7 +3223,7 @@ def make_app():
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),
                     ("/api/admin/request", api_admin_request), ("/api/admin/check-channel", api_admin_check_channel),
-                    ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post), ("/api/help", api_help_send), ("/api/admin/help", api_admin_help), ("/api/case/open", api_case_open), ("/api/crash/bet", api_crash_bet), ("/api/crash/cash", api_crash_cash), ("/api/crash/cancel", api_crash_cancel), ("/api/admin/notes", api_admin_notes), ("/api/case/buy", api_case_buy), ("/api/case/last", api_case_last)):
+                    ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post), ("/api/help", api_help_send), ("/api/admin/help", api_admin_help), ("/api/case/open", api_case_open), ("/api/crash/bet", api_crash_bet), ("/api/admin/announce", api_admin_announce), ("/api/crash/cash", api_crash_cash), ("/api/crash/cancel", api_crash_cancel), ("/api/admin/notes", api_admin_notes), ("/api/case/buy", api_case_buy), ("/api/case/last", api_case_last)):
         r.add_post(path, h)
     for path, h in (("/api/top", api_top), ("/api/inventory", api_inventory), ("/api/auctions", api_auctions),
                     ("/api/admin", api_admin_get), ("/api/bigwins", api_bigwins), ("/api/admin/users", api_admin_users), ("/api/admin/refs", api_admin_refs), ("/api/crash/state", api_crash_state), ("/api/admin/notes", api_admin_notes), ("/api/help", api_help_get), ("/api/admin/help", api_admin_help), ("/api/admin/winners", api_admin_winners)):

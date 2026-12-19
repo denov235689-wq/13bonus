@@ -1280,6 +1280,7 @@ body.aucmode::before,body.aucmode .aurora,body.aucmode .snow{display:none!import
         <label class="fld" style="margin:6px 0 0"><span>Road qaytim foizi (RTP %, past = qiyinroq)</span><input class="inp" type="number" id="gRoadRtp"></label>
         <div style="font-weight:800;font-size:14px;margin:12px 0 6px">🚀 Crash o'yini</div>
         <label class="row" style="margin-bottom:6px"><input type="checkbox" id="gCrPub"> Hamma ko'rsin (o'chiq — faqat adminlar)</label>
+        <button class="btn ghost wide" style="margin-bottom:8px" onclick="announceCrash()">📣 Crash e'lonini kanalga yuborish (1 marta)</button>
         <div class="g2"><label class="fld"><span>Uy ustunligi (%) — 10 = qaytim 90%</span><input class="inp" type="number" id="gCrEdge"></label><label class="fld"><span>Stavka vaqti (soniya)</span><input class="inp" type="number" id="gCrSecs"></label>
         <label class="fld"><span>Eng kam stavka</span><input class="inp" type="number" id="gCrMin"></label><label class="fld"><span>Eng katta stavka</span><input class="inp" type="number" id="gCrMax"></label></div>
       </div>
@@ -2633,7 +2634,7 @@ async function load(manual) {
   await new Promise(r => setTimeout(r, Math.max(0, sec * 1000 - (Date.now() - t0))));
   $('intro').classList.add('hidden'); booted = true;
   const h = location.hash.slice(1);
-  go(['top', 'home'].includes(h) ? 'home' : (h === 'admin' && S.is_admin) ? 'admin' : ['auction', 'profile', 'tasks', 'tap', 'game', 'games', 'road'].includes(h) ? h : 'home');
+  go(['top', 'home'].includes(h) ? 'home' : (h === 'admin' && S.is_admin) ? 'admin' : ['auction', 'profile', 'tasks', 'tap', 'game', 'games', 'road'].includes(h) ? h : (h === 'crash' && S.crash) ? 'crash' : (h === 'cases' && S.cases) ? 'cases' : 'home');
 })();
 setInterval(tick, 1000);
 setInterval(flushTaps, 2000);
@@ -2959,6 +2960,10 @@ async function extendAu(id) {
     if (!/so'rab olgan/.test(e.message) || !confirm('G\'olib sovg\'ani allaqachon so\'ragan. Baribir qayta ochilsinmi? (sovg\'a g\'olibdan olinadi, auksion tugagach yangi g\'olibga beriladi)')) return toast(e.message);
     try { await api('/api/admin/auction', {extend: id, hours: +v, force: 1}); toast('Bajarildi ✓'); loadAdmin(); } catch (e2) { toast(e2.message); }
   }
+}
+async function announceCrash() {
+  if (!confirm('Crash e\'loni promo kanaliga yuborilsinmi? (Bir marta bosing — qayta bosilsa, yana yuboriladi)')) return;
+  try { await api('/api/admin/announce', {kind: 'crash'}); toast('Kanalga yuborildi ✓'); } catch (e) { toast(e.message); }
 }
 async function addAuction() {
   try { await api('/api/admin/auction', {item_id: $('auItem').value, start: $('auStart').value, step: $('auStep').value, hours: $('auHours').value}); toast('Auksion boshlandi ✓'); loadAdmin(); }
