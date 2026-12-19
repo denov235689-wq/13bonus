@@ -1279,7 +1279,7 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
 <nav class="nav">
   <button class="on" data-p="home"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg><span data-i="nav_home"></span></button>
   <button data-p="tasks"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/></svg><span data-i="nav_tasks"></span></button>
-  <button class="mid" data-p="tap"><div class="c" data-slot="navcoin" data-fb="U"></div></button>
+  <button class="mid hidden" data-p="cases" id="navCases"><div class="c" style="background:#0b0f0c url(assets/case_chest.jpg) center/cover no-repeat;border:2px solid rgba(250,204,21,.7);box-shadow:0 6px 18px rgba(250,204,21,.35)"></div><span>Keys</span></button>
   <button data-p="games"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a4 4 0 0 1 4 4v1.5a3.5 3.5 0 0 1-6.3 2.1L14 15h-4l-.7.6A3.5 3.5 0 0 1 3 13.5V12a4 4 0 0 1 4-4z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="16" cy="11.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".6" fill="currentColor"/></svg><span data-i="nav_games"></span></button>
   <button data-p="auction"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 4 6 6-3 3-6-6z"/><path d="m11 7-6.5 6.5a2 2 0 0 0 2.8 2.8L14 10"/><path d="M13 20h8"/></svg><span data-i="nav_auction"></span></button>
   <button data-p="profile"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span data-i="nav_profile"></span></button>
@@ -1673,7 +1673,7 @@ function csBtn(c) {
   return `<span class="cs-btn off">⏳ ${Math.floor(k.left / 3600)}${L('t_h')} ${Math.floor(k.left % 3600 / 60)}${L('t_m')}</span>`;
 }
 function renderCases() {
-  const cs = S?.cases; $('gcCases').classList.toggle('hidden', !cs);
+  const cs = S?.cases; $('gcCases').classList.toggle('hidden', !cs); $('navCases').classList.toggle('hidden', !cs);
   if (page !== 'cases' || !cs) return;
   $('csBal').textContent = fmt(S.bal); $('csAdm').classList.toggle('hidden', cs.public);
   $('csGrid').innerHTML = cs.list.map((c, i) => `<div class="cs-tile" onclick="csOpenSheet(${i})"><span class="cs-badge">${esc(c.badge || (c.kind === 'free' ? 'FREE' : ''))}</span>
@@ -2450,7 +2450,7 @@ function go(p, anchor) {
   page = p;
   [...($('p-' + p)?.children || [])].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 10)));
   document.querySelectorAll('.page').forEach(x => x.classList.toggle('on', x.id === 'p-' + p));
-  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.p === (p === 'admin' ? 'profile' : p === 'game' || p === 'road' || p === 'cases' ? 'games' : p)));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.p === (p === 'admin' ? 'profile' : p === 'game' || p === 'road' ? 'games' : p)));
   if (p === 'home') renderLB();
   if (p === 'tasks' && S) { renderAdTask(); renderAdWatch(); }
   if (p === 'games') { renderGames(); loadBigWins(); }
