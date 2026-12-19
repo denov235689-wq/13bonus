@@ -691,6 +691,19 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
 .cs-roll::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1px;background:#8b5cf6;box-shadow:0 0 10px #8b5cf6;z-index:3}
 .cs-strip{display:flex;gap:8px;padding:8px;height:100%;will-change:transform}.cs-it{flex:none;width:88px;height:88px;border-radius:14px;background:linear-gradient(180deg,#fcd34d,#e8a63a);color:#1a1300;display:grid;place-items:center;font:800 13px Montserrat;text-align:center;overflow:hidden}.cs-it .media{width:70px;height:70px;font-size:30px}
 .cs-it.win{outline:3px solid #8b5cf6}
+body.crashmode{background:#0b0d14}body.crashmode::before,body.crashmode .aurora,body.crashmode .snow{display:none!important}
+.cr-hist{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}.cr-hist::-webkit-scrollbar{display:none}
+.cr-chip{flex:none;padding:5px 10px;border-radius:12px;font:800 12px Montserrat;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06)}
+.cr-chip.lo{color:#fca5a5;border-color:rgba(248,113,113,.5)}.cr-chip.mid{color:#86efac;border-color:rgba(74,222,128,.5)}.cr-chip.hi{color:#c4b5fd;border-color:rgba(167,139,250,.6)}
+.cr-scene{position:relative;height:230px;border-radius:22px;background:linear-gradient(180deg,#121526,#0b0d14);border:1px solid rgba(255,255,255,.08);overflow:hidden;margin-bottom:10px}
+.cr-scene canvas{position:absolute;inset:0;width:100%;height:100%}
+.cr-rocket{position:absolute;font-size:38px;transform:translate(-50%,-50%);will-change:left,top,transform;pointer-events:none;filter:drop-shadow(0 0 12px rgba(236,72,153,.7))}
+.cr-mult{position:absolute;left:0;right:0;top:34px;text-align:center;font:900 46px Montserrat;color:#fff;text-shadow:0 0 22px rgba(139,92,246,.6);pointer-events:none}
+.cr-mult.crash{color:#f87171;text-shadow:0 0 22px rgba(248,113,113,.7)}
+.cr-msg{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:800;font-size:13px;color:#94a3b8}
+.cr-ctl{margin-bottom:10px}.cr-btn-go{background:linear-gradient(180deg,#22c55e,#16a34a)!important;color:#fff!important}
+.cr-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;background:rgba(255,255,255,.05);margin-bottom:6px;font-size:13px}.cr-row.me{outline:1px solid rgba(250,204,21,.5)}.cr-row.won{background:rgba(34,197,94,.14)}.cr-row.lost{background:rgba(239,68,68,.10)}
+.cr-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cr-row b{white-space:nowrap}
 .en-list{list-style:none;text-align:left;font-size:13px;line-height:1.7;margin:0 0 14px;color:var(--text)}
 .en-row{display:flex;justify-content:space-between;align-items:center;font-weight:800}.en-row b{font:900 18px 'Montserrat';color:var(--gold)}
 .en-arrow{text-align:center;font-size:20px;margin:2px 0;color:#86efac}
@@ -854,6 +867,11 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
         <span class="gc-new">NEW</span>
         <button class="gc-play"><span data-i="play"></span></button>
       </div>
+      <div class="gcard hidden" id="gcCrash" onclick="go('crash')">
+        <div class="gc-img" style="background:radial-gradient(circle at 60% 35%,#7f1d3a,#0b0b14 70%);display:grid;place-items:center;font-size:88px">🚀</div>
+        <span class="gc-new">CRASH</span>
+        <button class="gc-play"><span data-i="play"></span></button>
+      </div>
       <div class="gcard hidden" id="gcCases" onclick="go('cases')">
         <div class="gc-img" id="gcImgCases" style="background:#000 url(assets/case_chest.jpg) center/cover no-repeat"></div>
         <span class="gc-new">KEYS</span>
@@ -862,6 +880,22 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
     </div>
     <div class="sec">🔥 <span data-i="bigwins"></span></div>
     <div class="card bw" id="bigWins"><div class="empty dim" data-i="bw_empty"></div></div>
+  </section>
+
+  <!-- CRASH -->
+  <section class="page" id="p-crash">
+    <div class="rd-top"><button class="g-back" onclick="go('games')">‹ <span data-i="back"></span></button>
+      <div class="rd-title">CRASH <span>🚀</span></div><div class="pill rd-bal"><i class="coin"></i><span id="crBal">0</span></div></div>
+    <div class="cr-hist" id="crHist"></div>
+    <div class="cr-scene" id="crScene"><canvas id="crCv"></canvas><div class="cr-rocket" id="crRocket">🚀</div><div class="cr-mult" id="crMult">1.00x</div><div class="cr-msg" id="crMsg"></div></div>
+    <div class="card cr-ctl">
+      <div class="row" style="gap:8px"><input class="inp" type="number" id="crAmt" value="50" inputmode="numeric" style="flex:1"><button class="mini" onclick="crAmtSet(0.5)">½</button><button class="mini" onclick="crAmtSet(2)">×2</button><button class="mini" onclick="crAmtSet('max')">MAX</button></div>
+      <div class="row" style="gap:8px;margin:8px 0"><span class="dim" style="font-size:12px;white-space:nowrap">Avto yechish ×</span><input class="inp" type="number" step="0.1" id="crAuto" placeholder="o'chiq" style="flex:1"></div>
+      <button class="btn wide" id="crBtn" onclick="crAction()">—</button>
+    </div>
+    <div class="sec">👥 <span id="crBetsT">Stavkalar</span></div>
+    <div class="card" id="crBets"></div>
+    <div class="hint" id="crHash" style="word-break:break-all"></div>
   </section>
 
   <!-- KEYSLAR -->
@@ -1213,6 +1247,10 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
         <label class="row" style="margin-bottom:8px;font-weight:800;font-size:14px"><input type="checkbox" id="gRoadOn"> 🦫 Ultra Road o'yini (stavkali)</label>
         <label class="fld" style="margin:0"><span>Eng katta stavka (UltraCoin)</span><input class="inp" type="number" id="gRoadMax"></label>
         <label class="fld" style="margin:6px 0 0"><span>Road qaytim foizi (RTP %, past = qiyinroq)</span><input class="inp" type="number" id="gRoadRtp"></label>
+        <div style="font-weight:800;font-size:14px;margin:12px 0 6px">🚀 Crash o'yini</div>
+        <label class="row" style="margin-bottom:6px"><input type="checkbox" id="gCrPub"> Hamma ko'rsin (o'chiq — faqat adminlar)</label>
+        <div class="g2"><label class="fld"><span>Uy ustunligi (%) — 10 = qaytim 90%</span><input class="inp" type="number" id="gCrEdge"></label><label class="fld"><span>Stavka vaqti (soniya)</span><input class="inp" type="number" id="gCrSecs"></label>
+        <label class="fld"><span>Eng kam stavka</span><input class="inp" type="number" id="gCrMin"></label><label class="fld"><span>Eng katta stavka</span><input class="inp" type="number" id="gCrMax"></label></div>
       </div>
       <label class="fld"><span>🎨 Dizayn</span><select class="inp" id="gTheme"><option value="aurora">✨ Aurora (yangi)</option><option value="classic">Klassik</option></select></label>
       <div class="card" style="background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);margin-bottom:12px">
@@ -1660,6 +1698,51 @@ async function buyBonus() {
   try { const r = await api('/api/buy_bonus', {}); setState(r.state); await fsBig(r.fs); } catch (e) { toast(e.message); }
   $('usBuy').disabled = false;
 }
+/* ===== CRASH ===== */
+let CRS = null, crOff = 0, crPollT = null, crRaf = 0, crBusy = false;
+async function crFetch() { try { crApply(await api('/api/crash/state')); } catch (e) { if (page === 'crash') { crStop(); toast(e.message); go('games'); } } }
+function crStart() { crStop(); crFetch(); crPollT = setInterval(crFetch, CRS?.phase === 'run' ? 350 : 600); const loop = () => { crDraw(); crRaf = requestAnimationFrame(loop); }; crRaf = requestAnimationFrame(loop); }
+function crStop() { clearInterval(crPollT); cancelAnimationFrame(crRaf); crPollT = null; }
+function crSrvNow() { return Date.now() + crOff; }
+function crMultNow() { if (!CRS) return 1; if (CRS.phase === 'crashed') return CRS.crash; if (CRS.phase !== 'run') return 1; return Math.exp(CRS.k * Math.max(0, crSrvNow() - CRS.start) / 1000); }
+function crApply(r) {
+  const prev = CRS?.phase; CRS = r; crOff = r.now - Date.now(); if (r.bal != null) S.bal = r.bal; $('crBal').textContent = fmt(S.bal);
+  if (prev !== r.phase) { clearInterval(crPollT); crPollT = setInterval(crFetch, r.phase === 'run' ? 350 : 600); if (r.phase === 'crashed') haptic('heavy'); }
+  $('crHist').innerHTML = r.hist.map(x => `<span class="cr-chip ${x < 2 ? 'lo' : x < 5 ? 'mid' : 'hi'}">${x.toFixed(2)}x</span>`).join('');
+  $('crBets').innerHTML = r.bets.length ? r.bets.map(b => `<div class="cr-row ${b.me ? 'me' : ''} ${b.cash ? 'won' : r.phase === 'crashed' ? 'lost' : ''}"><span class="nm">${esc(b.name)}${b.me ? ' (siz)' : ''}</span><span class="dim"><i class="coin sm"></i> ${fmt(b.amount)}</span><b>${b.cash ? '×' + b.cash.toFixed(2) + ' · +' + fmt(b.win) : r.phase === 'crashed' ? '💥' : '…'}</b></div>`).join('') : '<div class="empty dim" style="padding:12px">Hali stavka yo\'q</div>';
+  $('crHash').textContent = r.phase === 'crashed' ? `Adolat: seed ${r.seed} · sha256(seed:${r.crash.toFixed(2)}) = ${r.hash}` : `Raund #${r.round} · adolat kodi (hash): ${r.hash}`;
+  crBtn();
+}
+function crBtn() {
+  const b = $('crBtn'), r = CRS; if (!r) return; b.classList.remove('cr-btn-go'); b.disabled = false;
+  if (r.phase === 'bet') { if (r.me) { b.textContent = '✓ Stavka qo\'yildi: ' + fmt(r.me.amount); b.disabled = true; } else b.textContent = '🚀 Stavka qo\'yish'; }
+  else if (r.phase === 'run') { if (r.me && !r.me.cash) { b.classList.add('cr-btn-go'); b.textContent = '💰 Yechib olish +' + fmt(Math.floor(r.me.amount * crMultNow())); } else if (r.me) { b.textContent = '✅ Yutdingiz +' + fmt(r.me.win); b.disabled = true; } else { b.textContent = 'Keyingi raundni kuting'; b.disabled = true; } }
+  else { b.textContent = r.me && !r.me.cash ? '💥 Yutqazdingiz' : 'Keyingi raund…'; b.disabled = true; }
+}
+function crAmtSet(k) { const v = +$('crAmt').value || 0; $('crAmt').value = k === 'max' ? Math.min(S.bal, CRS?.max || 5000) : Math.max(CRS?.min || 1, Math.min(CRS?.max || 5000, Math.floor(v * k))); }
+async function crAction() {
+  if (crBusy || !CRS) return; crBusy = true;
+  try {
+    if (CRS.phase === 'bet' && !CRS.me) { const r = await api('/api/crash/bet', {amount: +$('crAmt').value, auto: +$('crAuto').value || 0}); haptic('medium'); crApply(r); }
+    else if (CRS.phase === 'run' && CRS.me && !CRS.me.cash) { const r = await api('/api/crash/cash', {}); toast('+' + fmt(r.win)); confetti(80); haptic('heavy'); crApply(r); }
+  } catch (e) { toast(e.message); crFetch(); }
+  crBusy = false;
+}
+function crDraw() {
+  const cv = $('crCv'), r = CRS; if (!cv || !r) return; const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; } const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  const m = crMultNow(), t = r.phase === 'run' ? Math.max(0, (crSrvNow() - r.start) / 1000) : r.phase === 'crashed' ? Math.log(Math.max(1, r.crash)) / r.k : 0;
+  const tmax = Math.max(6, t * 1.2), ymax = Math.max(2, m * 1.25), px = tt => 14 + (tt / tmax) * (W - 40), py = mm => H - 18 - ((mm - 1) / (ymax - 1)) * (H - 70);
+  x.strokeStyle = 'rgba(255,255,255,.06)'; x.lineWidth = 1; for (let i = 1; i < 5; i++) { x.beginPath(); x.moveTo(0, H - 18 - i * (H - 70) / 4); x.lineTo(W, H - 18 - i * (H - 70) / 4); x.stroke(); }
+  const col = r.phase === 'crashed' ? '#ef4444' : m < 2 ? '#60a5fa' : m < 5 ? '#a78bfa' : '#f472b6';
+  let ex = px(0), ey = py(1);
+  if (t > 0) { x.beginPath(); x.moveTo(px(0), py(1)); for (let tt = 0; tt <= t; tt += t / 80 || 1) { x.lineTo(px(tt), py(Math.exp(r.k * tt))); } ex = px(t); ey = py(Math.exp(r.k * t)); x.lineTo(ex, ey); x.strokeStyle = col; x.lineWidth = 4; x.lineCap = 'round'; x.shadowColor = col; x.shadowBlur = 14; x.stroke(); x.shadowBlur = 0; }
+  const ro = $('crRocket'), ang = t > 0 ? Math.atan2(py(Math.exp(r.k * (t + 0.05))) - ey, px(t + 0.05) - ex) : -0.5; ro.style.left = ex + 'px'; ro.style.top = ey + 'px'; ro.style.transform = `translate(-50%,-50%) rotate(${ang * 180 / Math.PI + 45}deg)`; ro.textContent = r.phase === 'crashed' ? '💥' : '🚀';
+  const mu = $('crMult'); mu.classList.toggle('crash', r.phase === 'crashed');
+  if (r.phase === 'bet') { const left = Math.max(0, Math.ceil((r.bet_end - crSrvNow()) / 1000)); mu.textContent = left + ''; $('crMsg').textContent = 'Stavka vaqti — ' + left + ' soniya'; }
+  else if (r.phase === 'run') { mu.textContent = m.toFixed(2) + 'x'; $('crMsg').textContent = ''; if (r.me && !r.me.cash) crBtn(); }
+  else { mu.textContent = r.crash.toFixed(2) + 'x'; $('crMsg').textContent = 'CRASH! 💥'; }
+}
 /* ===== Keyslar ===== */
 function csImg(c) { return c.img ? `<img src="${esc(asset(c.img))}" onerror="this.replaceWith(document.createTextNode('🎁'))">` : `<img class="def" src="${asset(S?.cases?.chest || 'assets/case_chest.jpg')}">`; }
 function csPz(p, big) { return p.t === 'coins' ? `<span style="font-size:${big ? 15 : 13}px"><i class="coin sm"></i> ${fmt(p.n)}</span>` : `<div class="media" style="background:none">${media(p.media, '🎁')}</div>`; }
@@ -1673,6 +1756,7 @@ function csBtn(c) {
   return `<span class="cs-btn off">⏳ ${Math.floor(k.left / 3600)}${L('t_h')} ${Math.floor(k.left % 3600 / 60)}${L('t_m')}</span>`;
 }
 function renderCases() {
+  $('gcCrash').classList.toggle('hidden', !S?.crash);
   const cs = S?.cases; $('gcCases').classList.toggle('hidden', !cs); $('navCases').classList.toggle('hidden', !cs);
   if (page !== 'cases' || !cs) return;
   $('csBal').textContent = fmt(S.bal); $('csAdm').classList.toggle('hidden', cs.public);
@@ -2459,7 +2543,7 @@ function go(p, anchor) {
   gameMode(p === 'game');
   if (p === 'game') { musicBtn(); musicPlay(); } else musicStop();
   rdTrafficOn(p === 'road');
-  document.body.classList.toggle('roadmode', p === 'road'); document.body.classList.toggle('casesmode', p === 'cases'); if (p === 'cases' && S?.cases?.bg) $('casesBg').style.backgroundImage = `url("${asset(S.cases.bg)}")`;
+  document.body.classList.toggle('roadmode', p === 'road'); document.body.classList.toggle('crashmode', p === 'crash'); if (p === 'crash') { document.body.classList.add('ingame'); crStart(); try { tg.BackButton.show(); tg.BackButton.onClick(backHome); } catch (e) {} } else crStop(); document.body.classList.toggle('casesmode', p === 'cases'); if (p === 'cases' && S?.cases?.bg) $('casesBg').style.backgroundImage = `url("${asset(S.cases.bg)}")`;
   if (p === 'road') { document.body.classList.add('ingame'); if (S?.road) renderRoad(); try { tg.BackButton.show(); tg.BackButton.onClick(backHome); } catch (e) {} }
   if (p === 'auction') { aucOpen = null; loadAuctions(); }
   if (p === 'profile') loadHelp(true);
@@ -2530,7 +2614,7 @@ async function loadAdmin() {
   rPromos(); rBugs(); rHelp(); kcRender(); $('gaBan').textContent = c.game_banner ? '✓ Yuklangan' : '— yo\'q'; $('gaBg').textContent = c.game_bg ? '✓ Yuklangan' : '— yo\'q'; rAdmins(); rSubs(); rTasks(); rItems(); rAuctions(); rPrizes(); rShop(); rShare(); rTgs();
   $('wText').value = c.welcome_text; $('wBtn').value = c.welcome_button; $('wStyle').value = c.button_style || ''; $('wEmoji').value = c.button_emoji_id || '';
   $('wInfo').textContent = c.welcome_photo ? '✓ Rasm o\'rnatilgan' : 'assets/welcome.jpg';
-  $('gEn').value = c.energy_max; $('gRe').value = c.energy_hours ?? 12; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gRef2').value = c.ref2_bonus ?? 500; $('gSpinD').value = c.spin_daily ?? 1; $('gPayPct').value = c.spin_pay_pct ?? 65; $('gSom').value = c.som_rate ?? 1; $('gAucCb').value = c.auction_cashback ?? 0; $('gAucRf').value = c.auction_refund ?? 50; $('gBets').value = (c.spin_bets || [10, 50, 100, 500, 1000]).join(','); $('gBonP').value = c.bonus_price ?? 5000; $('gFsN').value = c.fs_count ?? 10; $('gFsM').value = c.fs_mult ?? 3; $('gSpinF').value = c.spin_friend ?? 1; $('gRefPct').value = c.ref_percent ?? 10; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gAnn').checked = c.announce_on !== false; $('gAi').checked = !!c.ai_help; $('gGiftTxt').value = c.gift_text || ''; $('gEmo').value = Object.entries(c.emoji_map || {}).map(([k, v]) => k + ' ' + v).join('\n'); $('gAiHint').textContent = A.ai_key ? '✅ API kalit serverda bor. Admin 30 daqiqa ichida o\'zi javob bersa, AI jim turadi. Murakkab holatlarni adminga uzatadi.' : '❌ Kalit yo\'q: VPS dagi .env fayliga ANTHROPIC_API_KEY=... qo\'shing (kalitni chatga yozmang).'; $('gTheme').value = c.theme || 'aurora'; $('gRoadOn').checked = c.road?.on !== false; $('gRoadMax').value = c.road?.max ?? 50000; $('gRoadRtp').value = Math.round((c.road?.rtp ?? 0.96) * 100); $('gRemind').checked = c.remind_on !== false; const of = c.offer || {}; $('gOfOn').checked = !!of.on; $('gOfT').value = of.title || ''; $('gOfS').value = of.stars || ''; $('gOfC').value = of.coins || ''; $('gOfF').value = of.fs || 0; $('gOfO').value = of.old || 0; $('gOfE').value = of.ends || ''; $('gAdBlock').value = c.adsgram_task || ''; $('gMtTag').value = c.monetag_tag || ''; $('gRaPub').value = c.richads_pub || ''; $('gTdApp').value = c.tads_app || ''; $('gTdWid').value = c.tads_widget || ''; $('gRaApp').value = c.richads_app || ''; $('gMtRew').value = c.monetag_reward ?? 300; $('gMtDay').value = c.monetag_daily ?? 10; $('gAdRew').value = c.adsgram_reward ?? 500; $('gAdDay').value = c.adsgram_daily ?? 10; $('gMaint').checked = !!c.maintenance; $('kItem').innerHTML = '<option value="">— sovg\'a tanlanmagan —</option>' + A.items.map(i => `<option value="${i.id}">${i.kind === 'nft' ? '💎' : '🎁'} ${esc(i.title)}</option>`).join(''); { const k = c.contest || {}; $('kCur').textContent = k.id ? (k.done ? 'Oxirgi konkurs tugagan. G\'olib ID: ' + (k.winner || '—') : 'Faol: «' + k.title + '» — tugaydi: ' + new Date(k.ends * 1000).toLocaleString()) : 'Faol konkurs yo\'q.'; } $('gMaintTxt').value = c.maint_text || ''; { const nw = c.news || {}; $('nEmo').value = nw.emoji || ''; $('nTitle').value = nw.title || ''; $('nText').value = nw.text || ''; $('nBtn').value = nw.btn || ''; $('nCur').textContent = nw.id ? 'Hozir faol: «' + (nw.title || nw.text) + '». Yangi e\'lon hammaga qaytadan chiqadi.' : 'Faol e\'lon yo\'q. «E\'lon qilish» bosilsa, har bir foydalanuvchi ilovani ochganda bir marta ko\'radi.'; } $('gDev').checked = !!c.device_limit;
+  $('gEn').value = c.energy_max; $('gRe').value = c.energy_hours ?? 12; $('gTap').value = c.per_tap; $('gRef').value = c.ref_bonus; $('gRef2').value = c.ref2_bonus ?? 500; $('gSpinD').value = c.spin_daily ?? 1; $('gPayPct').value = c.spin_pay_pct ?? 65; $('gSom').value = c.som_rate ?? 1; $('gAucCb').value = c.auction_cashback ?? 0; $('gAucRf').value = c.auction_refund ?? 50; $('gBets').value = (c.spin_bets || [10, 50, 100, 500, 1000]).join(','); $('gBonP').value = c.bonus_price ?? 5000; $('gFsN').value = c.fs_count ?? 10; $('gFsM').value = c.fs_mult ?? 3; $('gSpinF').value = c.spin_friend ?? 1; $('gRefPct').value = c.ref_percent ?? 10; $('gIntro').value = c.intro_seconds; $('gTour').value = c.tour_end || ''; $('gCap').checked = !!c.captcha; $('gAnn').checked = c.announce_on !== false; $('gAi').checked = !!c.ai_help; $('gGiftTxt').value = c.gift_text || ''; $('gEmo').value = Object.entries(c.emoji_map || {}).map(([k, v]) => k + ' ' + v).join('\n'); $('gAiHint').textContent = A.ai_key ? '✅ API kalit serverda bor. Admin 30 daqiqa ichida o\'zi javob bersa, AI jim turadi. Murakkab holatlarni adminga uzatadi.' : '❌ Kalit yo\'q: VPS dagi .env fayliga ANTHROPIC_API_KEY=... qo\'shing (kalitni chatga yozmang).'; $('gTheme').value = c.theme || 'aurora'; $('gRoadOn').checked = c.road?.on !== false; $('gRoadMax').value = c.road?.max ?? 50000; $('gRoadRtp').value = Math.round((c.road?.rtp ?? 0.96) * 100); { const k = c.crash || {}; $('gCrPub').checked = !!k.public; $('gCrEdge').value = k.edge ?? 10; $('gCrSecs').value = k.bet_secs ?? 8; $('gCrMin').value = k.min_bet ?? 5; $('gCrMax').value = k.max_bet ?? 5000; } $('gRemind').checked = c.remind_on !== false; const of = c.offer || {}; $('gOfOn').checked = !!of.on; $('gOfT').value = of.title || ''; $('gOfS').value = of.stars || ''; $('gOfC').value = of.coins || ''; $('gOfF').value = of.fs || 0; $('gOfO').value = of.old || 0; $('gOfE').value = of.ends || ''; $('gAdBlock').value = c.adsgram_task || ''; $('gMtTag').value = c.monetag_tag || ''; $('gRaPub').value = c.richads_pub || ''; $('gTdApp').value = c.tads_app || ''; $('gTdWid').value = c.tads_widget || ''; $('gRaApp').value = c.richads_app || ''; $('gMtRew').value = c.monetag_reward ?? 300; $('gMtDay').value = c.monetag_daily ?? 10; $('gAdRew').value = c.adsgram_reward ?? 500; $('gAdDay').value = c.adsgram_daily ?? 10; $('gMaint').checked = !!c.maintenance; $('kItem').innerHTML = '<option value="">— sovg\'a tanlanmagan —</option>' + A.items.map(i => `<option value="${i.id}">${i.kind === 'nft' ? '💎' : '🎁'} ${esc(i.title)}</option>`).join(''); { const k = c.contest || {}; $('kCur').textContent = k.id ? (k.done ? 'Oxirgi konkurs tugagan. G\'olib ID: ' + (k.winner || '—') : 'Faol: «' + k.title + '» — tugaydi: ' + new Date(k.ends * 1000).toLocaleString()) : 'Faol konkurs yo\'q.'; } $('gMaintTxt').value = c.maint_text || ''; { const nw = c.news || {}; $('nEmo').value = nw.emoji || ''; $('nTitle').value = nw.title || ''; $('nText').value = nw.text || ''; $('nBtn').value = nw.btn || ''; $('nCur').textContent = nw.id ? 'Hozir faol: «' + (nw.title || nw.text) + '». Yangi e\'lon hammaga qaytadan chiqadi.' : 'Faol e\'lon yo\'q. «E\'lon qilish» bosilsa, har bir foydalanuvchi ilovani ochganda bir marta ko\'radi.'; } $('gDev').checked = !!c.device_limit;
   $('gDaily').innerHTML = c.daily.map(v => `<input class="inp" type="number" value="${v}">`).join('');
   const opts = A.items.map(i => `<option value="${i.id}">${i.kind === 'nft' ? '💎' : '🎁'} ${esc(i.title)}${i.rarity ? ' ' + esc(i.rarity) : ''}</option>`).join('');
   $('auItem').innerHTML = opts || '<option value="">Avval Gift/NFT qo\'shing</option>';
@@ -2861,7 +2945,7 @@ function readShop() { document.querySelectorAll('[data-sp]').forEach(el => A.con
 function rShare() { const s = A.config.share; $('shText').value = s.text; $('shBtn').value = s.button; $('shInfo').textContent = s.photo ? '✓ Rasm bor' : 'Rasmsiz'; }
 function saveShare() { saveCfg({share: {photo: A.config.share.photo, text: $('shText').value, button: $('shBtn').value}}); }
 function saveWelcome() { saveCfg({welcome_text: $('wText').value, welcome_button: $('wBtn').value, button_style: $('wStyle').value, button_emoji_id: $('wEmoji').value}); }
-function saveGame() { saveCfg({energy_max: $('gEn').value, energy_hours: $('gRe').value, per_tap: $('gTap').value, ref_bonus: $('gRef').value, ref2_bonus: $('gRef2').value, spin_daily: $('gSpinD').value, spin_pay_pct: $('gPayPct').value, som_rate: $('gSom').value, auction_cashback: $('gAucCb').value, auction_refund: $('gAucRf').value, spin_bets: $('gBets').value, bonus_price: $('gBonP').value, fs_count: $('gFsN').value, fs_mult: $('gFsM').value, spin_friend: $('gSpinF').value, ref_percent: $('gRefPct').value, intro_seconds: $('gIntro').value, tour_end: $('gTour').value, captcha: $('gCap').checked, announce_on: $('gAnn').checked, ai_help: $('gAi').checked, gift_text: $('gGiftTxt').value, emoji_map: Object.fromEntries($('gEmo').value.split('\n').map(l => l.trim().split(/\s+/)).filter(x => x.length >= 2).map(x => [x[0], x[1]])), theme: $('gTheme').value, road_on: $('gRoadOn').checked, road_max: $('gRoadMax').value, road_rtp: $('gRoadRtp').value, remind_on: $('gRemind').checked, offer: {on: $('gOfOn').checked, title: $('gOfT').value, stars: $('gOfS').value, coins: $('gOfC').value, fs: $('gOfF').value, old: $('gOfO').value, ends: $('gOfE').value}, adsgram_task: $('gAdBlock').value.trim(), monetag_tag: $('gMtTag').value.trim(), richads_pub: $('gRaPub').value.trim(), tads_app: $('gTdApp').value.trim(), tads_widget: $('gTdWid').value.trim(), richads_app: $('gRaApp').value.trim(), monetag_reward: $('gMtRew').value, monetag_daily: $('gMtDay').value, adsgram_reward: $('gAdRew').value, adsgram_daily: $('gAdDay').value, maintenance: $('gMaint').checked, maint_text: $('gMaintTxt').value, device_limit: $('gDev').checked, daily: [...$('gDaily').children].map(x => x.value)}); }
+function saveGame() { saveCfg({energy_max: $('gEn').value, energy_hours: $('gRe').value, per_tap: $('gTap').value, ref_bonus: $('gRef').value, ref2_bonus: $('gRef2').value, spin_daily: $('gSpinD').value, spin_pay_pct: $('gPayPct').value, som_rate: $('gSom').value, auction_cashback: $('gAucCb').value, auction_refund: $('gAucRf').value, spin_bets: $('gBets').value, bonus_price: $('gBonP').value, fs_count: $('gFsN').value, fs_mult: $('gFsM').value, spin_friend: $('gSpinF').value, ref_percent: $('gRefPct').value, intro_seconds: $('gIntro').value, tour_end: $('gTour').value, captcha: $('gCap').checked, announce_on: $('gAnn').checked, ai_help: $('gAi').checked, gift_text: $('gGiftTxt').value, emoji_map: Object.fromEntries($('gEmo').value.split('\n').map(l => l.trim().split(/\s+/)).filter(x => x.length >= 2).map(x => [x[0], x[1]])), theme: $('gTheme').value, road_on: $('gRoadOn').checked, road_max: $('gRoadMax').value, road_rtp: $('gRoadRtp').value, crash: {public: $('gCrPub').checked, edge: $('gCrEdge').value, bet_secs: $('gCrSecs').value, min_bet: $('gCrMin').value, max_bet: $('gCrMax').value}, remind_on: $('gRemind').checked, offer: {on: $('gOfOn').checked, title: $('gOfT').value, stars: $('gOfS').value, coins: $('gOfC').value, fs: $('gOfF').value, old: $('gOfO').value, ends: $('gOfE').value}, adsgram_task: $('gAdBlock').value.trim(), monetag_tag: $('gMtTag').value.trim(), richads_pub: $('gRaPub').value.trim(), tads_app: $('gTdApp').value.trim(), tads_widget: $('gTdWid').value.trim(), richads_app: $('gRaApp').value.trim(), monetag_reward: $('gMtRew').value, monetag_daily: $('gMtDay').value, adsgram_reward: $('gAdRew').value, adsgram_daily: $('gAdDay').value, maintenance: $('gMaint').checked, maint_text: $('gMaintTxt').value, device_limit: $('gDev').checked, daily: [...$('gDaily').children].map(x => x.value)}); }
 /* tgs */
 function rTgs() {
   $('aTgs').innerHTML = Object.entries(SLOTS).map(([k, l]) => `<div class="urow"><div class="media" style="width:54px;height:54px;font-size:22px">${media(A.config.tgs[k], '—', TGSD[k])}</div>

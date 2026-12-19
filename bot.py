@@ -129,6 +129,7 @@ DEFAULT_CONFIG = {
     "emoji_map": {"✅": "5474188835275417788", "👇🏻": "5278263456707942882", "👇": "5278263456707942882"},   # oddiy emoji → premium (custom) emoji ID; botning hamma xabarida almashtiriladi
     "first_bonus_pct": 100,  # birinchi to'lovga qo'shimcha % tanga (100 = ×2); 0 — o'chiq
     "ref_deposit_pct": 5,    # do'sti tanga sotib olsa, taklif qilgan odamga shu % tanga beriladi; 0 — o'chiq
+    "crash": {"public": False, "edge": 10, "min_bet": 5, "max_bet": 5000, "bet_secs": 8},   # Crash o'yini (public=False — faqat adminlar); edge = uy ustunligi %
     "gift_loss_ok": 0,      # bot bitta sovg'ada Stars yo'qotishi mumkin bo'lgan miqdor (0 — hech qachon zarar ko'rmaydi: sovg'a narxi to'langan Stars dan oshsa avto yuborilmaydi)
     "gift_auto": True,      # sovg'a yechish to'langanda bot Telegram sovg'asini o'z Stars balansidan avtomatik yuboradi (sovg'aga gift_id biriktirilgan bo'lsa)
     "gift_text": "🎁 UltraCoin dan sovg'a! Vazifa bajaring, sovg'a yuting: t.me/{bot}",
@@ -288,6 +289,8 @@ CREATE TABLE IF NOT EXISTS payments(charge_id TEXT PRIMARY KEY, user_id INTEGER,
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS case_opens(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, case_id TEXT, ts REAL, prize TEXT, paid TEXT, shown INTEGER DEFAULT 1);
 CREATE INDEX IF NOT EXISTS co_u ON case_opens(user_id, case_id);
+CREATE TABLE IF NOT EXISTS crash_rounds(id INTEGER PRIMARY KEY AUTOINCREMENT, crash REAL, hash TEXT, seed TEXT, ts REAL);
+CREATE TABLE IF NOT EXISTS crash_bets(rid INTEGER, user_id INTEGER, amount INTEGER, cash REAL, win INTEGER, ts REAL);
 CREATE TABLE IF NOT EXISTS admin_notes(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, kind TEXT, text TEXT, status TEXT DEFAULT 'open', ts REAL);
 CREATE TABLE IF NOT EXISTS ton_seen(hash TEXT PRIMARY KEY, ts REAL);
 CREATE TABLE IF NOT EXISTS help_msgs(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, admin INTEGER DEFAULT 0, text TEXT, photo TEXT, ts REAL, seen INTEGER DEFAULT 0, ai INTEGER DEFAULT 0);
@@ -768,7 +771,7 @@ def state(uid, missing=None):
                                     "tgs", "intro_seconds")}},
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
-        "cases": cases_info(uid), "first_bonus": first_bonus_for(uid), "help_unread": q1("SELECT COUNT(*) c FROM help_msgs WHERE user_id=? AND admin=1 AND seen=0", uid)["c"], "econ_notice": econ_notice(uid, u), "ton_bonus": dict(zip(("pct", "ends"), ton_bonus_pct())), "news": news_for(u), "contest": contest_info(uid),
+        "cases": cases_info(uid), "crash": {"on": True} if crash_visible(uid) else None, "first_bonus": first_bonus_for(uid), "help_unread": q1("SELECT COUNT(*) c FROM help_msgs WHERE user_id=? AND admin=1 AND seen=0", uid)["c"], "econ_notice": econ_notice(uid, u), "ton_bonus": dict(zip(("pct", "ends"), ton_bonus_pct())), "news": news_for(u), "contest": contest_info(uid),
         "tads_app": c.get("tads_app", ""), "som_rate": c.get("som_rate", 1), "auc_cb": c.get("auction_cashback", 0), "auc_rf": c.get("auction_refund", 100), "ton_on": bool(c.get("ton_wallet")), "theme": c.get("theme", "aurora"),
         "spin": spin_info(u), "road": road_info(uid), "advent": advent_info(uid), "goals": goals_info(u), "offer": offer_info(uid), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
         "refs2": u["refs2"] or 0, "ref_cash": int(u["ref_cash"] or 0),
@@ -2077,6 +2080,113 @@ async def api_case_last(request):
     return J(**_case_result(uid, cs, pz, pool), state=state(uid))
 
 # ---------- Adminlar chati: nima qo'shish / olish / xato — egasi buni Claude ga beradi ----------
+# ---------- CRASH o'yini: umumiy raundlar, hamma bir vaqtda o'ynaydi ----------
+import math, secrets, hashlib
+CR_K = 0.085                      # o'sish tezligi: ko'paytma = e^(K·t)
+CR = {"id": 0, "phase": "bet", "bet_end": 0.0, "start": 0.0, "crash": 1.0, "crash_t": 0.0, "hash": "", "seed": "", "bets": {}, "end_ts": 0.0}
+
+def cr_cfg():
+    c = cfg().get("crash") or {}
+    return {"public": bool(c.get("public")), "edge": float(c.get("edge", 10)), "min_bet": int(c.get("min_bet", 5)),
+            "max_bet": int(c.get("max_bet", 5000)), "bet_secs": int(c.get("bet_secs", 8))}
+
+def cr_mult(t): return math.exp(CR_K * max(0.0, t))
+
+def crash_visible(uid): return cr_cfg()["public"] or is_admin(uid)
+
+def cr_new_round():
+    cc = cr_cfg(); r = secrets.SystemRandom().random()
+    crash = max(1.0, min(1000.0, math.floor(100 * (1 - cc["edge"] / 100) / (1 - r)) / 100))   # P(crash≥x) = (1-edge)/x  → qaytim = 100-edge %
+    seed = secrets.token_hex(8)
+    CR.update(id=CR["id"] + 1, phase="bet", bet_end=time.time() + cc["bet_secs"], start=0.0, crash=crash, crash_t=math.log(crash) / CR_K,
+              seed=seed, hash=hashlib.sha256(f"{seed}:{crash:.2f}".encode()).hexdigest(), bets={})
+
+def cr_cash(uid, mult):
+    b = CR["bets"].get(uid)
+    if not b or b["cash"] is not None:
+        return 0
+    mult = math.floor(mult * 100) / 100
+    win = int(b["amount"] * mult)
+    b["cash"], b["win"] = mult, win
+    earn(uid, win)
+    if win >= int(cfg().get("bigwin_min", 0) or 10**12):
+        db.execute("INSERT INTO bigwins(user_id,amount,kind,ts) VALUES(?,?,?,?)", (uid, win, "crash", time.time())); db.commit()
+    return win
+
+async def crash_loop():
+    CR["id"] = (q1("SELECT MAX(id) m FROM crash_rounds")["m"] or 0)          # qayta ishga tushganda raund raqamlari davom etadi
+    while True:
+        try:
+            cr_new_round()
+            await asyncio.sleep(max(0.0, CR["bet_end"] - time.time()))
+            CR["phase"], CR["start"] = "run", time.time()
+            while True:
+                t = time.time() - CR["start"]; m = cr_mult(t)
+                for uid, b in list(CR["bets"].items()):
+                    if b["cash"] is None and b["auto"] and b["auto"] <= min(m, CR["crash"]):
+                        cr_cash(uid, b["auto"])
+                if t >= CR["crash_t"]:
+                    break
+                await asyncio.sleep(0.07)
+            CR["phase"], CR["end_ts"] = "crashed", time.time()
+            db.execute("INSERT INTO crash_rounds(id,crash,hash,seed,ts) VALUES(?,?,?,?,?)", (CR["id"], CR["crash"], CR["hash"], CR["seed"], time.time()))
+            for uid, b in CR["bets"].items():
+                db.execute("INSERT INTO crash_bets(rid,user_id,amount,cash,win,ts) VALUES(?,?,?,?,?,?)", (CR["id"], uid, b["amount"], b["cash"], b.get("win", 0), time.time()))
+            db.commit()
+            await asyncio.sleep(3.5)
+        except Exception:
+            log.exception("Crash tsikli")
+            await asyncio.sleep(2)
+
+def cr_state(uid):
+    now = time.time(); cc = cr_cfg()
+    mult = min(cr_mult(now - CR["start"]), CR["crash"]) if CR["phase"] == "run" else (CR["crash"] if CR["phase"] == "crashed" else 1.0)
+    me = CR["bets"].get(uid)
+    hist = [round(r["crash"], 2) for r in qa("SELECT crash FROM crash_rounds ORDER BY id DESC LIMIT 16")]
+    return {"on": True, "now": int(now * 1000), "round": CR["id"], "phase": CR["phase"], "bet_end": int(CR["bet_end"] * 1000), "start": int(CR["start"] * 1000),
+            "k": CR_K, "mult": round(mult, 2), "hash": CR["hash"],
+            "crash": CR["crash"] if CR["phase"] == "crashed" else None, "seed": CR["seed"] if CR["phase"] == "crashed" else None,
+            "hist": hist, "min": cc["min_bet"], "max": cc["max_bet"],
+            "bets": sorted([{"name": mask_name((get_user(u) or {"name": ""})["name"]), "amount": b["amount"], "cash": b["cash"], "win": b.get("win", 0), "me": u == uid} for u, b in CR["bets"].items()],
+                           key=lambda x: -x["amount"])[:40],
+            "me": ({"amount": me["amount"], "cash": me["cash"], "win": me.get("win", 0), "auto": me["auto"]} if me else None)}
+
+async def api_crash_state(request):
+    uid = await auth(request, subs=False)
+    if not crash_visible(uid):
+        raise ApiError("Crash hali ochilmagan", 403)
+    return J(**cr_state(uid), bal=get_user(uid)["bal"])
+
+async def api_crash_bet(request):
+    uid = await auth(request)
+    if not crash_visible(uid):
+        raise ApiError("Crash hali ochilmagan", 403)
+    b = await body(request); cc = cr_cfg()
+    amount = _int(b.get("amount"), 1)
+    auto = float(b.get("auto") or 0)
+    if CR["phase"] != "bet" or time.time() >= CR["bet_end"]:
+        raise ApiError("Stavka vaqti tugadi — keyingi raundni kuting")
+    if uid in CR["bets"]:
+        raise ApiError("Bu raundda stavka bor")
+    if not (cc["min_bet"] <= amount <= cc["max_bet"]):
+        raise ApiError(f"Stavka {cc['min_bet']} – {cc['max_bet']} oralig'ida bo'lsin")
+    if db.execute("UPDATE users SET bal=bal-? WHERE id=? AND bal>=?", (amount, uid, amount)).rowcount == 0:
+        raise ApiError("UltraCoin yetarli emas")
+    db.commit()
+    CR["bets"][uid] = {"amount": amount, "cash": None, "win": 0, "auto": round(auto, 2) if auto >= 1.01 else 0}
+    return J(ok=True, **cr_state(uid), bal=get_user(uid)["bal"])
+
+async def api_crash_cash(request):
+    uid = await auth(request)
+    b = CR["bets"].get(uid)
+    if CR["phase"] != "run" or not b or b["cash"] is not None:
+        raise ApiError("Yechib bo'lmaydi")
+    t = time.time() - CR["start"]
+    if t >= CR["crash_t"]:
+        raise ApiError("Kech qoldingiz — crash!")
+    win = cr_cash(uid, cr_mult(t))
+    return J(ok=True, win=win, **cr_state(uid), bal=get_user(uid)["bal"])
+
 async def api_admin_notes(request):
     uid = await admin_auth(request)
     if request.method == "GET":
@@ -2651,6 +2761,9 @@ async def api_admin_save(request):
         c["cases_post"] = {"on": bool(b["cases_post"].get("on")), "hour": _int(b["cases_post"].get("hour") or 10, 0, 23)}
     if "emoji_map" in b and isinstance(b["emoji_map"], dict):
         c["emoji_map"] = {str(k)[:8]: str(v).strip() for k, v in b["emoji_map"].items() if str(k).strip() and str(v).strip().isdigit()}
+    if "crash" in b and isinstance(b["crash"], dict):
+        k = b["crash"]
+        c["crash"] = {"public": bool(k.get("public")), "edge": float(max(1, min(40, float(k.get("edge") or 10)))), "min_bet": _int(k.get("min_bet") or 5, 1), "max_bet": _int(k.get("max_bet") or 5000, 1), "bet_secs": _int(k.get("bet_secs") or 8, 4, 30)}
     if "first_bonus_pct" in b:
         c["first_bonus_pct"] = _int(b["first_bonus_pct"] or 0, 0, 1000)
     if "ref_deposit_pct" in b:
@@ -3079,10 +3192,10 @@ def make_app():
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),
                     ("/api/admin/request", api_admin_request), ("/api/admin/check-channel", api_admin_check_channel),
-                    ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post), ("/api/help", api_help_send), ("/api/admin/help", api_admin_help), ("/api/case/open", api_case_open), ("/api/admin/notes", api_admin_notes), ("/api/case/buy", api_case_buy), ("/api/case/last", api_case_last)):
+                    ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post), ("/api/help", api_help_send), ("/api/admin/help", api_admin_help), ("/api/case/open", api_case_open), ("/api/crash/bet", api_crash_bet), ("/api/crash/cash", api_crash_cash), ("/api/admin/notes", api_admin_notes), ("/api/case/buy", api_case_buy), ("/api/case/last", api_case_last)):
         r.add_post(path, h)
     for path, h in (("/api/top", api_top), ("/api/inventory", api_inventory), ("/api/auctions", api_auctions),
-                    ("/api/admin", api_admin_get), ("/api/bigwins", api_bigwins), ("/api/admin/users", api_admin_users), ("/api/admin/refs", api_admin_refs), ("/api/admin/notes", api_admin_notes), ("/api/help", api_help_get), ("/api/admin/help", api_admin_help), ("/api/admin/winners", api_admin_winners)):
+                    ("/api/admin", api_admin_get), ("/api/bigwins", api_bigwins), ("/api/admin/users", api_admin_users), ("/api/admin/refs", api_admin_refs), ("/api/crash/state", api_crash_state), ("/api/admin/notes", api_admin_notes), ("/api/help", api_help_get), ("/api/admin/help", api_admin_help), ("/api/admin/winners", api_admin_winners)):
         r.add_get(path, h)
     r.add_route("OPTIONS", "/api/{tail:.*}", lambda req: web.Response())
     r.add_static("/assets", ASSETS)
@@ -3571,6 +3684,7 @@ async def main():
     asyncio.create_task(update_loop())
     asyncio.create_task(remind_loop())
     asyncio.create_task(ton_loop())
+    asyncio.create_task(crash_loop())
     dp = Dispatcher()
     dp.include_router(router)
     await dp.start_polling(bot)
