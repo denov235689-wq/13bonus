@@ -691,13 +691,13 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
 .cs-roll::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1px;background:#8b5cf6;box-shadow:0 0 10px #8b5cf6;z-index:3}
 .cs-strip{display:flex;gap:8px;padding:8px;height:100%;will-change:transform}.cs-it{flex:none;width:88px;height:88px;border-radius:14px;background:linear-gradient(180deg,#fcd34d,#e8a63a);color:#1a1300;display:grid;place-items:center;font:800 13px Montserrat;text-align:center;overflow:hidden}.cs-it .media{width:70px;height:70px;font-size:30px}
 .cs-it.win{outline:3px solid #8b5cf6}
-body.crashmode{background:#0b0d14}body.crashmode::before,body.crashmode .aurora,body.crashmode .snow{display:none!important}
+#crBoom{font-size:70px;line-height:88px;display:block;text-align:center}body.crashmode{background:#0b0d14}body.crashmode::before,body.crashmode .aurora,body.crashmode .snow{display:none!important}
 .cr-hist{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}.cr-hist::-webkit-scrollbar{display:none}
 .cr-chip{flex:none;padding:5px 10px;border-radius:12px;font:800 12px Montserrat;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06)}
 .cr-chip.lo{color:#fca5a5;border-color:rgba(248,113,113,.5)}.cr-chip.mid{color:#86efac;border-color:rgba(74,222,128,.5)}.cr-chip.hi{color:#c4b5fd;border-color:rgba(167,139,250,.6)}
 .cr-scene{position:relative;height:230px;border-radius:22px;background:linear-gradient(180deg,#121526,#0b0d14);border:1px solid rgba(255,255,255,.08);overflow:hidden;margin-bottom:10px}
 .cr-scene canvas{position:absolute;inset:0;width:100%;height:100%}
-.cr-rocket{position:absolute;font-size:38px;transform:translate(-50%,-50%);will-change:left,top,transform;pointer-events:none;filter:drop-shadow(0 0 12px rgba(236,72,153,.7))}
+.cr-rocket{position:absolute;width:88px;height:88px;font-size:0;transform:translate(-50%,-50%);will-change:left,top,transform;pointer-events:none;filter:drop-shadow(0 0 12px rgba(236,72,153,.7))}
 .cr-mult{position:absolute;left:0;right:0;top:34px;text-align:center;font:900 46px Montserrat;color:#fff;text-shadow:0 0 22px rgba(139,92,246,.6);pointer-events:none}
 .cr-mult.crash{color:#f87171;text-shadow:0 0 22px rgba(248,113,113,.7)}
 .cr-msg{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:800;font-size:13px;color:#94a3b8}
@@ -868,7 +868,7 @@ body.crashmode{background:#0b0d14}body.crashmode::before,body.crashmode .aurora,
         <button class="gc-play"><span data-i="play"></span></button>
       </div>
       <div class="gcard hidden" id="gcCrash" onclick="go('crash')">
-        <div class="gc-img" style="background:radial-gradient(circle at 60% 35%,#7f1d3a,#0b0b14 70%);display:grid;place-items:center;font-size:88px">🚀</div>
+        <div class="gc-img" id="gcImgCrash"></div>
         <span class="gc-new">CRASH</span>
         <button class="gc-play"><span data-i="play"></span></button>
       </div>
@@ -887,7 +887,7 @@ body.crashmode{background:#0b0d14}body.crashmode::before,body.crashmode .aurora,
     <div class="rd-top"><button class="g-back" onclick="go('games')">‹ <span data-i="back"></span></button>
       <div class="rd-title">CRASH <span>🚀</span></div><div class="pill rd-bal"><i class="coin"></i><span id="crBal">0</span></div></div>
     <div class="cr-hist" id="crHist"></div>
-    <div class="cr-scene" id="crScene"><canvas id="crCv"></canvas><div class="cr-rocket" id="crRocket">🚀</div><div class="cr-mult" id="crMult">1.00x</div><div class="cr-msg" id="crMsg"></div></div>
+    <div class="cr-scene" id="crScene"><canvas id="crCv"></canvas><div class="cr-rocket" id="crRocket"><div id="crTgs" style="width:100%;height:100%"></div><span id="crBoom" style="display:none">💥</span></div><div class="cr-mult" id="crMult">1.00x</div><div class="cr-msg" id="crMsg"></div></div>
     <div class="card cr-ctl">
       <div class="row" style="gap:8px"><input class="inp" type="number" id="crAmt" value="50" inputmode="numeric" style="flex:1"><button class="mini" onclick="crAmtSet(0.5)">½</button><button class="mini" onclick="crAmtSet(2)">×2</button><button class="mini" onclick="crAmtSet('max')">MAX</button></div>
       <div class="row" style="gap:8px;margin:8px 0"><span class="dim" style="font-size:12px;white-space:nowrap">Avto yechish ×</span><input class="inp" type="number" step="0.1" id="crAuto" placeholder="o'chiq" style="flex:1"></div>
@@ -1699,6 +1699,9 @@ async function buyBonus() {
   $('usBuy').disabled = false;
 }
 /* ===== CRASH ===== */
+const CR_BASE = [-45, -45, -45, -45, 0], CR_STAGES = [2, 4, 8, 16, 32];   // raketa modellari (nosi qaysi burchakda) va almashadigan ko'paytmalar
+let crModel = -1;
+function crPick(round, stage) { const n = CR_BASE.length; let h = (round * 2654435761 + stage * 40503) >>> 0; h ^= h >>> 13; h = (h * 1274126177) >>> 0; let m = h % n; const prev = stage ? crPick(round, stage - 1) : -1; if (m === prev) m = (m + 1 + (h >> 8) % (n - 1)) % n; return m; }
 let CRS = null, crOff = 0, crPollT = null, crRaf = 0, crBusy = false;
 async function crFetch() { try { crApply(await api('/api/crash/state')); } catch (e) { if (page === 'crash') { crStop(); toast(e.message); go('games'); } } }
 function crStart() { crStop(); crFetch(); crPollT = setInterval(crFetch, CRS?.phase === 'run' ? 350 : 600); const loop = () => { crDraw(); crRaf = requestAnimationFrame(loop); }; crRaf = requestAnimationFrame(loop); }
@@ -1737,7 +1740,11 @@ function crDraw() {
   const col = r.phase === 'crashed' ? '#ef4444' : m < 2 ? '#60a5fa' : m < 5 ? '#a78bfa' : '#f472b6';
   let ex = px(0), ey = py(1);
   if (t > 0) { x.beginPath(); x.moveTo(px(0), py(1)); for (let tt = 0; tt <= t; tt += t / 80 || 1) { x.lineTo(px(tt), py(Math.exp(r.k * tt))); } ex = px(t); ey = py(Math.exp(r.k * t)); x.lineTo(ex, ey); x.strokeStyle = col; x.lineWidth = 4; x.lineCap = 'round'; x.shadowColor = col; x.shadowBlur = 14; x.stroke(); x.shadowBlur = 0; }
-  const ro = $('crRocket'), ang = t > 0 ? Math.atan2(py(Math.exp(r.k * (t + 0.05))) - ey, px(t + 0.05) - ex) : -0.5; ro.style.left = ex + 'px'; ro.style.top = ey + 'px'; ro.style.transform = `translate(-50%,-50%) rotate(${ang * 180 / Math.PI + 45}deg)`; ro.textContent = r.phase === 'crashed' ? '💥' : '🚀';
+  const ro = $('crRocket'), ang = t > 0 ? Math.atan2(py(Math.exp(r.k * (t + 0.05))) - ey, px(t + 0.05) - ex) : -0.5;
+  const stage = r.phase === 'bet' ? 0 : CR_STAGES.filter(v => m >= v).length, model = crPick(r.round, stage);
+  if (model !== crModel) { crModel = model; $('crTgs').innerHTML = `<div class="tgs" style="width:100%;height:100%" data-tgs="assets/crash/rocket${model + 1}.tgs"></div>`; mountTgs($('crTgs')); }
+  ro.style.left = ex + 'px'; ro.style.top = ey + 'px'; ro.style.transform = `translate(-50%,-50%) rotate(${ang * 180 / Math.PI - CR_BASE[model]}deg)`;
+  $('crTgs').style.display = r.phase === 'crashed' ? 'none' : ''; $('crBoom').style.display = r.phase === 'crashed' ? 'block' : 'none';
   const mu = $('crMult'); mu.classList.toggle('crash', r.phase === 'crashed');
   if (r.phase === 'bet') { const left = Math.max(0, Math.ceil((r.bet_end - crSrvNow()) / 1000)); mu.textContent = left + ''; $('crMsg').textContent = 'Stavka vaqti — ' + left + ' soniya'; }
   else if (r.phase === 'run') { mu.textContent = m.toFixed(2) + 'x'; $('crMsg').textContent = ''; if (r.me && !r.me.cash) crBtn(); }
@@ -1823,7 +1830,7 @@ function renderGames() {
   $('gcRoad').classList.toggle('hidden', !S?.road);
   const sp = S?.spin; if (!sp) return;
   $('gcImg').style.backgroundImage = `url("${asset('assets/card_slot.jpg')}")`;
-  $('gcImgRoad').style.backgroundImage = `url("${asset('assets/card_road.jpg')}")`;
+  $('gcImgRoad').style.backgroundImage = `url("${asset('assets/card_road.jpg')}")`; $('gcImgCrash').style.backgroundImage = `url("${asset('assets/card_crash.jpg')}")`;
   const n = sp.free + sp.bonus + sp.fs; $('gcCnt').textContent = n; $('gcCnt').classList.toggle('hidden', !n);
 }
 function gameMode(on) {   // O'yin sahifasi: orqa fon rasmi (ramkali skin) + qor + Telegram «Orqaga» tugmasi
