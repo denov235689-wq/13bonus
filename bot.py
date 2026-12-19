@@ -3183,8 +3183,9 @@ async def paid(m: Message):
                     raise RuntimeError(f"sovg'a narxi ⭐{live.star_count}, to'langan ⭐{cstars} — zarar bo'lmasligi uchun avto yuborilmadi (yechish narxini oshiring yoki sovg'ani almashtiring)")
                 await bot.send_gift(gift_id=iv["gift_id"], user_id=int(cuid), text=cfg().get("gift_text", "").replace("{bot}", BOT_USERNAME)[:128], text_parse_mode=None)
                 db.execute("UPDATE inventory SET status='delivered' WHERE id=?", (iv["id"],)); db.commit()
+                diff = int(cstars) - live.star_count
                 for a in all_admins():
-                    try: await bot.send_message(a, f"✅ <b>Sovg'a avtomatik yuborildi</b>\n👤 <code>{cuid}</code>\n🎁 {html.escape(iv['title'])} (⭐{cstars} to'langan)")
+                    try: await bot.send_message(a, f"✅ <b>Sovg'a avtomatik yuborildi</b>\n👤 <code>{cuid}</code>\n🎁 {html.escape(iv['title'])}\n🎁 Telegram sovg'asi: {live.sticker.emoji or ''} ⭐{live.star_count}\n💰 To'langan: ⭐{cstars} → " + (f"foyda ⭐{diff}" if diff >= 0 else f"⚠️ zarar ⭐{-diff}"))
                     except Exception: pass
                 await m.answer(f"🎁 <b>{html.escape(iv['title'])}</b> Telegram hisobingizga yuborildi! Sovg'alar bo'limidan ko'ring.", reply_markup=open_kb("🎒 Inventar", "profile"))
                 return
