@@ -510,6 +510,12 @@ if not meta_get("odds_hidden_v1"):         # sovrin ehtimollari (%) hamma keysda
         _x["hide_odds"] = True
     _c["cases"] = _k; save_cfg(_c); meta_set("odds_hidden_v1", 1)
 
+if not meta_get("harder_v1"):             # tanga juda tez ko'payib ketdi: slot va road da yutish qiyinlashtiriladi
+    _c = deepcopy(cfg())
+    _c["spin_pay_pct"] = round(float(_c.get("spin_pay_pct", 6.5)) * 0.8, 2)          # slot yutuqlari -20%
+    _rd = deepcopy(_c.get("road", {})); _rd["rtp"] = min(float(_rd.get("rtp", 0.96)), 0.88); _c["road"] = _rd   # road: 96% → 88%
+    save_cfg(_c); meta_set("harder_v1", 1)
+
 if not meta_get("energy_h_mig"):        # eski «regen soniyasiga» o'rniga — 12 soatda to'liq tiklanish
     _c = deepcopy(cfg()); _c.pop("regen", None); _c["energy_hours"] = 12; save_cfg(_c); meta_set("energy_h_mig", 1)
 if cfg().get("adsgram_task") == "task-65272" and not meta_get("adsgram_off"):   # Adsgram rad etdi — blokni o'chiramiz
@@ -2479,6 +2485,8 @@ async def api_admin_save(request):
             if v and v != "assets/game_bg.jpg" and not (v.startswith("assets/items/") and ".." not in v):
                 raise ApiError("Rasm yo'li noto'g'ri")
             c[k] = v
+    if "road_rtp" in b:
+        rd0 = deepcopy(c.get("road", {})); rd0["rtp"] = round(max(0.3, min(1.0, float(b["road_rtp"] or 0) / 100)), 3); c["road"] = rd0
     if "road_on" in b or "road_max" in b:
         rd = deepcopy(c.get("road", DEFAULT_CONFIG["road"]))
         if "road_on" in b:
