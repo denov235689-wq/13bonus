@@ -127,6 +127,7 @@ DEFAULT_CONFIG = {
          "prizes": [{"t": "coins", "n": 200, "w": 450}, {"t": "coins", "n": 500, "w": 300}, {"t": "coins", "n": 800, "w": 140}, {"t": "coins", "n": 1500, "w": 80}, {"t": "coins", "n": 4000, "w": 25}, {"t": "coins", "n": 15000, "w": 5}]},
     ]},   # keyslar (admin paneldan tahrirlanadi; public=False — hozircha faqat adminlar ko'radi)
     "emoji_map": {"✅": "5474188835275417788", "👇🏻": "5278263456707942882", "👇": "5278263456707942882"},   # oddiy emoji → premium (custom) emoji ID; botning hamma xabarida almashtiriladi
+    "gift_loss_ok": 0,      # bot bitta sovg'ada Stars yo'qotishi mumkin bo'lgan miqdor (0 — hech qachon zarar ko'rmaydi: sovg'a narxi to'langan Stars dan oshsa avto yuborilmaydi)
     "gift_auto": True,      # sovg'a yechish to'langanda bot Telegram sovg'asini o'z Stars balansidan avtomatik yuboradi (sovg'aga gift_id biriktirilgan bo'lsa)
     "gift_text": "🎁 UltraCoin dan sovg'a! Vazifa bajaring, sovg'a yuting: t.me/{bot}",
     "ai_help": False,       # Yordam chatida AI (Claude) avtomatik javob beradi (ANTHROPIC_API_KEY kerak)
@@ -369,7 +370,7 @@ try:
 except sqlite3.OperationalError:
     pass
 
-for _t, _c in (("inventory", "fee_deadline REAL"), ("inventory", "value INTEGER DEFAULT 0"), ("inventory", "fee_remind INTEGER DEFAULT 0"), ("items", "fee_stars INTEGER DEFAULT 0"), ("items", "gift_id TEXT"), ("ton_orders", "inv_id INTEGER")):
+for _t, _c in (("inventory", "fee_deadline REAL"), ("inventory", "value INTEGER DEFAULT 0"), ("inventory", "fee_remind INTEGER DEFAULT 0"), ("items", "fee_stars INTEGER DEFAULT 0"), ("items", "gift_id TEXT"), ("items", "gift_stars INTEGER DEFAULT 0"), ("items", "gift_emoji TEXT"), ("ton_orders", "inv_id INTEGER")):
     try:
         db.execute(f"ALTER TABLE {_t} ADD COLUMN {_c}"); db.commit()
     except sqlite3.OperationalError:
@@ -714,7 +715,7 @@ def inline_file(path):
     return _inline_cache[key]
 
 def item_dict(r):
-    return {"id": r["id"], "title": r["title"], "kind": r["kind"], "media": r["media"], "rarity": r["rarity"], "fee_stars": (r["fee_stars"] if "fee_stars" in r.keys() else 0) or 0, "gift_id": (r["gift_id"] if "gift_id" in r.keys() else None) or "",
+    return {"id": r["id"], "title": r["title"], "kind": r["kind"], "media": r["media"], "rarity": r["rarity"], "fee_stars": (r["fee_stars"] if "fee_stars" in r.keys() else 0) or 0, "gift_id": (r["gift_id"] if "gift_id" in r.keys() else None) or "", "gift_stars": (r["gift_stars"] if "gift_stars" in r.keys() else 0) or 0, "gift_emoji": (r["gift_emoji"] if "gift_emoji" in r.keys() else None) or "",
             "data": inline_file(r["media"])}
 
 def state(uid, missing=None):
@@ -2696,8 +2697,15 @@ async def api_admin_item(request):
         gl = await bot.get_available_gifts()
         return J(gifts=[{"id": g.id, "emoji": (g.sticker.emoji or "🎁"), "stars": g.star_count} for g in gl.gifts])
     if "set_gift_id" in b and b.get("id"):
-        db.execute("UPDATE items SET gift_id=? WHERE id=?", (str(b["set_gift_id"] or "") or None, _int(b["id"]))); db.commit()
-        return J(ok=True)
+        gid, st, em = str(b["set_gift_id"] or "") or None, 0, None
+        if gid:
+            gl = await bot.get_available_gifts()
+            g = next((x for x in gl.gifts if x.id == gid), None)
+            if not g:
+                raise ApiError("Bunday Telegram sovg'asi topilmadi")
+            st, em = g.star_count, (g.sticker.emoji or "🎁")
+        db.execute("UPDATE items SET gift_id=?, gift_stars=?, gift_emoji=? WHERE id=?", (gid, st, em, _int(b["id"]))); db.commit()
+        return J(ok=True, stars=st, emoji=em)
     if b.get("set_fee") is not None and b.get("id"):
         db.execute("UPDATE items SET fee_stars=? WHERE id=?", (_int(b["set_fee"], 0, 100000), _int(b["id"]))); db.commit()
         return J(ok=True)
@@ -3168,6 +3176,11 @@ async def paid(m: Message):
         db.commit()
         if iv and iv["status"] == "own" and iv["gift_id"] and cfg().get("gift_auto", True):
             try:                                          # bot o'z Stars balansidan Telegram sovg'asini yuboradi
+                live = next((x for x in (await bot.get_available_gifts()).gifts if x.id == iv["gift_id"]), None)
+                if not live:
+                    raise RuntimeError("Telegram sovg'asi endi mavjud emas")
+                if live.star_count > int(cstars) + int(cfg().get("gift_loss_ok", 0)):          # zarar bo'lmasin: sovg'a narxi to'langandan qimmat bo'lsa yuborilmaydi
+                    raise RuntimeError(f"sovg'a narxi ⭐{live.star_count}, to'langan ⭐{cstars} — zarar bo'lmasligi uchun avto yuborilmadi (yechish narxini oshiring yoki sovg'ani almashtiring)")
                 await bot.send_gift(gift_id=iv["gift_id"], user_id=int(cuid), text=cfg().get("gift_text", "").replace("{bot}", BOT_USERNAME)[:128], text_parse_mode=None)
                 db.execute("UPDATE inventory SET status='delivered' WHERE id=?", (iv["id"],)); db.commit()
                 for a in all_admins():
