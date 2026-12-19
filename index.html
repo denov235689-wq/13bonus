@@ -1005,7 +1005,7 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
       <button class="on" data-t="stat">📊 Statistika</button><button data-t="post">📨 Post</button><button data-t="subs">📢 Majburiy obuna</button>
       <button data-t="tasks">📋 Vazifalar</button><button data-t="items">🎁 Gift/NFT</button><button data-t="auction">🔨 Auksion</button>
       <button data-t="prizes">🏆 Sovg'alar</button><button data-t="req">📦 So'rovlar</button><button data-t="shopa">⭐ Do'kon</button>
-      <button data-t="share">📤 Ulashish</button><button data-t="promo">🎟 Promo</button><button data-t="bugs">🆘 Yordam</button><button data-t="cases">🎁 Keyslar</button><button data-t="gamea">🎮 O'yin</button><button data-t="welcome">👋 /start</button><button data-t="tgsa">✨ TGS</button>
+      <button data-t="share">📤 Ulashish</button><button data-t="promo">🎟 Promo</button><button data-t="bugs">🆘 Yordam</button><button data-t="cases">🎁 Keyslar</button><button data-t="notes">💬 Admin chat</button><button data-t="gamea">🎮 O'yin</button><button data-t="welcome">👋 /start</button><button data-t="tgsa">✨ TGS</button>
       <button data-t="game">🎮 O'yin</button><button data-t="users">👥 Foydalanuvchilar</button><button data-t="admins">👮 Adminlar</button>
     </div>
 
@@ -1109,6 +1109,16 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
         <span class="dim grow" id="gaBg" style="font-size:12px"></span><button class="mini red" onclick="saveCfg({game_bg:''})">✕</button></div></div>
       <div class="hint">Rasm yuklangach darhol saqlanadi. Tekshirish: Bosh sahifa → ULTRA SPIN.</div>
     </div></div>
+
+    <div class="adm" id="a-notes">
+      <div class="card">
+        <div class="hint" style="margin-bottom:8px">Adminlar bu yerga <b>nima qo'shish</b>, <b>nima olib tashlash</b> yoki <b>xato</b> haqida yozadi. Ega «📋 Claude uchun nusxalash» ni bosib, ro'yxatni Claude'ga beradi. Bajarilganini ✅ bilan belgilang.</div>
+        <div class="chat-box" id="nBox" style="max-height:340px"></div>
+        <div class="row" style="gap:6px;margin-bottom:6px"><select class="inp" id="nKind" style="max-width:150px"><option value="add">➕ Qo'shish</option><option value="remove">➖ Olib tashlash</option><option value="bug">🐞 Xato</option><option value="other">💬 Boshqa</option></select></div>
+        <div class="chat-in"><input class="inp" id="nTxt" maxlength="1500" placeholder="Yozing..." onkeydown="if(event.key==='Enter')noteSend()"><button class="btn sm" onclick="noteSend()">➤</button></div>
+        <button class="btn blue wide" style="margin-top:10px" onclick="noteCopy()">📋 Claude uchun nusxalash</button>
+      </div>
+    </div>
 
     <div class="adm" id="a-cases">
       <div class="card" style="margin-bottom:10px"><label class="row" style="font-weight:800"><input type="checkbox" id="kcPub"> 🌍 Hamma ko'rsin (o'chiq bo'lsa — faqat adminlar)</label>
@@ -2506,6 +2516,7 @@ function atab(t) {
   document.querySelectorAll('.adm').forEach(x => x.classList.toggle('on', x.id === 'a-' + t));
   if (t === 'users') loadUsers();
   if (t === 'req') loadReq();
+  if (t === 'notes') loadNotes();
 }
 async function loadAdmin() {
   try { A = await api('/api/admin'); } catch (e) { return toast(e.message); }
@@ -2747,6 +2758,23 @@ async function setBug(id, status) {
   try { await api('/api/admin/bug', {id, status, reward}); toast('Saqlandi ✓'); loadAdmin(); } catch (e) { toast(e.message); }
 }
 async function delBug(id) { if (!confirm('#' + id + ' o\'chirilsinmi?')) return; await api('/api/admin/bug', {id, delete: 1}).catch(e => toast(e.message)); loadAdmin(); }
+let NOTES = [], notesLast = 0;
+const NK = {add: '➕ QO\'SHISH', remove: '➖ OLIB TASHLASH', bug: '🐞 XATO', other: '💬'};
+async function loadNotes(force) {
+  let d; try { d = await api('/api/admin/notes'); } catch (e) { return; }
+  NOTES = d.notes; const last = NOTES.length ? NOTES[NOTES.length - 1].id + NOTES.filter(n => n.status === 'done').length * 1000 : 0; if (!force && last === notesLast) return; notesLast = last;
+  const box = $('nBox'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  box.innerHTML = NOTES.map(n => `<div class="msg ${n.uid === d.me ? 'me' : 'them'}" style="max-width:92%;${n.status === 'done' ? 'opacity:.55' : ''}"><small style="text-align:left;opacity:.85;margin:0 0 2px"><b>${esc(n.name)}</b> · ${NK[n.kind] || ''}${n.status === 'done' ? ' · ✅' : ''}</small>${esc(n.text)}<small>${new Date(n.ts * 1000).toLocaleString([], {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'})} <a href="#" style="color:inherit" onclick="noteSet(${n.id},'${n.status === 'done' ? 'open' : 'done'}');return false">${n.status === 'done' ? '↩' : '✅'}</a> <a href="#" style="color:inherit" onclick="noteDel(${n.id});return false">🗑</a></small></div>`).join('') || '<div class="empty dim" style="padding:16px">Hali yozuv yo\'q</div>';
+  if (atEnd || force) box.scrollTop = box.scrollHeight;
+}
+async function noteSend() { const t = $('nTxt').value.trim(); if (!t) return; try { await api('/api/admin/notes', {text: t, kind: $('nKind').value}); $('nTxt').value = ''; await loadNotes(true); } catch (e) { toast(e.message); } }
+async function noteSet(id, status) { try { await api('/api/admin/notes', {id, status}); loadNotes(true); } catch (e) { toast(e.message); } }
+async function noteDel(id) { if (!confirm('O\'chirilsinmi?')) return; try { await api('/api/admin/notes', {delete: id}); loadNotes(true); } catch (e) { toast(e.message); } }
+function noteCopy() {
+  const open = NOTES.filter(n => n.status !== 'done'); if (!open.length) return toast('Ochiq yozuv yo\'q');
+  copyText('UltraCoin boti: adminlar quyidagilarni so\'radi. Iltimos, bajar:\n\n' + open.map((n, i) => `${i + 1}. ${NK[n.kind] || ''} (${n.name}): ${n.text}`).join('\n'), `${open.length} ta yozuv nusxalandi ✓ — Claude'ga yuboring`);
+}
+setInterval(() => { if (page === 'admin' && document.querySelector('#atabs button[data-t="notes"].on') && !document.hidden) loadNotes(); }, 8000);
 function copyBugs() {
   const open = (A.bugs || []).filter(b => b.status === 'new');
   if (!open.length) return toast('Ochiq xato yo\'q 🎉');

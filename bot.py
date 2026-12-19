@@ -286,6 +286,7 @@ CREATE TABLE IF NOT EXISTS payments(charge_id TEXT PRIMARY KEY, user_id INTEGER,
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS case_opens(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, case_id TEXT, ts REAL, prize TEXT, paid TEXT, shown INTEGER DEFAULT 1);
 CREATE INDEX IF NOT EXISTS co_u ON case_opens(user_id, case_id);
+CREATE TABLE IF NOT EXISTS admin_notes(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, kind TEXT, text TEXT, status TEXT DEFAULT 'open', ts REAL);
 CREATE TABLE IF NOT EXISTS ton_seen(hash TEXT PRIMARY KEY, ts REAL);
 CREATE TABLE IF NOT EXISTS help_msgs(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, admin INTEGER DEFAULT 0, text TEXT, photo TEXT, ts REAL, seen INTEGER DEFAULT 0, ai INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS help_u ON help_msgs(user_id, id);
@@ -2042,6 +2043,34 @@ async def api_case_last(request):
     pz = json.loads(r["prize"]); pool = [p for p in cs.get("prizes", []) if int(p.get("w", 0)) > 0] or [pz]
     return J(**_case_result(uid, cs, pz, pool), state=state(uid))
 
+# ---------- Adminlar chati: nima qo'shish / olish / xato — egasi buni Claude ga beradi ----------
+async def api_admin_notes(request):
+    uid = await admin_auth(request)
+    if request.method == "GET":
+        rows = qa("SELECT n.*, u.name, u.username FROM admin_notes n LEFT JOIN users u ON u.id=n.user_id ORDER BY n.id DESC LIMIT 150")
+        return J(me=uid, notes=[{"id": r["id"], "uid": r["user_id"], "name": r["name"] or str(r["user_id"]), "kind": r["kind"], "text": r["text"], "status": r["status"], "ts": r["ts"]} for r in reversed(rows)])
+    b = await body(request)
+    if b.get("delete"):
+        n = q1("SELECT * FROM admin_notes WHERE id=?", _int(b["delete"]))
+        if n and (n["user_id"] == uid or uid in ADMIN_IDS):          # o'zinikini yoki egasi hammasini o'chiradi
+            db.execute("DELETE FROM admin_notes WHERE id=?", (n["id"],)); db.commit()
+        return J(ok=True)
+    if b.get("id") and b.get("status") in ("open", "done"):
+        db.execute("UPDATE admin_notes SET status=? WHERE id=?", (b["status"], _int(b["id"]))); db.commit()
+        return J(ok=True)
+    text = str(b.get("text") or "").strip()[:1500]
+    if not text:
+        raise ApiError("Matn yozing")
+    kind = b.get("kind") if b.get("kind") in ("add", "remove", "bug", "other") else "other"
+    db.execute("INSERT INTO admin_notes(user_id,kind,text,ts) VALUES(?,?,?,?)", (uid, kind, text, time.time())); db.commit()
+    u = get_user(uid)
+    tag = {"add": "➕ Qo'shish", "remove": "➖ Olib tashlash", "bug": "🐞 Xato", "other": "💬"}[kind]
+    for a in ADMIN_IDS:                                               # egasiga xabar
+        if a != uid:
+            try: await bot.send_message(a, f"💬 <b>Admin chat</b> · {tag}\n👤 {html.escape((u['name'] if u else '') or str(uid))}\n\n{html.escape(text[:600])}", reply_markup=open_kb("💬 Ochish", "admin"))
+            except Exception: pass
+    return J(ok=True)
+
 async def api_admin_contest(request):
     await admin_auth(request)
     b = await body(request)
@@ -3011,10 +3040,10 @@ def make_app():
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),
                     ("/api/admin/request", api_admin_request), ("/api/admin/check-channel", api_admin_check_channel),
-                    ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post), ("/api/help", api_help_send), ("/api/admin/help", api_admin_help), ("/api/case/open", api_case_open), ("/api/case/buy", api_case_buy), ("/api/case/last", api_case_last)):
+                    ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post), ("/api/help", api_help_send), ("/api/admin/help", api_admin_help), ("/api/case/open", api_case_open), ("/api/admin/notes", api_admin_notes), ("/api/case/buy", api_case_buy), ("/api/case/last", api_case_last)):
         r.add_post(path, h)
     for path, h in (("/api/top", api_top), ("/api/inventory", api_inventory), ("/api/auctions", api_auctions),
-                    ("/api/admin", api_admin_get), ("/api/bigwins", api_bigwins), ("/api/admin/users", api_admin_users), ("/api/admin/refs", api_admin_refs), ("/api/help", api_help_get), ("/api/admin/help", api_admin_help), ("/api/admin/winners", api_admin_winners)):
+                    ("/api/admin", api_admin_get), ("/api/bigwins", api_bigwins), ("/api/admin/users", api_admin_users), ("/api/admin/refs", api_admin_refs), ("/api/admin/notes", api_admin_notes), ("/api/help", api_help_get), ("/api/admin/help", api_admin_help), ("/api/admin/winners", api_admin_winners)):
         r.add_get(path, h)
     r.add_route("OPTIONS", "/api/{tail:.*}", lambda req: web.Response())
     r.add_static("/assets", ASSETS)
