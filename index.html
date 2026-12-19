@@ -691,7 +691,7 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
 .cs-roll::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1px;background:#8b5cf6;box-shadow:0 0 10px #8b5cf6;z-index:3}
 .cs-strip{display:flex;gap:8px;padding:8px;height:100%;will-change:transform}.cs-it{flex:none;width:88px;height:88px;border-radius:14px;background:linear-gradient(180deg,#fcd34d,#e8a63a);color:#1a1300;display:grid;place-items:center;font:800 13px Montserrat;text-align:center;overflow:hidden}.cs-it .media{width:70px;height:70px;font-size:30px}
 .cs-it.win{outline:3px solid #8b5cf6}
-#crBoom{font-size:70px;line-height:88px;display:block;text-align:center}body.crashmode{background:#0b0d14}body.crashmode::before,body.crashmode .aurora,body.crashmode .snow{display:none!important}
+#crBoom{display:block;width:150px;height:150px;margin:-31px 0 0 -31px;position:relative}body.crashmode{background:#0b0716}body.crashmode::before,body.crashmode .aurora,body.crashmode .snow{display:none!important}
 .cr-hist{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}.cr-hist::-webkit-scrollbar{display:none}
 .cr-chip{flex:none;padding:5px 10px;border-radius:12px;font:800 12px Montserrat;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06)}
 .cr-chip.lo{color:#fca5a5;border-color:rgba(248,113,113,.5)}.cr-chip.mid{color:#86efac;border-color:rgba(74,222,128,.5)}.cr-chip.top{color:#fcd34d;border-color:rgba(251,191,36,.7);background:rgba(245,158,11,.12)}.cr-chip.hi{color:#c4b5fd;border-color:rgba(167,139,250,.6)}
@@ -704,6 +704,11 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
 .cr-cancel{width:100%;margin-top:8px;padding:12px;border-radius:16px;border:1.5px solid rgba(248,113,113,.6);background:rgba(248,113,113,.10);color:#fca5a5;font:800 14px Montserrat;cursor:pointer}.cr-cancel:active{transform:scale(.98)}
 .cr-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:900 14px Montserrat;color:#fff;flex:none}
 .cr-chip2{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:10px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.3);font:800 11px Montserrat;color:#bae6fd}.cr-chip2.x{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.4);color:#86efac}
+.pgbg{position:fixed;inset:0;z-index:-1;background-position:center;background-size:cover;background-repeat:no-repeat;opacity:0;transition:opacity .4s;pointer-events:none}
+.pgbg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.45))}
+.crashbg{background-image:url(assets/crash_bg.jpg)}.aucbg{background-image:url(assets/auction_bg.jpg)}
+body.crashmode .crashbg,body.aucmode .aucbg{opacity:1}
+body.aucmode::before,body.aucmode .aurora,body.aucmode .snow{display:none!important}body.aucmode{background:#1a0608}
 .cr-ring{position:absolute;left:50%;top:50%;width:128px;height:128px;margin:-64px 0 0 -64px;display:none;place-items:center}
 .cr-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}.cr-ring circle{fill:rgba(15,18,32,.9);stroke-width:7}.cr-ring .bg{stroke:rgba(255,255,255,.08)}.cr-ring .fg{fill:none;stroke-linecap:round;stroke-dasharray:326.7;transition:stroke .3s}
 .cr-ring b{position:relative;font:900 52px Montserrat;color:#fff}
@@ -793,7 +798,7 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
   <button class="btn wide" style="margin-top:18px" onclick="load(true)">🔄 <span data-i="maint_retry"></span></button>
 </div></div>
 
-<div class="aurora"><i></i><i></i><i></i></div><div class="roadbg"></div><div class="casesbg" id="casesBg"></div>
+<div class="aurora"><i></i><i></i><i></i></div><div class="roadbg"></div><div class="casesbg" id="casesBg"></div><div class="pgbg crashbg"></div><div class="pgbg aucbg"></div>
 <div class="app">
   <div id="maintBar" class="hidden" style="background:linear-gradient(90deg,#f59e0b,#ef4444);color:#fff;font-weight:800;font-size:13px;text-align:center;padding:8px 10px;border-radius:12px;margin-bottom:10px;cursor:pointer" onclick="go('admin')">🛠 Texnik rejim yoqilgan — foydalanuvchilar kira olmaydi</div>
   <header class="top">
@@ -907,7 +912,7 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
     <div class="rd-top"><button class="g-back" onclick="go('games')">‹ <span data-i="back"></span></button>
       <div class="rd-title">CRASH <span>🚀</span></div><div class="pill rd-bal"><i class="coin"></i><span id="crBal">0</span></div></div>
     <div class="cr-hist" id="crHist"></div>
-    <div class="cr-scene" id="crScene"><canvas id="crCv"></canvas><div class="cr-rocket" id="crRocket"><div id="crTgs" style="width:100%;height:100%"></div><span id="crBoom" style="display:none">💥</span></div><div class="cr-ring" id="crRing"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" id="crRingFg"/></svg><b id="crRingN">8</b></div><div class="cr-mult" id="crMult">1.00x</div><div class="cr-msg" id="crMsg"></div></div>
+    <div class="cr-scene" id="crScene"><canvas id="crCv"></canvas><div class="cr-rocket" id="crRocket"><div id="crTgs" style="width:100%;height:100%"></div><span id="crBoom" style="display:none"></span></div><div class="cr-ring" id="crRing"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" id="crRingFg"/></svg><b id="crRingN">8</b></div><div class="cr-mult" id="crMult">1.00x</div><div class="cr-msg" id="crMsg"></div></div>
     <div class="cr-ctl2">
       <div class="cr-lab">Stavka</div>
       <div class="cr-amt"><i class="coin"></i><input type="number" id="crAmt" value="50" inputmode="numeric" oninput="crMark();crBtn()"><button onclick="crAmtSet(0.5)">½</button><button onclick="crAmtSet(2)">×2</button><button onclick="crAmtSet('max')">MAX</button></div>
@@ -1724,7 +1729,7 @@ async function buyBonus() {
 }
 /* ===== CRASH ===== */
 const CR_BASE = [-45, -45, -45, -45, 0], CR_STAGES = [2, 4, 8, 16, 32];   // raketa modellari (nosi qaysi burchakda) va almashadigan ko'paytmalar
-let crModel = -1;
+let crModel = -1, crBoomRound = -1;
 function crPick(round, stage) { const n = CR_BASE.length; let h = (round * 2654435761 + stage * 40503) >>> 0; h ^= h >>> 13; h = (h * 1274126177) >>> 0; let m = h % n; const prev = stage ? crPick(round, stage - 1) : -1; if (m === prev) m = (m + 1 + (h >> 8) % (n - 1)) % n; return m; }
 let CRS = null, crOff = 0, crPollT = null, crRaf = 0, crBusy = false;
 async function crFetch() { try { crApply(await api('/api/crash/state')); } catch (e) { if (page === 'crash') { crStop(); toast(e.message); go('games'); } } }
@@ -1778,6 +1783,7 @@ function crDraw() {
   if (model !== crModel) { crModel = model; $('crTgs').innerHTML = `<div class="tgs" style="width:100%;height:100%" data-tgs="assets/crash/rocket${model + 1}.tgs"></div>`; mountTgs($('crTgs')); }
   const sc = 1.45 - 0.45 * Math.min(1, t / 2.5), rot = t > 0 ? ang * 180 / Math.PI - CR_BASE[model] : 0; ro.style.left = ex + 'px'; ro.style.top = ey + 'px'; ro.style.transform = `translate(-50%,-50%) rotate(${rot}deg) scale(${sc})`;
   $('crTgs').style.display = r.phase === 'crashed' ? 'none' : ''; $('crBoom').style.display = r.phase === 'crashed' ? 'block' : 'none';
+  if (r.phase === 'crashed' && crBoomRound !== r.round) { crBoomRound = r.round; $('crBoom').innerHTML = ''; tgsData('assets/crash/boom.tgs').then(d => { const el = $('crBoom'); el.innerHTML = ''; if (window.lottie) { const a = lottie.loadAnimation({container: el, renderer: 'svg', loop: false, autoplay: true, animationData: d}); anims.push(a); } }).catch(() => { $('crBoom').textContent = '💥'; }); haptic('heavy'); }
   const mu = $('crMult'); mu.classList.toggle('crash', r.phase === 'crashed');
   const ring = $('crRing'), bet = r.phase === 'bet'; ring.style.display = bet ? 'grid' : 'none'; mu.style.display = bet ? 'none' : ''; ro.style.opacity = bet ? 0 : 1;
   if (bet) { const ms = Math.max(0, r.bet_end - crSrvNow()), left = Math.ceil(ms / 1000), fr = Math.min(1, ms / (r.bet_total || 8000)), col = left > 5 ? '#3b82f6' : left > 4 ? '#22c55e' : left > 3 ? '#a3e635' : left > 2 ? '#facc15' : left > 1 ? '#fb923c' : '#ef4444';
@@ -2585,7 +2591,7 @@ function go(p, anchor) {
   gameMode(p === 'game');
   if (p === 'game') { musicBtn(); musicPlay(); } else musicStop();
   rdTrafficOn(p === 'road');
-  document.body.classList.toggle('roadmode', p === 'road'); document.body.classList.toggle('crashmode', p === 'crash'); if (p === 'crash') { document.body.classList.add('ingame'); crStart(); try { tg.BackButton.show(); tg.BackButton.onClick(backHome); } catch (e) {} } else crStop(); document.body.classList.toggle('casesmode', p === 'cases'); if (p === 'cases' && S?.cases?.bg) $('casesBg').style.backgroundImage = `url("${asset(S.cases.bg)}")`;
+  document.body.classList.toggle('roadmode', p === 'road'); document.body.classList.toggle('crashmode', p === 'crash'); document.body.classList.toggle('aucmode', p === 'auction'); if (p === 'crash') { document.body.classList.add('ingame'); crStart(); try { tg.BackButton.show(); tg.BackButton.onClick(backHome); } catch (e) {} } else crStop(); document.body.classList.toggle('casesmode', p === 'cases'); if (p === 'cases' && S?.cases?.bg) $('casesBg').style.backgroundImage = `url("${asset(S.cases.bg)}")`;
   if (p === 'road') { document.body.classList.add('ingame'); if (S?.road) renderRoad(); try { tg.BackButton.show(); tg.BackButton.onClick(backHome); } catch (e) {} }
   if (p === 'auction') { aucOpen = null; loadAuctions(); }
   if (p === 'profile') loadHelp(true);
