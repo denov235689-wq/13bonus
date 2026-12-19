@@ -2144,7 +2144,7 @@ def cr_state(uid):
     me = CR["bets"].get(uid)
     hist = [round(r["crash"], 2) for r in qa("SELECT crash FROM crash_rounds ORDER BY id DESC LIMIT 16")]
     return {"on": True, "now": int(now * 1000), "round": CR["id"], "phase": CR["phase"], "bet_end": int(CR["bet_end"] * 1000), "start": int(CR["start"] * 1000),
-            "k": CR_K, "mult": round(mult, 2), "hash": CR["hash"],
+            "k": CR_K, "bet_total": cc["bet_secs"] * 1000, "mult": round(mult, 2), "hash": CR["hash"],
             "crash": CR["crash"] if CR["phase"] == "crashed" else None, "seed": CR["seed"] if CR["phase"] == "crashed" else None,
             "hist": hist, "min": cc["min_bet"], "max": cc["max_bet"],
             "bets": sorted([{"name": mask_name((get_user(u) or {"name": ""})["name"]), "amount": b["amount"], "cash": b["cash"], "win": b.get("win", 0), "me": u == uid} for u, b in CR["bets"].items()],

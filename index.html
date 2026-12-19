@@ -694,7 +694,7 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
 #crBoom{font-size:70px;line-height:88px;display:block;text-align:center}body.crashmode{background:#0b0d14}body.crashmode::before,body.crashmode .aurora,body.crashmode .snow{display:none!important}
 .cr-hist{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}.cr-hist::-webkit-scrollbar{display:none}
 .cr-chip{flex:none;padding:5px 10px;border-radius:12px;font:800 12px Montserrat;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06)}
-.cr-chip.lo{color:#fca5a5;border-color:rgba(248,113,113,.5)}.cr-chip.mid{color:#86efac;border-color:rgba(74,222,128,.5)}.cr-chip.hi{color:#c4b5fd;border-color:rgba(167,139,250,.6)}
+.cr-chip.lo{color:#fca5a5;border-color:rgba(248,113,113,.5)}.cr-chip.mid{color:#86efac;border-color:rgba(74,222,128,.5)}.cr-chip.top{color:#fcd34d;border-color:rgba(251,191,36,.7);background:rgba(245,158,11,.12)}.cr-chip.hi{color:#c4b5fd;border-color:rgba(167,139,250,.6)}
 .cr-scene{position:relative;height:230px;border-radius:22px;background:linear-gradient(180deg,#121526,#0b0d14);border:1px solid rgba(255,255,255,.08);overflow:hidden;margin-bottom:10px}
 .cr-scene canvas{position:absolute;inset:0;width:100%;height:100%}
 .cr-rocket{position:absolute;width:88px;height:88px;font-size:0;transform:translate(-50%,-50%);will-change:left,top,transform;pointer-events:none;filter:drop-shadow(0 0 12px rgba(236,72,153,.7))}
@@ -704,6 +704,10 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
 .cr-cancel{width:100%;margin-top:8px;padding:12px;border-radius:16px;border:1.5px solid rgba(248,113,113,.6);background:rgba(248,113,113,.10);color:#fca5a5;font:800 14px Montserrat;cursor:pointer}.cr-cancel:active{transform:scale(.98)}
 .cr-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:900 14px Montserrat;color:#fff;flex:none}
 .cr-chip2{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:10px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.3);font:800 11px Montserrat;color:#bae6fd}.cr-chip2.x{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.4);color:#86efac}
+.cr-ring{position:absolute;left:50%;top:50%;width:128px;height:128px;margin:-64px 0 0 -64px;display:none;place-items:center}
+.cr-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}.cr-ring circle{fill:rgba(15,18,32,.9);stroke-width:7}.cr-ring .bg{stroke:rgba(255,255,255,.08)}.cr-ring .fg{fill:none;stroke-linecap:round;stroke-dasharray:326.7;transition:stroke .3s}
+.cr-ring b{position:relative;font:900 52px Montserrat;color:#fff}
+.cr-chip.bet{color:#93c5fd;border-color:rgba(96,165,250,.7);background:rgba(37,99,235,.18)}
 .cr-ctl2{margin-bottom:12px;padding:14px;border-radius:24px;background:linear-gradient(180deg,rgba(30,34,56,.85),rgba(14,16,28,.92));border:1px solid rgba(139,92,246,.28);box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)}
 .cr-lab{font:800 12px Montserrat;letter-spacing:.6px;text-transform:uppercase;color:#a5b4fc;margin-bottom:6px}
 .cr-amt{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border-radius:18px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.1)}
@@ -903,7 +907,7 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
     <div class="rd-top"><button class="g-back" onclick="go('games')">‹ <span data-i="back"></span></button>
       <div class="rd-title">CRASH <span>🚀</span></div><div class="pill rd-bal"><i class="coin"></i><span id="crBal">0</span></div></div>
     <div class="cr-hist" id="crHist"></div>
-    <div class="cr-scene" id="crScene"><canvas id="crCv"></canvas><div class="cr-rocket" id="crRocket"><div id="crTgs" style="width:100%;height:100%"></div><span id="crBoom" style="display:none">💥</span></div><div class="cr-mult" id="crMult">1.00x</div><div class="cr-msg" id="crMsg"></div></div>
+    <div class="cr-scene" id="crScene"><canvas id="crCv"></canvas><div class="cr-rocket" id="crRocket"><div id="crTgs" style="width:100%;height:100%"></div><span id="crBoom" style="display:none">💥</span></div><div class="cr-ring" id="crRing"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" id="crRingFg"/></svg><b id="crRingN">8</b></div><div class="cr-mult" id="crMult">1.00x</div><div class="cr-msg" id="crMsg"></div></div>
     <div class="cr-ctl2">
       <div class="cr-lab">Stavka</div>
       <div class="cr-amt"><i class="coin"></i><input type="number" id="crAmt" value="50" inputmode="numeric" oninput="crMark();crBtn()"><button onclick="crAmtSet(0.5)">½</button><button onclick="crAmtSet(2)">×2</button><button onclick="crAmtSet('max')">MAX</button></div>
@@ -1731,7 +1735,7 @@ function crMultNow() { if (!CRS) return 1; if (CRS.phase === 'crashed') return C
 function crApply(r) {
   const prev = CRS?.phase; CRS = r; crOff = r.now - Date.now(); if (r.bal != null) S.bal = r.bal; $('crBal').textContent = fmt(S.bal);
   if (prev !== r.phase) { clearInterval(crPollT); crPollT = setInterval(crFetch, r.phase === 'run' ? 350 : 600); if (r.phase === 'crashed') haptic('heavy'); }
-  $('crHist').innerHTML = r.hist.map(x => `<span class="cr-chip ${x < 2 ? 'lo' : x < 5 ? 'mid' : 'hi'}">${x.toFixed(2)}x</span>`).join('');
+  $('crHist').innerHTML = (r.phase === 'bet' ? '<span class="cr-chip bet">STAVKA</span>' : '') + r.hist.map(x => `<span class="cr-chip ${x < 1.5 ? 'lo' : x < 5 ? 'mid' : x < 15 ? 'hi' : 'top'}">${x.toFixed(2)}x</span>`).join('');
   const hue = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
   $('crBets').innerHTML = r.bets.length ? r.bets.map(b => `<div class="cr-row ${b.me ? 'me' : ''} ${b.cash ? 'won' : r.phase === 'crashed' ? 'lost' : ''}"><span class="cr-av" style="background:hsl(${hue(b.name)},55%,42%)">${esc((b.name || '?')[0].toUpperCase())}</span><span class="nm">${esc(b.name)}${b.me ? ' <small class="dim">(siz)</small>' : ''}<br><span class="cr-chip2"><i class="coin sm"></i> ${fmt(b.amount)}</span>${b.cash ? ` <span class="cr-chip2 x">×${b.cash.toFixed(2)}</span>` : ''}</span><b>${b.cash ? '+' + fmt(b.win) : r.phase === 'crashed' ? '💥' : '…'}</b></div>`).join('') : '<div class="empty dim" style="padding:12px">Hali stavka yo\'q</div>';
   $('crHash').textContent = r.phase === 'crashed' ? `Adolat: seed ${r.seed} · sha256(seed:${r.crash.toFixed(2)}) = ${r.hash}` : `Raund #${r.round} · adolat kodi (hash): ${r.hash}`;
@@ -1775,7 +1779,9 @@ function crDraw() {
   const sc = 1.45 - 0.45 * Math.min(1, t / 2.5), rot = t > 0 ? ang * 180 / Math.PI - CR_BASE[model] : 0; ro.style.left = ex + 'px'; ro.style.top = ey + 'px'; ro.style.transform = `translate(-50%,-50%) rotate(${rot}deg) scale(${sc})`;
   $('crTgs').style.display = r.phase === 'crashed' ? 'none' : ''; $('crBoom').style.display = r.phase === 'crashed' ? 'block' : 'none';
   const mu = $('crMult'); mu.classList.toggle('crash', r.phase === 'crashed');
-  if (r.phase === 'bet') { const left = Math.max(0, Math.ceil((r.bet_end - crSrvNow()) / 1000)); mu.textContent = left + ''; $('crMsg').textContent = 'Stavka vaqti — ' + left + ' soniya'; }
+  const ring = $('crRing'), bet = r.phase === 'bet'; ring.style.display = bet ? 'grid' : 'none'; mu.style.display = bet ? 'none' : ''; ro.style.opacity = bet ? 0 : 1;
+  if (bet) { const ms = Math.max(0, r.bet_end - crSrvNow()), left = Math.ceil(ms / 1000), fr = Math.min(1, ms / (r.bet_total || 8000)), col = left > 5 ? '#3b82f6' : left > 4 ? '#22c55e' : left > 3 ? '#a3e635' : left > 2 ? '#facc15' : left > 1 ? '#fb923c' : '#ef4444';
+    const fg = $('crRingFg'); fg.style.strokeDashoffset = 326.7 * (1 - fr); fg.style.stroke = col; $('crRingN').textContent = left; $('crRingN').style.color = col; $('crMsg').textContent = 'Stavka vaqti — ' + left + ' soniya'; }
   else if (r.phase === 'run') { mu.textContent = m.toFixed(2) + 'x'; $('crMsg').textContent = ''; if (r.me && !r.me.cash) crBtn(); }
   else { mu.textContent = r.crash.toFixed(2) + 'x'; $('crMsg').textContent = 'CRASH! 💥'; }
 }
