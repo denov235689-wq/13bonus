@@ -127,6 +127,8 @@ DEFAULT_CONFIG = {
          "prizes": [{"t": "coins", "n": 200, "w": 450}, {"t": "coins", "n": 500, "w": 300}, {"t": "coins", "n": 800, "w": 140}, {"t": "coins", "n": 1500, "w": 80}, {"t": "coins", "n": 4000, "w": 25}, {"t": "coins", "n": 15000, "w": 5}]},
     ]},   # keyslar (admin paneldan tahrirlanadi; public=False — hozircha faqat adminlar ko'radi)
     "emoji_map": {"✅": "5474188835275417788", "👇🏻": "5278263456707942882", "👇": "5278263456707942882"},   # oddiy emoji → premium (custom) emoji ID; botning hamma xabarida almashtiriladi
+    "first_bonus_pct": 100,  # birinchi to'lovga qo'shimcha % tanga (100 = ×2); 0 — o'chiq
+    "ref_deposit_pct": 5,    # do'sti tanga sotib olsa, taklif qilgan odamga shu % tanga beriladi; 0 — o'chiq
     "gift_loss_ok": 0,      # bot bitta sovg'ada Stars yo'qotishi mumkin bo'lgan miqdor (0 — hech qachon zarar ko'rmaydi: sovg'a narxi to'langan Stars dan oshsa avto yuborilmaydi)
     "gift_auto": True,      # sovg'a yechish to'langanda bot Telegram sovg'asini o'z Stars balansidan avtomatik yuboradi (sovg'aga gift_id biriktirilgan bo'lsa)
     "gift_text": "🎁 UltraCoin dan sovg'a! Vazifa bajaring, sovg'a yuting: t.me/{bot}",
@@ -517,6 +519,13 @@ if not meta_get("harder_v1"):             # tanga juda tez ko'payib ketdi: slot 
     _rd = deepcopy(_c.get("road", {})); _rd["rtp"] = min(float(_rd.get("rtp", 0.96)), 0.88); _c["road"] = _rd   # road: 96% → 88%
     save_cfg(_c); meta_set("harder_v1", 1)
 
+if not meta_get("small_packs_v1"):        # kichik paketlar: birinchi marta sinab ko'rish oson bo'lsin
+    _c = deepcopy(cfg()); _pk = _c.get("stars_packs", [])
+    for _st, _ton, _co in ((10, 0.05, 100), (25, 0.125, 250)):
+        if not any(x.get("stars") == _st for x in _pk):
+            _pk.append({"stars": _st, "ton": _ton, "coins": _co, "bonus": 0})
+    _c["stars_packs"] = sorted(_pk, key=lambda x: x["stars"]); save_cfg(_c); meta_set("small_packs_v1", 1)
+
 if not meta_get("energy_h_mig"):        # eski «regen soniyasiga» o'rniga — 12 soatda to'liq tiklanish
     _c = deepcopy(cfg()); _c.pop("regen", None); _c["energy_hours"] = 12; save_cfg(_c); meta_set("energy_h_mig", 1)
 if cfg().get("adsgram_task") == "task-65272" and not meta_get("adsgram_off"):   # Adsgram rad etdi — blokni o'chiramiz
@@ -759,7 +768,7 @@ def state(uid, missing=None):
                                     "tgs", "intro_seconds")}},
         "ads": {"task": c.get("adsgram_task", ""), "reward": c.get("adsgram_reward", 0),
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
-        "cases": cases_info(uid), "help_unread": q1("SELECT COUNT(*) c FROM help_msgs WHERE user_id=? AND admin=1 AND seen=0", uid)["c"], "econ_notice": econ_notice(uid, u), "ton_bonus": dict(zip(("pct", "ends"), ton_bonus_pct())), "news": news_for(u), "contest": contest_info(uid),
+        "cases": cases_info(uid), "first_bonus": first_bonus_for(uid), "help_unread": q1("SELECT COUNT(*) c FROM help_msgs WHERE user_id=? AND admin=1 AND seen=0", uid)["c"], "econ_notice": econ_notice(uid, u), "ton_bonus": dict(zip(("pct", "ends"), ton_bonus_pct())), "news": news_for(u), "contest": contest_info(uid),
         "tads_app": c.get("tads_app", ""), "som_rate": c.get("som_rate", 1), "auc_cb": c.get("auction_cashback", 0), "auc_rf": c.get("auction_refund", 100), "ton_on": bool(c.get("ton_wallet")), "theme": c.get("theme", "aurora"),
         "spin": spin_info(u), "road": road_info(uid), "advent": advent_info(uid), "goals": goals_info(u), "offer": offer_info(uid), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
         "refs2": u["refs2"] or 0, "ref_cash": int(u["ref_cash"] or 0),
@@ -968,6 +977,30 @@ async def api_promo(request):
     if key != "promo_ok":
         raise ApiError(re.sub(r"<[^>]+>", "", tr(get_user(uid)["lang"], key, b=fmt(b))))
     return J(reward=b, state=state(uid))
+
+def is_first_buy(uid):
+    """Haqiqiy to'lov (Stars/TON) qilmagan odammi"""
+    return not q1("SELECT 1 FROM payments WHERE user_id=? AND coins>0 AND (stars>0 OR charge_id LIKE 'ton:%') LIMIT 1", uid)
+
+def first_bonus_for(uid):
+    pct = int(cfg().get("first_bonus_pct", 0) or 0)
+    return pct if pct > 0 and is_first_buy(uid) else 0
+
+async def purchase_bonuses(uid, coins, first_pct):
+    """To'lovdan keyin: 1) birinchi to'lov bonusi, 2) taklif qilgan odamga ulush. Qaytaradi: birinchi bonus tangasi"""
+    extra = int(coins * first_pct / 100) if first_pct else 0
+    if extra:
+        earn(uid, extra)
+    u = get_user(uid); rp = int(cfg().get("ref_deposit_pct", 0) or 0)
+    if u and u["ref_by"] and rp > 0:
+        share = int(coins * rp / 100)
+        if share > 0 and get_user(u["ref_by"]):
+            earn(u["ref_by"], share)
+            try:
+                await bot.send_message(u["ref_by"], f"💸 Do'stingiz tanga sotib oldi — sizga <b>+{fmt(share)} UltraCoin</b> bonus!", reply_markup=open_kb("🪙 Ochish", "profile"))
+            except Exception:
+                pass
+    return extra
 
 def ton_bonus_pct():
     b = cfg().get("ton_bonus") or {}
@@ -1292,7 +1325,7 @@ async def api_offer(request):
     extra = f" + {o['fs']} free spin" if o["fs"] else ""
     link = await bot.create_invoice_link(
         title=o["title"] or "Maxsus taklif", description=f"{fmt(o['coins'])} UltraCoin{extra}",
-        payload=f"buy:{uid}:{o['coins']}:{o['stars']}:{o['fs']}", currency="XTR",
+        payload=f"buy:{uid}:{o['coins']}:{o['stars']}:{o['fs']}:offer", currency="XTR",
         prices=[LabeledPrice(label=o["title"] or "Maxsus taklif", amount=int(o["stars"]))])
     return J(link=link)
 
@@ -2303,6 +2336,7 @@ async def ton_poll(report=False):
                 o = by_nano[val]
             state_txt = "mos buyurtma yo'q"
             if o and val >= int(o["nano"] * 0.99):
+                first_pct = 0 if o["inv_id"] else first_bonus_for(o["user_id"])
                 cur = db.execute("UPDATE ton_orders SET status='paid', tx=?, paid=? WHERE id=? AND status='pending'", (h, time.time(), o["id"]))
                 if cur.rowcount:
                     try:
@@ -2323,9 +2357,10 @@ async def ton_poll(report=False):
                             rows.append((h, val, code, "✅ NFT to'lovi"))
                             continue
                         earn(o["user_id"], o["coins"])
+                        extra = await purchase_bonuses(o["user_id"], o["coins"], first_pct)
                         log.info("TON to'lov: user=%s +%s tanga (%s TON)", o["user_id"], o["coins"], o["ton"])
                         try:
-                            await bot.send_message(o["user_id"], f"✅ TON to'lov qabul qilindi! +{fmt(o['coins'])} UltraCoin", reply_markup=open_kb())
+                            await bot.send_message(o["user_id"], f"✅ TON to'lov qabul qilindi! +{fmt(o['coins'])} UltraCoin" + (f"\n🎁 Birinchi to'lov bonusi: <b>+{fmt(extra)} UltraCoin</b>!" if extra else ""), reply_markup=open_kb())
                         except Exception:
                             pass
                         rows.append((h, val, code, "✅ hisoblandi"))
@@ -2616,6 +2651,10 @@ async def api_admin_save(request):
         c["cases_post"] = {"on": bool(b["cases_post"].get("on")), "hour": _int(b["cases_post"].get("hour") or 10, 0, 23)}
     if "emoji_map" in b and isinstance(b["emoji_map"], dict):
         c["emoji_map"] = {str(k)[:8]: str(v).strip() for k, v in b["emoji_map"].items() if str(k).strip() and str(v).strip().isdigit()}
+    if "first_bonus_pct" in b:
+        c["first_bonus_pct"] = _int(b["first_bonus_pct"] or 0, 0, 1000)
+    if "ref_deposit_pct" in b:
+        c["ref_deposit_pct"] = _int(b["ref_deposit_pct"] or 0, 0, 100)
     if "gift_text" in b:
         c["gift_text"] = str(b["gift_text"] or "").strip()[:128]
     if "nft_fee_ton" in b:
@@ -3255,6 +3294,8 @@ async def paid(m: Message):
         return
     _, uid, coins, stars, *rest = sp.invoice_payload.split(":")
     fs = int(rest[0]) if rest else 0
+    is_offer = "offer" in rest
+    first = 0 if is_offer else first_bonus_for(int(uid))
     try:
         db.execute("INSERT INTO payments(charge_id,user_id,stars,coins,ts) VALUES(?,?,?,?,?)",
                    (sp.telegram_payment_charge_id, int(uid), int(stars), int(coins), time.time()))
@@ -3264,7 +3305,8 @@ async def paid(m: Message):
         db.execute("UPDATE users SET fs=fs+? WHERE id=?", (fs, int(uid)))
     db.commit()
     earn(int(uid), int(coins))
-    await m.answer(f"✅ To'lov qabul qilindi! +{fmt(coins)} UltraCoin" + (f" + {fs} free spin 🎁" if fs else ""), reply_markup=open_kb())
+    extra = await purchase_bonuses(int(uid), int(coins), first)
+    await m.answer(f"✅ To'lov qabul qilindi! +{fmt(coins)} UltraCoin" + (f" + {fs} free spin 🎁" if fs else "") + (f"\n🎁 Birinchi to'lov bonusi: <b>+{fmt(extra)} UltraCoin</b>!" if extra else ""), reply_markup=open_kb())
 
 # ============================================================
 # HAFTALIK YANGILANISH + AUKSIONLAR
