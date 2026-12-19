@@ -3223,7 +3223,7 @@ def make_app():
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),
                     ("/api/admin/request", api_admin_request), ("/api/admin/check-channel", api_admin_check_channel),
-                    ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post), ("/api/help", api_help_send), ("/api/admin/help", api_admin_help), ("/api/case/open", api_case_open), ("/api/crash/bet", api_crash_bet), ("/api/admin/announce", api_admin_announce), ("/api/crash/cash", api_crash_cash), ("/api/crash/cancel", api_crash_cancel), ("/api/admin/notes", api_admin_notes), ("/api/case/buy", api_case_buy), ("/api/case/last", api_case_last)):
+                    ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post), ("/api/help", api_help_send), ("/api/admin/help", api_admin_help), ("/api/case/open", api_case_open), ("/api/crash/bet", api_crash_bet), ("/api/admin/announce", api_admin_announce), ("/api/admin/emoji_set", api_admin_emoji_set), ("/api/crash/cash", api_crash_cash), ("/api/crash/cancel", api_crash_cancel), ("/api/admin/notes", api_admin_notes), ("/api/case/buy", api_case_buy), ("/api/case/last", api_case_last)):
         r.add_post(path, h)
     for path, h in (("/api/top", api_top), ("/api/inventory", api_inventory), ("/api/auctions", api_auctions),
                     ("/api/admin", api_admin_get), ("/api/bigwins", api_bigwins), ("/api/admin/users", api_admin_users), ("/api/admin/refs", api_admin_refs), ("/api/crash/state", api_crash_state), ("/api/admin/notes", api_admin_notes), ("/api/help", api_help_get), ("/api/admin/help", api_admin_help), ("/api/admin/winners", api_admin_winners)):
@@ -3249,6 +3249,40 @@ class CBot(Bot):
 
 bot = CBot(BOT_TOKEN, default=DefaultBotProperties(parse_mode="HTML"))
 router = Router()
+
+async def emoji_set_read(link):
+    """t.me/addemoji/Nom → [{id, emoji}] — Bot API orqali (akkauntga kirish shart emas)"""
+    m = re.search(r"(?:^|/)(?:addemoji|addstickers)/([A-Za-z0-9_]+)", link.strip()) or re.fullmatch(r"([A-Za-z][A-Za-z0-9_]{0,63})", link.strip())
+    if not m:
+        raise ApiError("To'plam havolasi noto'g'ri. Masalan: t.me/addemoji/Nom")
+    try:
+        st = await bot.get_sticker_set(m.group(1))
+    except Exception as e:
+        raise ApiError(f"To'plam topilmadi: {str(e)[:80]}")
+    out = [{"id": x.custom_emoji_id, "emoji": x.emoji or ""} for x in st.stickers if getattr(x, "custom_emoji_id", None)]
+    if not out:
+        raise ApiError("Bu to'plamda premium (custom) emoji yo'q")
+    return st.title, out
+
+def emoji_map_from(items):
+    mp = {}
+    for x in items:
+        e = x["emoji"]
+        if e and not e.isascii() and e not in mp:
+            mp[e] = x["id"]
+    return mp
+
+async def api_admin_emoji_set(request):
+    await admin_auth(request)
+    b = await body(request)
+    title, items = await emoji_set_read(str(b.get("link") or ""))
+    mp = emoji_map_from(items)
+    if b.get("apply"):
+        c = deepcopy(cfg()); cur = dict(c.get("emoji_map") or {})
+        added = {k: v for k, v in mp.items() if k not in cur}          # sizning qo'lda yozganlaringiz o'zgarmaydi
+        cur.update(added); c["emoji_map"] = cur; save_cfg(c)
+        return J(ok=True, title=title, total=len(items), added=len(added), map=cur)
+    return J(ok=True, title=title, total=len(items), emojis=[{"id": x["id"], "emoji": x["emoji"]} for x in items[:60]], map_size=len(mp))
 
 def cem(text):
     """Matndagi oddiy emoji larni sozlamadagi premium (custom) emoji ga almashtiradi (bot xabarlari uchun)"""
@@ -3680,6 +3714,26 @@ async def cmd_ton(m: Message):
     paid = q1("SELECT COUNT(*) c FROM ton_orders WHERE status='paid'")["c"]
     txt = f"💎 TON: kutilayotgan buyurtma {pend}, to'langan {paid}\n🔎 Oxirgi tekshiruv: {html.escape(str(meta_get('ton_last') or 'hali yo`q'))}\n\n" + ("\n".join(f"{v / 1e9:g} TON · <code>{html.escape(c or '—')}</code> · {st}" for _, v, c, st in rows[:12]) or "Oxirgi kirimlar topilmadi (yoki toncenter javob bermadi).")
     await m.answer(txt)
+
+@router.message(Command("emoji"))
+async def cmd_emoji(m: Message, command: CommandObject):
+    """/emoji t.me/addemoji/Nom — to'plamni o'qib, ID larni ko'rsatadi; oxiriga «ok» yozsangiz botga qo'llaydi"""
+    if not is_admin(m.from_user.id):
+        return
+    parts = (command.args or "").split()
+    if not parts:
+        return await m.answer("Ishlatish:\n<code>/emoji t.me/addemoji/Nom</code> — ko'rish\n<code>/emoji t.me/addemoji/Nom ok</code> — botning hamma xabariga qo'llash")
+    try:
+        title, items = await emoji_set_read(parts[0])
+    except ApiError as e:
+        return await m.answer(f"❌ {html.escape(str(e.args[0]) if e.args else 'xato')}")
+    mp = emoji_map_from(items)
+    if len(parts) > 1 and parts[1].lower() == "ok":
+        c = deepcopy(cfg()); cur = dict(c.get("emoji_map") or {}); added = {k: v for k, v in mp.items() if k not in cur}
+        cur.update(added); c["emoji_map"] = cur; save_cfg(c)
+        return await m.answer(f"✅ «{html.escape(title)}»: {len(items)} ta emoji o'qildi, botga <b>{len(added)}</b> ta yangi almashtirish qo'shildi (jami {len(cur)}).")
+    sample = "\n".join(f"{x['emoji']} <code>{x['id']}</code>" for x in items[:15])
+    await m.answer(f"🆔 <b>{html.escape(title)}</b>: {len(items)} ta emoji, {len(mp)} ta turli emoji\n\n{sample}\n\nBotga qo'llash: <code>/emoji {html.escape(parts[0])} ok</code>")
 
 def _has_custom_emoji(m: Message):
     ents = (m.entities or []) + (m.caption_entities or [])

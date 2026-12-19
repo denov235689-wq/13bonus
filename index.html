@@ -1322,6 +1322,7 @@ body.aucmode::before,body.aucmode .aurora,body.aucmode .snow{display:none!import
       </div>
       <label class="fld"><span>🎁 Avto yuboriladigan Telegram sovg'asi matni (128 belgigacha, {bot} — bot nomi)</span><input class="inp" id="gGiftTxt" maxlength="128"></label>
       <label class="fld"><span>✨ Premium emoji almashtirish (har qatorda: emoji ID)</span><textarea class="inp" id="gEmo" rows="3" placeholder="✅ 5474188835275417788"></textarea></label>
+      <div class="row" style="gap:6px;margin-bottom:6px"><input class="inp" id="gEmoLink" placeholder="t.me/addemoji/Nom — emoji to'plam havolasi"><button class="btn sm" onclick="emojiSetApply()">Qo'llash</button></div>
       <div class="hint" style="margin-bottom:8px">Botning barcha xabarlarida (post, eslatma, to'lov xabari…) shu oddiy emoji premium animatsiyali emoji bilan almashadi. ID ni olish: botga premium emoji yuboring.</div>
       <label class="row" style="margin-bottom:4px;font-weight:700;font-size:14px"><input type="checkbox" id="gAi"> 🤖 Yordam chatida AI (Claude) avtomatik javob bersin</label>
       <div class="hint" id="gAiHint" style="margin-bottom:8px"></div>
@@ -2960,6 +2961,10 @@ async function extendAu(id) {
     if (!/so'rab olgan/.test(e.message) || !confirm('G\'olib sovg\'ani allaqachon so\'ragan. Baribir qayta ochilsinmi? (sovg\'a g\'olibdan olinadi, auksion tugagach yangi g\'olibga beriladi)')) return toast(e.message);
     try { await api('/api/admin/auction', {extend: id, hours: +v, force: 1}); toast('Bajarildi ✓'); loadAdmin(); } catch (e2) { toast(e2.message); }
   }
+}
+async function emojiSetApply() {
+  const link = $('gEmoLink').value.trim(); if (!link) return toast('Havolani kiriting');
+  try { const r = await api('/api/admin/emoji_set', {link, apply: 1}); toast(`«${r.title}»: ${r.total} ta emoji, ${r.added} ta yangi qo'shildi ✓`); $('gEmo').value = Object.entries(r.map).map(([k, v]) => k + ' ' + v).join('\n'); $('gEmoLink').value = ''; A.config.emoji_map = r.map; } catch (e) { toast(e.message); }
 }
 async function announceCrash() {
   if (!confirm('Crash e\'loni promo kanaliga yuborilsinmi? (Bir marta bosing — qayta bosilsa, yana yuboriladi)')) return;
