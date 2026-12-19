@@ -701,6 +701,9 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
 .cr-mult{position:absolute;left:0;right:0;top:34px;text-align:center;font:900 46px Montserrat;color:#fff;text-shadow:0 0 22px rgba(139,92,246,.6);pointer-events:none}
 .cr-mult.crash{color:#f87171;text-shadow:0 0 22px rgba(248,113,113,.7)}
 .cr-msg{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:800;font-size:13px;color:#94a3b8}
+.cr-cancel{width:100%;margin-top:8px;padding:12px;border-radius:16px;border:1.5px solid rgba(248,113,113,.6);background:rgba(248,113,113,.10);color:#fca5a5;font:800 14px Montserrat;cursor:pointer}.cr-cancel:active{transform:scale(.98)}
+.cr-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:900 14px Montserrat;color:#fff;flex:none}
+.cr-chip2{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:10px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.3);font:800 11px Montserrat;color:#bae6fd}.cr-chip2.x{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.4);color:#86efac}
 .cr-ctl{margin-bottom:10px}.cr-btn-go{background:linear-gradient(180deg,#22c55e,#16a34a)!important;color:#fff!important}
 .cr-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;background:rgba(255,255,255,.05);margin-bottom:6px;font-size:13px}.cr-row.me{outline:1px solid rgba(250,204,21,.5)}.cr-row.won{background:rgba(34,197,94,.14)}.cr-row.lost{background:rgba(239,68,68,.10)}
 .cr-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cr-row b{white-space:nowrap}
@@ -892,6 +895,7 @@ body.roadmode .seg{background:rgba(15,10,50,.45)}
       <div class="row" style="gap:8px"><input class="inp" type="number" id="crAmt" value="50" inputmode="numeric" style="flex:1"><button class="mini" onclick="crAmtSet(0.5)">½</button><button class="mini" onclick="crAmtSet(2)">×2</button><button class="mini" onclick="crAmtSet('max')">MAX</button></div>
       <div class="row" style="gap:8px;margin:8px 0"><span class="dim" style="font-size:12px;white-space:nowrap">Avto yechish ×</span><input class="inp" type="number" step="0.1" id="crAuto" placeholder="o'chiq" style="flex:1"></div>
       <button class="btn wide" id="crBtn" onclick="crAction()">—</button>
+      <button class="cr-cancel hidden" id="crCancel" onclick="crCancel()">✕ Stavkani bekor qilish</button>
     </div>
     <div class="sec">👥 <span id="crBetsT">Stavkalar</span></div>
     <div class="card" id="crBets"></div>
@@ -1712,17 +1716,20 @@ function crApply(r) {
   const prev = CRS?.phase; CRS = r; crOff = r.now - Date.now(); if (r.bal != null) S.bal = r.bal; $('crBal').textContent = fmt(S.bal);
   if (prev !== r.phase) { clearInterval(crPollT); crPollT = setInterval(crFetch, r.phase === 'run' ? 350 : 600); if (r.phase === 'crashed') haptic('heavy'); }
   $('crHist').innerHTML = r.hist.map(x => `<span class="cr-chip ${x < 2 ? 'lo' : x < 5 ? 'mid' : 'hi'}">${x.toFixed(2)}x</span>`).join('');
-  $('crBets').innerHTML = r.bets.length ? r.bets.map(b => `<div class="cr-row ${b.me ? 'me' : ''} ${b.cash ? 'won' : r.phase === 'crashed' ? 'lost' : ''}"><span class="nm">${esc(b.name)}${b.me ? ' (siz)' : ''}</span><span class="dim"><i class="coin sm"></i> ${fmt(b.amount)}</span><b>${b.cash ? '×' + b.cash.toFixed(2) + ' · +' + fmt(b.win) : r.phase === 'crashed' ? '💥' : '…'}</b></div>`).join('') : '<div class="empty dim" style="padding:12px">Hali stavka yo\'q</div>';
+  const hue = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+  $('crBets').innerHTML = r.bets.length ? r.bets.map(b => `<div class="cr-row ${b.me ? 'me' : ''} ${b.cash ? 'won' : r.phase === 'crashed' ? 'lost' : ''}"><span class="cr-av" style="background:hsl(${hue(b.name)},55%,42%)">${esc((b.name || '?')[0].toUpperCase())}</span><span class="nm">${esc(b.name)}${b.me ? ' <small class="dim">(siz)</small>' : ''}<br><span class="cr-chip2"><i class="coin sm"></i> ${fmt(b.amount)}</span>${b.cash ? ` <span class="cr-chip2 x">×${b.cash.toFixed(2)}</span>` : ''}</span><b>${b.cash ? '+' + fmt(b.win) : r.phase === 'crashed' ? '💥' : '…'}</b></div>`).join('') : '<div class="empty dim" style="padding:12px">Hali stavka yo\'q</div>';
   $('crHash').textContent = r.phase === 'crashed' ? `Adolat: seed ${r.seed} · sha256(seed:${r.crash.toFixed(2)}) = ${r.hash}` : `Raund #${r.round} · adolat kodi (hash): ${r.hash}`;
   crBtn();
 }
 function crBtn() {
   const b = $('crBtn'), r = CRS; if (!r) return; b.classList.remove('cr-btn-go'); b.disabled = false;
+  $('crCancel').classList.toggle('hidden', !(r.phase === 'bet' && r.me));
   if (r.phase === 'bet') { if (r.me) { b.textContent = '✓ Stavka qo\'yildi: ' + fmt(r.me.amount); b.disabled = true; } else b.textContent = '🚀 Stavka qo\'yish'; }
   else if (r.phase === 'run') { if (r.me && !r.me.cash) { b.classList.add('cr-btn-go'); b.textContent = '💰 Yechib olish +' + fmt(Math.floor(r.me.amount * crMultNow())); } else if (r.me) { b.textContent = '✅ Yutdingiz +' + fmt(r.me.win); b.disabled = true; } else { b.textContent = 'Keyingi raundni kuting'; b.disabled = true; } }
   else { b.textContent = r.me && !r.me.cash ? '💥 Yutqazdingiz' : 'Keyingi raund…'; b.disabled = true; }
 }
 function crAmtSet(k) { const v = +$('crAmt').value || 0; $('crAmt').value = k === 'max' ? Math.min(S.bal, CRS?.max || 5000) : Math.max(CRS?.min || 1, Math.min(CRS?.max || 5000, Math.floor(v * k))); }
+async function crCancel() { if (crBusy) return; crBusy = true; try { crApply(await api('/api/crash/cancel', {})); haptic('light'); toast('Stavka qaytarildi'); } catch (e) { toast(e.message); crFetch(); } crBusy = false; }
 async function crAction() {
   if (crBusy || !CRS) return; crBusy = true;
   try {
@@ -1743,7 +1750,7 @@ function crDraw() {
   const ro = $('crRocket'), ang = t > 0 ? Math.atan2(py(Math.exp(r.k * (t + 0.05))) - ey, px(t + 0.05) - ex) : -0.5;
   const stage = r.phase === 'bet' ? 0 : CR_STAGES.filter(v => m >= v).length, model = crPick(r.round, stage);
   if (model !== crModel) { crModel = model; $('crTgs').innerHTML = `<div class="tgs" style="width:100%;height:100%" data-tgs="assets/crash/rocket${model + 1}.tgs"></div>`; mountTgs($('crTgs')); }
-  ro.style.left = ex + 'px'; ro.style.top = ey + 'px'; ro.style.transform = `translate(-50%,-50%) rotate(${ang * 180 / Math.PI - CR_BASE[model]}deg)`;
+  if (t <= 0) { ex = 58; ey = H - 52; } ro.style.left = ex + 'px'; ro.style.top = ey + 'px'; ro.style.transform = `translate(-50%,-50%) rotate(${ang * 180 / Math.PI - CR_BASE[model]}deg)`;
   $('crTgs').style.display = r.phase === 'crashed' ? 'none' : ''; $('crBoom').style.display = r.phase === 'crashed' ? 'block' : 'none';
   const mu = $('crMult'); mu.classList.toggle('crash', r.phase === 'crashed');
   if (r.phase === 'bet') { const left = Math.max(0, Math.ceil((r.bet_end - crSrvNow()) / 1000)); mu.textContent = left + ''; $('crMsg').textContent = 'Stavka vaqti — ' + left + ' soniya'; }

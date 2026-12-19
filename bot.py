@@ -2176,6 +2176,15 @@ async def api_crash_bet(request):
     CR["bets"][uid] = {"amount": amount, "cash": None, "win": 0, "auto": round(auto, 2) if auto >= 1.01 else 0}
     return J(ok=True, **cr_state(uid), bal=get_user(uid)["bal"])
 
+async def api_crash_cancel(request):
+    uid = await auth(request)
+    b = CR["bets"].get(uid)
+    if CR["phase"] != "bet" or time.time() >= CR["bet_end"] or not b:
+        raise ApiError("Stavkani bekor qilib bo'lmaydi")
+    del CR["bets"][uid]                                   # raund boshlanguncha stavka to'liq qaytariladi
+    earn(uid, b["amount"])
+    return J(ok=True, **cr_state(uid), bal=get_user(uid)["bal"])
+
 async def api_crash_cash(request):
     uid = await auth(request)
     b = CR["bets"].get(uid)
@@ -3192,7 +3201,7 @@ def make_app():
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),
                     ("/api/admin/request", api_admin_request), ("/api/admin/check-channel", api_admin_check_channel),
-                    ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post), ("/api/help", api_help_send), ("/api/admin/help", api_admin_help), ("/api/case/open", api_case_open), ("/api/crash/bet", api_crash_bet), ("/api/crash/cash", api_crash_cash), ("/api/admin/notes", api_admin_notes), ("/api/case/buy", api_case_buy), ("/api/case/last", api_case_last)):
+                    ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post), ("/api/help", api_help_send), ("/api/admin/help", api_admin_help), ("/api/case/open", api_case_open), ("/api/crash/bet", api_crash_bet), ("/api/crash/cash", api_crash_cash), ("/api/crash/cancel", api_crash_cancel), ("/api/admin/notes", api_admin_notes), ("/api/case/buy", api_case_buy), ("/api/case/last", api_case_last)):
         r.add_post(path, h)
     for path, h in (("/api/top", api_top), ("/api/inventory", api_inventory), ("/api/auctions", api_auctions),
                     ("/api/admin", api_admin_get), ("/api/bigwins", api_bigwins), ("/api/admin/users", api_admin_users), ("/api/admin/refs", api_admin_refs), ("/api/crash/state", api_crash_state), ("/api/admin/notes", api_admin_notes), ("/api/help", api_help_get), ("/api/admin/help", api_admin_help), ("/api/admin/winners", api_admin_winners)):
