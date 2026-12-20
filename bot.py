@@ -3370,6 +3370,7 @@ async def on_join_request(req: ChatJoinRequest):
     """Majburiy kanalga zayavka yuborilsa — bazaga yoziladi, obuna tekshiruvidan o'tadi (zayavka tasdiqlanishi shart emas)"""
     try:
         save_join_req(req.chat, req.from_user.id)
+        log.info("Zayavka keldi: kanal=%s (@%s) user=%s", req.chat.id, req.chat.username, req.from_user.id)
         if get_user(req.from_user.id):
             await missing_channels(req.from_user.id)       # hamma kanal bajarilgan bo'lsa — taklif qilganga bonus hisoblanadi
     except Exception:
@@ -3780,6 +3781,21 @@ async def emoji_ids(m: Message):
         lines.append(f"{ch} <code>{e.custom_emoji_id}</code>\n<code>&lt;tg-emoji emoji-id=\"{e.custom_emoji_id}\"&gt;{ch}&lt;/tg-emoji&gt;</code>")
     await m.answer("🆔 <b>Emoji ID lar</b>\n\n" + "\n\n".join(lines[:20]) +
                    "\n\nPostda: pastdagi <code>&lt;tg-emoji …&gt;</code> qatorini matnga qo'ying.\nTugma ikonkasi uchun: ID ni Admin → 👋 /start → «Tugma emoji ID» ga yozing.")
+
+@router.message(Command("zayavka"))
+async def cmd_zayavka(m: Message):
+    """/zayavka — bot qabul qilgan zayavkalar soni (kanallar bo'yicha) va oxirgilari"""
+    if not is_admin(m.from_user.id):
+        return
+    rows = qa("SELECT chat, COUNT(*) c, MAX(ts) t FROM join_reqs GROUP BY chat ORDER BY t DESC LIMIT 10")
+    req = {_jr_key(ch["channel"]): ch.get("title") or ch["channel"] for ch in cfg().get("required", [])}
+    if not rows:
+        return await m.answer("📭 Bot hali birorta ham zayavka qabul qilmagan.\n\nSabab: bot kanalda «Foydalanuvchilarni qo'shish» huquqiga ega admin emas, "
+                              "yoki zayavka yangilanishdan oldin yuborilgan (rad etib, qayta yuboring).")
+    lines = [f"• <code>{html.escape(r['chat'])}</code> {html.escape(str(req.get(r['chat'], '')))} — <b>{r['c']}</b> ta, oxirgisi "
+             f"{datetime.fromtimestamp(r['t'], TZ).strftime('%d.%m %H:%M')}" for r in rows]
+    await m.answer("📥 <b>Qabul qilingan zayavkalar</b>\n\n" + "\n".join(lines) +
+                   "\n\nMajburiy kanallar: " + ", ".join(f"<code>{html.escape(k)}</code>" for k in req))
 
 @router.message(Command("update"))
 async def cmd_update(m: Message):
