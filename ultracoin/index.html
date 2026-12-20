@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>UltraCoin</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg1:#04140c;--bg2:#0b2a1a;--gold:#ffd54a;--gold2:#f5a623;--glass:rgba(255,255,255,.08);--line:rgba(255,255,255,.14);--txt:#f4fff8;--mut:#9fc4ad;--green:#2ecc71;--red:#ff5c5c}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:var(--txt);background:radial-gradient(120% 70% at 50% 0%,#0f5a35 0%,var(--bg2) 45%,var(--bg1) 100%);overflow:hidden;user-select:none}
+#aurora{position:fixed;inset:-20% -20% auto;height:55%;background:linear-gradient(100deg,transparent 10%,rgba(46,255,140,.35) 30%,transparent 45%,rgba(60,255,200,.25) 60%,transparent 80%);filter:blur(40px);animation:aur 12s ease-in-out infinite alternate;pointer-events:none}
+@keyframes aur{to{transform:translateX(8%) skewY(-4deg)}}
+#snow{position:fixed;inset:0;pointer-events:none}
+.app{position:relative;height:100%;display:flex;flex-direction:column}
+.page{flex:1;overflow-y:auto;padding:16px 16px 100px;display:none}
+.page.on{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);margin-bottom:12px}
+.top{display:flex;align-items:center;gap:10px}
+.ava{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));display:grid;place-items:center;font-weight:800;color:#3a2600}
+.muted{color:var(--mut);font-size:13px}
+.title{font-size:28px;font-weight:900;text-align:center;background:linear-gradient(180deg,#fff3b0,var(--gold) 50%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.5px}
+.bal{text-align:center;margin:14px 0 4px;font-size:40px;font-weight:900}
+.bal small{font-size:16px;color:var(--gold)}
+.coinwrap{display:grid;place-items:center;margin:18px 0}
+.coin{width:230px;height:230px;border-radius:50%;position:relative;cursor:pointer;background:radial-gradient(circle at 35% 30%,#fff7c2 0%,var(--gold) 35%,var(--gold2) 75%,#b86e00 100%);box-shadow:0 0 0 8px rgba(255,213,74,.18),0 0 60px rgba(255,200,60,.45),inset 0 -10px 25px rgba(120,60,0,.45);display:grid;place-items:center;transition:transform .08s}
+.coin:active{transform:scale(.94)}
+.coin::after{content:"";position:absolute;inset:16px;border-radius:50%;border:3px dashed rgba(120,70,0,.35)}
+.coin span{font-size:96px;font-weight:900;color:#7a4a00;text-shadow:0 2px 0 rgba(255,255,255,.5)}
+.plus{position:fixed;font-weight:900;color:var(--gold);font-size:22px;pointer-events:none;animation:up .8s forwards;text-shadow:0 2px 6px #000}
+@keyframes up{to{transform:translateY(-90px);opacity:0}}
+.row{display:flex;gap:10px}
+.row>.card{flex:1;text-align:center;margin:0}
+.big{font-size:22px;font-weight:800}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-size:15px;font-weight:800;color:#06210f;background:linear-gradient(180deg,#5cf59a,var(--green));cursor:pointer}
+.btn.gold{background:linear-gradient(180deg,#ffe88a,var(--gold2));color:#3a2600}
+.btn.ghost{background:var(--glass);color:var(--txt);border:1px solid var(--line)}
+.btn.sm{display:inline-block;width:auto;padding:8px 14px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.5}
+.list .it{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.list .it:last-child{border:0}
+.pos{width:30px;text-align:center;font-weight:900;color:var(--mut)}
+.pos.g1{color:#ffd54a}.pos.g2{color:#d9e2ea}.pos.g3{color:#e3a167}
+.grow{flex:1;min-width:0}.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h3{font-size:18px;margin-bottom:10px}
+input,textarea,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--txt);font-size:15px;margin-bottom:8px;outline:none}
+textarea{min-height:80px;resize:vertical}
+nav{position:fixed;left:10px;right:10px;bottom:10px;display:flex;background:rgba(5,25,15,.75);border:1px solid var(--line);border-radius:22px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:6px;z-index:5}
+nav button{flex:1;border:0;background:none;color:var(--mut);font-size:11px;font-weight:700;padding:6px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button i{font-style:normal;font-size:20px}
+nav button.on{background:rgba(255,213,74,.14);color:var(--gold)}
+#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%) translateY(-120px);background:rgba(0,0,0,.85);padding:10px 16px;border-radius:12px;font-size:14px;z-index:9;transition:.3s;max-width:90%}
+#toast.on{transform:translateX(-50%) translateY(0)}
+#loader{position:fixed;inset:0;display:grid;place-items:center;z-index:10;background:var(--bg1)}
+#loader .t{text-align:center}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,213,74,.2);border-top-color:var(--gold);animation:sp 1s linear infinite;margin:14px auto 0}
+@keyframes sp{to{transform:rotate(360deg)}}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="aurora"></div>
+<canvas id="snow"></canvas>
+
+<div id="loader"><div class="t"><div class="title">UltraCoin</div><div class="muted" id="ldtxt">Yuklanmoqda...</div><div class="spin"></div></div></div>
+<div id="toast"></div>
+
+<div class="app">
+  <!-- ASOSIY -->
+  <section class="page on" id="p-home">
+    <div class="card top">
+      <div class="ava" id="ava">U</div>
+      <div class="grow"><div class="ell" style="font-weight:800" id="uname">—</div><div class="muted">🏆 O'rin: <b id="rank">—</b></div></div>
+      <div class="muted" style="text-align:right">👥 <b id="refs0">0</b></div>
+    </div>
+    <div class="title">UltraCoin</div>
+    <div class="bal"><span id="bal">0</span> <small>coin</small></div>
+    <div class="coinwrap"><div class="coin" id="coin"><span>U</span></div></div>
+    <p class="muted" style="text-align:center">Har bir bosish: +<b id="tapv">0.1</b> coin 🎄</p>
+  </section>
+
+  <!-- DO'STLAR -->
+  <section class="page" id="p-friends">
+    <div class="card" style="text-align:center">
+      <div style="font-size:44px">🎁</div>
+      <h3>Do'stlarni taklif qiling</h3>
+      <p class="muted">Har bir do'st uchun <b id="refrw">100</b> coin oling!</p>
+      <div class="row" style="margin-top:14px">
+        <div class="card"><div class="big" id="refs1">0</div><div class="muted">Do'stlar</div></div>
+        <div class="card"><div class="big" id="refearn">0</div><div class="muted">Topilgan</div></div>
+      </div>
+      <div style="margin-top:14px;display:grid;gap:8px">
+        <button class="btn" id="invite">📨 Do'st chaqirish</button>
+        <button class="btn ghost" id="copy">🔗 Havolani nusxalash</button>
+      </div>
+    </div>
+    <div class="card list" id="flist"><div class="muted">Hali do'stlar yo'q</div></div>
+  </section>
+
+  <!-- TOP -->
+  <section class="page" id="p-top">
+    <div class="card"><h3>🏆 TOP 50</h3><p class="muted">31-dekabrgacha TOP 50 ga kirganlar sovg'a oladi!</p></div>
+    <div class="card list" id="tlist"><div class="muted">Yuklanmoqda...</div></div>
+  </section>
+
+  <!-- VAZIFALAR -->
+  <section class="page" id="p-tasks">
+    <div class="card"><h3>✅ Vazifalar</h3><p class="muted">Vazifalarni bajaring va coin oling</p></div>
+    <div class="card list" id="klist"><div class="muted">Hozircha vazifa yo'q</div></div>
+  </section>
+
+  <!-- ADMIN -->
+  <section class="page" id="p-admin">
+    <div class="card"><h3>👑 Admin panel</h3><div class="muted" id="astats">—</div></div>
+    <div class="card"><h3>💰 Coin berish / olish</h3>
+      <input id="a-id" inputmode="numeric" placeholder="Foydalanuvchi ID">
+      <input id="a-amt" inputmode="decimal" placeholder="Miqdor">
+      <div class="row"><button class="btn" onclick="adm('give')">➕ Berish</button><button class="btn ghost" onclick="adm('take')">➖ Olish</button></div>
+      <button class="btn ghost" style="margin-top:8px" onclick="adm('find')">🔍 Tekshirish</button>
+    </div>
+    <div class="card"><h3>⚙️ Sozlamalar</h3>
+      <div class="muted">Do'st uchun coin</div><input id="s-ref" inputmode="decimal">
+      <div class="muted">Tap qiymati</div><input id="s-tap" inputmode="decimal">
+      <div class="muted">Start bonus</div><input id="s-start" inputmode="decimal">
+      <button class="btn gold" onclick="saveSet()">💾 Saqlash</button>
+    </div>
+    <div class="card"><h3>📋 Vazifa qo'shish</h3>
+      <input id="t-title" placeholder="Nomi (masalan: Kanalga obuna)">
+      <input id="t-url" placeholder="Havola (https://t.me/...)">
+      <input id="t-chat" placeholder="Kanal @username (tekshirish uchun, ixtiyoriy)">
+      <input id="t-rw" inputmode="decimal" placeholder="Mukofot (coin)">
+      <button class="btn" onclick="addTask()">➕ Qo'shish</button>
+      <div class="list" id="atasks" style="margin-top:8px"></div>
+    </div>
+    <div class="card"><h3>📢 Xabar yuborish</h3>
+      <textarea id="b-text" placeholder="Hammaga yuboriladigan xabar"></textarea>
+      <button class="btn gold" onclick="bcast()">📤 Yuborish</button>
+    </div>
+  </section>
+
+  <nav id="nav">
+    <button class="on" data-p="home"><i>🪙</i>Asosiy</button>
+    <button data-p="friends"><i>👥</i>Do'stlar</button>
+    <button data-p="top"><i>🏆</i>Top</button>
+    <button data-p="tasks"><i>✅</i>Vazifalar</button>
+    <button data-p="admin" class="hide" id="nav-admin"><i>⚙️</i>Admin</button>
+  </nav>
+</div>
+
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+const initData = tg ? tg.initData : "";
+let ME = null, pending = 0, shownBal = 0, flushT = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => Number(n).toLocaleString("en-US", {maximumFractionDigits: 2}).replace(/,/g, " ");
+
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor("#0b2a1a"); tg.setBackgroundColor("#04140c"); } catch(e){} }
+
+function toast(t){ const e=$("toast"); e.textContent=t; e.classList.add("on"); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove("on"),2200); }
+function haptic(k="light"){ try{ tg.HapticFeedback.impactOccurred(k) }catch(e){} }
+
+async function api(path, data={}){
+  const r = await fetch("/api/"+path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({initData, ...data})});
+  let j; try { j = await r.json(); } catch(e) { throw new Error("Server javob bermadi"); }
+  if (!j.ok) throw new Error(j.error || "Xato");
+  return j;
+}
+
+function render(){
+  if(!ME) return;
+  $("uname").textContent = ME.name || ("@"+ME.username) || "Foydalanuvchi";
+  $("ava").textContent = (ME.name || "U").trim()[0]?.toUpperCase() || "U";
+  $("rank").textContent = "#"+ME.rank;
+  $("refs0").textContent = $("refs1").textContent = ME.refs;
+  $("refrw").textContent = fmt(ME.ref_reward);
+  $("refearn").textContent = fmt(ME.refs * ME.ref_reward);
+  $("tapv").textContent = ME.tap_value;
+  shownBal = ME.balance + pending * ME.tap_value;
+  $("bal").textContent = fmt(shownBal);
+  if (ME.is_admin) $("nav-admin").classList.remove("hide");
+}
+
+function renderTasks(tasks){
+  const el = $("klist");
+  if(!tasks.length){ el.innerHTML='<div class="muted">Hozircha vazifa yo\'q</div>'; return; }
+  el.innerHTML = tasks.map(t=>`<div class="it"><div style="font-size:24px">📌</div><div class="grow"><div class="ell" style="font-weight:700">${esc(t.title)}</div><div class="muted">+${fmt(t.reward)} coin</div></div>
+  ${t.done?'<span class="muted">✅</span>':`<button class="btn sm" onclick="doTask(${t.id},'${esc(t.url)}',this)">Bajarish</button>`}</div>`).join("");
+}
+
+async function load(){
+  if(!initData){ $("ldtxt").textContent = "Iltimos, Mini App'ni Telegram ichida oching"; return; }
+  try{
+    const j = await api("me");
+    ME = j.user; render(); renderTasks(j.tasks);
+    $("loader").classList.add("hide");
+  }catch(e){ $("ldtxt").textContent = "Server xatosi: "+e.message; }
+}
+
+// TAP
+$("coin").addEventListener("pointerdown", ev=>{
+  if(!ME) return;
+  pending++; shownBal += ME.tap_value; $("bal").textContent = fmt(shownBal); haptic();
+  const p=document.createElement("div"); p.className="plus"; p.textContent="+"+ME.tap_value;
+  p.style.left=(ev.clientX-12)+"px"; p.style.top=(ev.clientY-20)+"px"; document.body.appendChild(p); setTimeout(()=>p.remove(),800);
+  clearTimeout(flushT); flushT=setTimeout(flush, 700);
+});
+async function flush(){
+  if(!pending) return;
+  const n = pending; pending = 0;
+  try{ const j = await api("tap",{n}); ME = j.user; render(); }
+  catch(e){ pending += n; toast(e.message); }
+}
+setInterval(flush, 4000);
+window.addEventListener("pagehide", flush);
+
+// NAV
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on")); b.classList.add("on");
+  document.querySelectorAll(".page").forEach(x=>x.classList.remove("on")); $("p-"+b.dataset.p).classList.add("on");
+  haptic("soft");
+  if(b.dataset.p==="top") loadTop();
+  if(b.dataset.p==="friends") loadFriends();
+  if(b.dataset.p==="admin") loadAdmin();
+  if(b.dataset.p==="home") flush();
+});
+
+async function loadTop(){
+  try{
+    const j = await api("top");
+    $("tlist").innerHTML = j.top.map((u,i)=>`<div class="it"><div class="pos ${i<3?'g'+(i+1):''}">${i<3?['🥇','🥈','🥉'][i]:i+1}</div><div class="grow ell" style="${ME&&u.id===ME.id?'color:var(--gold);font-weight:800':''}">${esc(u.name)}</div><b>${fmt(u.balance)}</b></div>`).join("") || '<div class="muted">Bo\'sh</div>';
+  }catch(e){ toast(e.message); }
+}
+async function loadFriends(){
+  try{
+    const j = await api("friends");
+    $("flist").innerHTML = j.friends.length ? j.friends.map(n=>`<div class="it"><div>👤</div><div class="grow ell">${esc(n)}</div><span class="muted">+${fmt(ME.ref_reward)}</span></div>`).join("") : '<div class="muted">Hali do\'stlar yo\'q</div>';
+  }catch(e){ toast(e.message); }
+}
+const refText = () => "🎄 UltraCoin'ga qo'shil! Coin yig'amiz, TOP 50 ga sovg'alar bor 🎁";
+$("invite").onclick = ()=>{ if(!ME) return; const u="https://t.me/share/url?url="+encodeURIComponent(ME.ref_link)+"&text="+encodeURIComponent(refText()); tg?tg.openTelegramLink(u):window.open(u); };
+$("copy").onclick = async ()=>{ if(!ME) return; try{ await navigator.clipboard.writeText(ME.ref_link); toast("Havola nusxalandi ✅"); }catch(e){ prompt("Havolani nusxalang:", ME.ref_link); } };
+
+async function doTask(id, url, btn){
+  if(url){ if(url.includes("t.me/")) tg.openTelegramLink(url); else tg.openLink(url); }
+  btn.disabled = true; btn.textContent = "Tekshirish...";
+  setTimeout(async ()=>{
+    try{ const j = await api("task",{id}); ME=j.user; render(); toast("+"+fmt(j.reward)+" coin 🎉"); haptic("medium"); load(); }
+    catch(e){ toast(e.message); btn.disabled=false; btn.textContent="Tekshirish"; }
+  }, url ? 3000 : 0);
+}
+
+// ADMIN
+async function loadAdmin(){
+  try{
+    const j = await api("admin",{action:"stats"});
+    $("astats").innerHTML = `👥 Foydalanuvchilar: <b>${fmt(j.users)}</b><br>🪙 Jami coin: <b>${fmt(j.total)}</b>`;
+    $("s-ref").value=j.settings.uc_ref_reward; $("s-tap").value=j.settings.uc_tap_value; $("s-start").value=j.settings.uc_start_bonus;
+    $("atasks").innerHTML = j.tasks.filter(t=>t.active).map(t=>`<div class="it"><div class="grow ell">${esc(t.title)} · +${fmt(t.reward)}</div><button class="btn sm ghost" onclick="delTask(${t.id})">🗑</button></div>`).join("");
+  }catch(e){ toast(e.message); }
+}
+async function adm(action){
+  try{
+    const j = await api("admin",{action, target:$("a-id").value, amount:$("a-amt").value});
+    if(action==="find"){ const f=j.found; toast(`${f.name||f.id}: ${fmt(f.balance)} coin, ${f.refs} do'st`); }
+    else { toast(j.msg); loadAdmin(); load(); }
+  }catch(e){ toast(e.message); }
+}
+async function saveSet(){
+  try{
+    for (const [k,id] of [["uc_ref_reward","s-ref"],["uc_tap_value","s-tap"],["uc_start_bonus","s-start"]])
+      await api("admin",{action:"set", key:k, value:$(id).value});
+    toast("Saqlandi ✅"); load();
+  }catch(e){ toast(e.message); }
+}
+async function addTask(){
+  try{ const j = await api("admin",{action:"add_task", title:$("t-title").value, url:$("t-url").value, chat:$("t-chat").value, reward:$("t-rw").value});
+    toast(j.msg); ["t-title","t-url","t-chat","t-rw"].forEach(i=>$(i).value=""); loadAdmin(); load(); }catch(e){ toast(e.message); }
+}
+async function delTask(id){ try{ await api("admin",{action:"del_task", id}); loadAdmin(); load(); }catch(e){ toast(e.message); } }
+async function bcast(){
+  const t=$("b-text").value.trim(); if(!t) return;
+  if(!confirm("Hammaga yuborilsinmi?")) return;
+  try{ const j = await api("admin",{action:"broadcast", text:t}); toast(j.msg); $("b-text").value=""; }catch(e){ toast(e.message); }
+}
+
+// QOR
+(function(){
+  const c=$("snow"), x=c.getContext("2d"); let W,H,f=[];
+  const rs=()=>{W=c.width=innerWidth;H=c.height=innerHeight}; rs(); addEventListener("resize",rs);
+  for(let i=0;i<70;i++) f.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2.2+.6,s:Math.random()*.6+.3,d:Math.random()*6});
+  (function loop(){ x.clearRect(0,0,W,H); x.fillStyle="rgba(255,255,255,.85)";
+    for(const p of f){ p.y+=p.s; p.x+=Math.sin((p.y+p.d)/40)*.4; if(p.y>H){p.y=-5;p.x=Math.random()*W}
+      x.beginPath(); x.arc(p.x,p.y,p.r,0,7); x.fill(); }
+    requestAnimationFrame(loop); })();
+})();
+
+load();
+</script>
+</body>
+</html>
