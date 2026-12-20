@@ -18,7 +18,7 @@ BASE_DIR   = os.path.dirname(os.path.abspath(__file__))
 DB_PATH    = os.path.join(BASE_DIR, "ultracoin.db")
 TOKEN_FILE = os.path.join(BASE_DIR, "token.txt")
 WEBAPP_URL = "https://id468.vps.doliyev.uz/"
-PORT       = 3006
+PORTS      = [3006, 8000]   # subdomen shu portlardan biriga ulanadi
 ADMINS     = {7928569939}
 
 DEFAULTS = {            # admin paneldan o'zgartirsa bo'ladi
@@ -461,8 +461,13 @@ async def main():
         app.router.add_post(path, h)
     runner = web.AppRunner(app)
     await runner.setup()
-    await web.TCPSite(runner, "0.0.0.0", PORT).start()
-    log.info("Running on http://0.0.0.0:%s", PORT)
+    for port in PORTS:
+        try:
+            await web.TCPSite(runner, "0.0.0.0", port).start()
+            log.info("Running on http://0.0.0.0:%s", port)
+        except OSError as e:
+            log.warning("Port %s band: %s", port, e)
+    open(os.path.join(BASE_DIR, "bot.pid"), "w").write(str(os.getpid()))
     await polling()
 
 
