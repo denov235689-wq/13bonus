@@ -28,7 +28,7 @@ from aiohttp import web
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
 from aiogram.filters import Command, CommandObject, CommandStart
-from aiogram.types import (LinkPreviewOptions, BufferedInputFile, CallbackQuery, FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup,
+from aiogram.types import (ChatJoinRequest, LinkPreviewOptions, BufferedInputFile, CallbackQuery, FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup,
                            InlineQueryResultArticle, InlineQueryResultCachedPhoto, InputTextMessageContent,
                            LabeledPrice, Message, PreCheckoutQuery, WebAppInfo)
 from aiogram.utils.web_app import safe_parse_webapp_init_data
@@ -299,6 +299,7 @@ CREATE TABLE IF NOT EXISTS auction_bids(aid INTEGER, user_id INTEGER, amount INT
 CREATE INDEX IF NOT EXISTS ab_aid ON auction_bids(aid, amount);
 CREATE TABLE IF NOT EXISTS contest_users(cid INTEGER, user_id INTEGER, ts REAL, PRIMARY KEY(cid, user_id));
 CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, user_id INTEGER, ts REAL);
+CREATE TABLE IF NOT EXISTS join_reqs(chat TEXT, user_id INTEGER, ts REAL, PRIMARY KEY(chat, user_id));
 """)
 for col in ("shares INTEGER DEFAULT 0", "share_ts REAL DEFAULT 0", "ann_seen INTEGER DEFAULT 1", "news_seen INTEGER DEFAULT 0", "fs_bet INTEGER DEFAULT 0", "seen INTEGER DEFAULT 0", "fs INTEGER DEFAULT 0", "spins INTEGER DEFAULT 0", "spin_day INTEGER DEFAULT 0", "spin_used INTEGER DEFAULT 0", "refs2 INTEGER DEFAULT 0", "ref_cash REAL DEFAULT 0", "banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0", "verified INTEGER DEFAULT 0", "dup INTEGER DEFAULT 0", "lang TEXT"):
     try:
@@ -685,13 +686,30 @@ async def missing_channels(uid) -> list:
         try:
             m = await bot.get_chat_member(ch["channel"], uid)
             if m.status in ("left", "kicked") or (m.status == "restricted" and not getattr(m, "is_member", False)):
-                miss.append(ch)
+                if m.status == "kicked" or not has_join_req(ch["channel"], uid):   # zayavka yuborgan bo'lsa — o'tgan hisoblanadi
+                    miss.append(ch)
         except Exception:
             log.warning("Obunani tekshirib bo'lmadi: %s (bot kanalda adminmi?)", ch["channel"])
     if not miss:
         _sub_ok[uid] = time.time()
         await credit_ref(uid)
     return miss
+
+def _jr_key(ch):
+    return str(ch or "").strip().lower()
+
+def has_join_req(channel, uid):
+    """Foydalanuvchi shu kanalga zayavka (qo'shilish so'rovi) yuborganmi"""
+    return bool(q1("SELECT 1 FROM join_reqs WHERE chat=? AND user_id=?", _jr_key(channel), uid))
+
+def save_join_req(chat, uid):
+    keys = {_jr_key(chat.id)}
+    if getattr(chat, "username", None):
+        keys.add(_jr_key("@" + chat.username))
+    for k in keys:
+        db.execute("INSERT OR IGNORE INTO join_reqs(chat,user_id,ts) VALUES(?,?,?)", (k, uid, time.time()))
+    db.commit()
+    _sub_ok.pop(uid, None)
 
 def channel_link(ch):
     return ch.get("url") or f"https://t.me/{str(ch['channel']).lstrip('@')}"
@@ -3346,6 +3364,16 @@ async def cmd_start(m: Message, command: CommandObject):
         if key == "promo_ok":
             return
     await send_welcome(uid)
+
+@router.chat_join_request()
+async def on_join_request(req: ChatJoinRequest):
+    """Majburiy kanalga zayavka yuborilsa — bazaga yoziladi, obuna tekshiruvidan o'tadi (zayavka tasdiqlanishi shart emas)"""
+    try:
+        save_join_req(req.chat, req.from_user.id)
+        if get_user(req.from_user.id):
+            await missing_channels(req.from_user.id)       # hamma kanal bajarilgan bo'lsa — taklif qilganga bonus hisoblanadi
+    except Exception:
+        log.exception("Zayavkani saqlab bo'lmadi")
 
 @router.callback_query(F.data == "subs_check")
 async def cb_subs(cq: CallbackQuery):
