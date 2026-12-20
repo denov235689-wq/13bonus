@@ -3782,6 +3782,94 @@ async def emoji_ids(m: Message):
     await m.answer("🆔 <b>Emoji ID lar</b>\n\n" + "\n\n".join(lines[:20]) +
                    "\n\nPostda: pastdagi <code>&lt;tg-emoji …&gt;</code> qatorini matnga qo'ying.\nTugma ikonkasi uchun: ID ni Admin → 👋 /start → «Tugma emoji ID» ga yozing.")
 
+# ---------- Bot balansidan (Stars) Telegram sovg'asi yuborish (faqat asosiy egalar) ----------
+_gift_pending: dict[int, dict] = {}
+
+async def _bot_stars():
+    try:
+        return (await bot.get_my_star_balance()).amount
+    except Exception:
+        return None
+
+def _find_user(arg):
+    a = str(arg or "").strip().lstrip("@")
+    if a.isdigit():
+        return get_user(int(a))
+    return q1("SELECT * FROM users WHERE username=? COLLATE NOCASE", a) if a else None
+
+@router.message(Command("sovga"))
+async def cmd_sovga(m: Message, command: CommandObject):
+    """/sovga ID yoki @username [tabrik matni] — bot o'z Stars balansidan Telegram sovg'asi yuboradi"""
+    if m.from_user.id not in ADMIN_IDS:
+        return
+    parts = (command.args or "").split(maxsplit=1)
+    if not parts:
+        bal = await _bot_stars()
+        return await m.answer("🎁 <b>Bot balansidan sovg'a yuborish</b>\n\n"
+                              "<code>/sovga 123456789</code> yoki <code>/sovga @username</code>\n"
+                              "Tabrik bilan: <code>/sovga @username Tabriklaymiz!</code>\n\n"
+                              f"⭐ Bot balansi: <b>{bal if bal is not None else '?'}</b> Stars")
+    u = _find_user(parts[0])
+    if not u:
+        return await m.answer("❌ Foydalanuvchi topilmadi. U avval botga /start bosgan bo'lishi kerak.")
+    try:
+        gifts = (await bot.get_available_gifts()).gifts
+    except Exception as e:
+        return await m.answer(f"❌ Sovg'alar ro'yxatini olib bo'lmadi: {html.escape(str(e)[:120])}")
+    bal = await _bot_stars()
+    _gift_pending[m.from_user.id] = {"uid": u["id"], "text": (parts[1] if len(parts) > 1 else "")[:128]}
+    gifts = sorted(gifts, key=lambda g: g.star_count)[:40]
+    rows, row = [], []
+    for g in gifts:
+        ok = bal is None or g.star_count <= bal
+        row.append(InlineKeyboardButton(text=f"{g.sticker.emoji or '🎁'} {g.star_count}⭐" + ("" if ok else " 🚫"), callback_data=f"gpick:{g.id}"))
+        if len(row) == 3:
+            rows.append(row); row = []
+    if row:
+        rows.append(row)
+    rows.append([InlineKeyboardButton(text="✖️ Bekor qilish", callback_data="gcancel")])
+    who = f"@{u['username']}" if u["username"] else html.escape(u["name"] or str(u["id"]))
+    await m.answer(f"🎁 <b>{who}</b> (<code>{u['id']}</code>) ga qaysi sovg'ani yuboramiz?\n⭐ Bot balansi: <b>{bal if bal is not None else '?'}</b> Stars",
+                   reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+
+@router.callback_query(F.data.startswith("gpick:"))
+async def cb_gpick(cq: CallbackQuery):
+    if cq.from_user.id not in ADMIN_IDS or cq.from_user.id not in _gift_pending:
+        return await cq.answer("Eskirgan. /sovga ni qayta yozing", show_alert=True)
+    gid = cq.data.split(":", 1)[1]
+    g = next((x for x in (await bot.get_available_gifts()).gifts if x.id == gid), None)
+    if not g:
+        return await cq.answer("Bu sovg'a endi mavjud emas", show_alert=True)
+    p = _gift_pending[cq.from_user.id]; p["gid"] = gid
+    u = get_user(p["uid"])
+    who = f"@{u['username']}" if u["username"] else html.escape(u["name"] or str(u["id"]))
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=f"✅ Yuborish ({g.star_count}⭐)", callback_data="gsend", style="success"),
+                                                InlineKeyboardButton(text="✖️ Bekor", callback_data="gcancel")]])
+    await cq.message.edit_text(f"Tasdiqlang: {g.sticker.emoji or '🎁'} sovg'a (<b>{g.star_count}⭐</b>) → <b>{who}</b>"
+                               + (f"\n💬 {html.escape(p['text'])}" if p["text"] else "") + "\n\nStars bot balansidan yechiladi.", reply_markup=kb)
+    await cq.answer()
+
+@router.callback_query(F.data == "gsend")
+async def cb_gsend(cq: CallbackQuery):
+    p = _gift_pending.pop(cq.from_user.id, None)
+    if cq.from_user.id not in ADMIN_IDS or not p or not p.get("gid"):
+        return await cq.answer("Eskirgan. /sovga ni qayta yozing", show_alert=True)
+    try:
+        await bot.send_gift(gift_id=p["gid"], user_id=p["uid"], text=p["text"] or None, text_parse_mode=None)
+    except Exception as e:
+        await cq.message.edit_text(f"❌ Yuborilmadi: {html.escape(str(e)[:200])}\n(Bot balansida Stars yetarlimi?)")
+        return await cq.answer()
+    bal = await _bot_stars()
+    log.info("Admin %s bot balansidan sovg'a yubordi: %s -> %s", cq.from_user.id, p["gid"], p["uid"])
+    await cq.message.edit_text(f"✅ Sovg'a yuborildi → <code>{p['uid']}</code>\n⭐ Bot balansida qoldi: <b>{bal if bal is not None else '?'}</b> Stars")
+    await cq.answer("Yuborildi ✅")
+
+@router.callback_query(F.data == "gcancel")
+async def cb_gcancel(cq: CallbackQuery):
+    _gift_pending.pop(cq.from_user.id, None)
+    await cq.message.edit_text("✖️ Bekor qilindi")
+    await cq.answer()
+
 @router.message(Command("zayavka"))
 async def cmd_zayavka(m: Message):
     """/zayavka — bot qabul qilgan zayavkalar soni (kanallar bo'yicha) va oxirgilari"""
