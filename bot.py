@@ -3241,7 +3241,7 @@ def make_app():
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),
                     ("/api/admin/request", api_admin_request), ("/api/admin/check-channel", api_admin_check_channel),
-                    ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post), ("/api/help", api_help_send), ("/api/admin/help", api_admin_help), ("/api/case/open", api_case_open), ("/api/crash/bet", api_crash_bet), ("/api/admin/announce", api_admin_announce), ("/api/admin/emoji_set", api_admin_emoji_set), ("/api/crash/cash", api_crash_cash), ("/api/crash/cancel", api_crash_cancel), ("/api/admin/notes", api_admin_notes), ("/api/case/buy", api_case_buy), ("/api/case/last", api_case_last)):
+                    ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post), ("/api/help", api_help_send), ("/api/admin/help", api_admin_help), ("/api/case/open", api_case_open), ("/api/crash/bet", api_crash_bet), ("/api/admin/announce", api_admin_announce), ("/api/admin/emoji_set", api_admin_emoji_set), ("/api/crash/cash", api_crash_cash), ("/api/crash/cancel", api_crash_cancel), ("/api/admin/notes", api_admin_notes), ("/api/case/buy", api_case_buy), ("/api/case/last", api_case_last), ("/api/admin/sendgift", api_admin_sendgift)):
         r.add_post(path, h)
     for path, h in (("/api/top", api_top), ("/api/inventory", api_inventory), ("/api/auctions", api_auctions),
                     ("/api/admin", api_admin_get), ("/api/bigwins", api_bigwins), ("/api/admin/users", api_admin_users), ("/api/admin/refs", api_admin_refs), ("/api/crash/state", api_crash_state), ("/api/admin/notes", api_admin_notes), ("/api/help", api_help_get), ("/api/admin/help", api_admin_help), ("/api/admin/winners", api_admin_winners)):
@@ -3783,6 +3783,33 @@ async def emoji_ids(m: Message):
                    "\n\nPostda: pastdagi <code>&lt;tg-emoji …&gt;</code> qatorini matnga qo'ying.\nTugma ikonkasi uchun: ID ni Admin → 👋 /start → «Tugma emoji ID» ga yozing.")
 
 # ---------- Bot balansidan (Stars) Telegram sovg'asi yuborish (faqat asosiy egalar) ----------
+async def api_admin_sendgift(request):
+    """Mini App: bot o'z Stars balansidan foydalanuvchiga Telegram sovg'asi yuboradi (faqat asosiy egalar)"""
+    me = await admin_auth(request)
+    if me not in ADMIN_IDS:
+        raise ApiError("Faqat asosiy ega (.env dagi) yubora oladi", 403)
+    b = await body(request)
+    gifts = (await bot.get_available_gifts()).gifts
+    bal = await _bot_stars()
+    if b.get("list"):
+        return J(balance=bal, gifts=[{"id": g.id, "emoji": g.sticker.emoji or "🎁", "stars": g.star_count,
+                                      "sticker": g.sticker.file_id} for g in sorted(gifts, key=lambda g: g.star_count)])
+    u = _find_user(b.get("user"))
+    if not u:
+        raise ApiError("Foydalanuvchi topilmadi (avval botga /start bosgan bo'lishi kerak)")
+    g = next((x for x in gifts if x.id == str(b.get("gift_id") or "")), None)
+    if not g:
+        raise ApiError("Bu sovg'a endi mavjud emas")
+    if bal is not None and g.star_count > bal:
+        raise ApiError(f"Bot balansida Stars yetarli emas: kerak {g.star_count}⭐, bor {bal}⭐")
+    text = str(b.get("text") or "").strip()[:128]
+    try:
+        await bot.send_gift(gift_id=g.id, user_id=u["id"], text=text or None, text_parse_mode=None)
+    except Exception as e:
+        raise ApiError(f"Yuborilmadi: {str(e)[:150]}")
+    log.info("Admin %s Mini App orqali sovg'a yubordi: %s (%s⭐) -> %s", me, g.id, g.star_count, u["id"])
+    return J(ok=True, balance=await _bot_stars(), to={"id": u["id"], "name": u["name"], "username": u["username"]}, stars=g.star_count)
+
 _gift_pending: dict[int, dict] = {}
 
 async def _bot_stars():

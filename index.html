@@ -1071,7 +1071,7 @@ body.aucmode::before,body.aucmode .aurora,body.aucmode .snow{display:none!import
       <button data-t="tasks">📋 Vazifalar</button><button data-t="items">🎁 Gift/NFT</button><button data-t="auction">🔨 Auksion</button>
       <button data-t="prizes">🏆 Sovg'alar</button><button data-t="req">📦 So'rovlar</button><button data-t="shopa">⭐ Do'kon</button>
       <button data-t="share">📤 Ulashish</button><button data-t="promo">🎟 Promo</button><button data-t="bugs">🆘 Yordam</button><button data-t="cases">🎁 Keyslar</button><button data-t="notes">💬 Admin chat</button><button data-t="gamea">🎮 O'yin</button><button data-t="welcome">👋 /start</button><button data-t="tgsa">✨ TGS</button>
-      <button data-t="game">🎮 O'yin</button><button data-t="users">👥 Foydalanuvchilar</button><button data-t="admins">👮 Adminlar</button>
+      <button data-t="game">🎮 O'yin</button><button data-t="users">👥 Foydalanuvchilar</button><button data-t="admins">👮 Adminlar</button><button data-t="giftsend">🎁 Sovg'a yuborish</button>
     </div>
 
     <div class="adm on" id="a-stat"><div class="sgrid" id="aStats"></div></div>
@@ -1331,6 +1331,15 @@ body.aucmode::before,body.aucmode .aurora,body.aucmode .snow{display:none!import
       <label class="row" style="margin-bottom:12px;font-weight:700;font-size:14px"><input type="checkbox" id="gDev"> 📵 1 qurilma — 1 hisob</label>
       <div class="fld"><span>Kunlik bonus (1–7 kun)</span><div class="g4" id="gDaily"></div></div>
       <button class="btn wide" onclick="saveGame()">💾 Saqlash</button>
+    </div></div>
+
+    <div class="adm" id="a-giftsend"><div class="card">
+      <div class="row sb" style="margin-bottom:8px"><b>⭐ Bot balansi: <span id="gsBal">…</span> Stars</b><button class="mini" onclick="gsLoad()">↻</button></div>
+      <label class="fld"><span>Kimga (Telegram ID yoki @username)</span><input class="inp" id="gsUser" placeholder="123456789 yoki @username"></label>
+      <label class="fld"><span>Tabrik matni (ixtiyoriy, 128 belgigacha)</span><input class="inp" id="gsText" maxlength="128" placeholder="Tabriklaymiz! 🎉"></label>
+      <div class="dim" style="font-size:12px;margin:6px 0">Sovg'ani tanlang — tasdiqlagach bot balansidan yuboriladi:</div>
+      <div class="inv" id="gsList"><div class="dim">Yuklanmoqda…</div></div>
+      <div class="hint">Faqat asosiy ega (.env dagi) yubora oladi. Stars botning o'z balansidan yechiladi.</div>
     </div></div>
 
     <div class="adm" id="a-admins">
@@ -2655,6 +2664,25 @@ function atab(t) {
   if (t === 'users') loadUsers();
   if (t === 'req') loadReq();
   if (t === 'notes') loadNotes();
+  if (t === 'giftsend') gsLoad();
+}
+let GS = {gifts: [], bal: null};
+async function gsLoad() {
+  $('gsList').innerHTML = '<div class="dim">Yuklanmoqda…</div>';
+  try { const r = await api('/api/admin/sendgift', {list: 1}); GS = {gifts: r.gifts, bal: r.balance}; }
+  catch (e) { $('gsList').innerHTML = `<div class="dim">${esc(e.message)}</div>`; return; }
+  $('gsBal').textContent = GS.bal ?? '?';
+  $('gsList').innerHTML = GS.gifts.map(g => { const no = GS.bal != null && g.stars > GS.bal;
+    return `<button class="it" style="cursor:pointer;${no ? 'opacity:.45' : ''}" onclick="gsSend('${g.id}')"><div style="font-size:34px;line-height:1.2">${esc(g.emoji)}</div><b>${g.stars}⭐</b></button>`; }).join('') || '<div class="dim">Sovg\'a yo\'q</div>';
+}
+async function gsSend(id) {
+  const g = GS.gifts.find(x => x.id === id), user = $('gsUser').value.trim(), text = $('gsText').value.trim();
+  if (!user) return toast('Kimga yuborishni yozing (ID yoki @username)');
+  if (GS.bal != null && g.stars > GS.bal) return toast(`Bot balansida Stars yetarli emas (${GS.bal}⭐)`);
+  if (!confirm(`${g.emoji} sovg'a (${g.stars}⭐) → ${user}\n${text ? 'Matn: ' + text + '\n' : ''}\nBot balansidan ${g.stars}⭐ yechiladi. Yuboramizmi?`)) return;
+  try { const r = await api('/api/admin/sendgift', {user, gift_id: id, text}); GS.bal = r.balance; $('gsBal').textContent = r.balance ?? '?';
+    toast(`✅ Yuborildi → ${r.to.username ? '@' + r.to.username : (r.to.name || r.to.id)}`); gsLoad(); }
+  catch (e) { toast(e.message); }
 }
 async function loadAdmin() {
   try { A = await api('/api/admin'); } catch (e) { return toast(e.message); }
