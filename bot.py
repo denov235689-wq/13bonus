@@ -28,7 +28,7 @@ from aiohttp import web
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
 from aiogram.filters import Command, CommandObject, CommandStart
-from aiogram.types import (LinkPreviewOptions, BufferedInputFile, CallbackQuery, FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup,
+from aiogram.types import (ChatJoinRequest, LinkPreviewOptions, BufferedInputFile, CallbackQuery, FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup,
                            InlineQueryResultArticle, InlineQueryResultCachedPhoto, InputTextMessageContent,
                            LabeledPrice, Message, PreCheckoutQuery, WebAppInfo)
 from aiogram.utils.web_app import safe_parse_webapp_init_data
@@ -302,6 +302,7 @@ CREATE TABLE IF NOT EXISTS auction_bids(aid INTEGER, user_id INTEGER, amount INT
 CREATE INDEX IF NOT EXISTS ab_aid ON auction_bids(aid, amount);
 CREATE TABLE IF NOT EXISTS contest_users(cid INTEGER, user_id INTEGER, ts REAL, PRIMARY KEY(cid, user_id));
 CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, user_id INTEGER, ts REAL);
+CREATE TABLE IF NOT EXISTS join_reqs(chat TEXT, user_id INTEGER, ts REAL, PRIMARY KEY(chat, user_id));
 """)
 for col in ("shares INTEGER DEFAULT 0", "share_ts REAL DEFAULT 0", "ann_seen INTEGER DEFAULT 1", "news_seen INTEGER DEFAULT 0", "fs_bet INTEGER DEFAULT 0", "seen INTEGER DEFAULT 0", "fs INTEGER DEFAULT 0", "spins INTEGER DEFAULT 0", "spin_day INTEGER DEFAULT 0", "spin_used INTEGER DEFAULT 0", "refs2 INTEGER DEFAULT 0", "ref_cash REAL DEFAULT 0", "banned INTEGER DEFAULT 0", "ref_paid INTEGER DEFAULT 0", "verified INTEGER DEFAULT 0", "dup INTEGER DEFAULT 0", "lang TEXT"):
     try:
@@ -688,13 +689,30 @@ async def missing_channels(uid) -> list:
         try:
             m = await bot.get_chat_member(ch["channel"], uid)
             if m.status in ("left", "kicked") or (m.status == "restricted" and not getattr(m, "is_member", False)):
-                miss.append(ch)
+                if m.status == "kicked" or not has_join_req(ch["channel"], uid):   # zayavka yuborgan bo'lsa — o'tgan hisoblanadi
+                    miss.append(ch)
         except Exception:
             log.warning("Obunani tekshirib bo'lmadi: %s (bot kanalda adminmi?)", ch["channel"])
     if not miss:
         _sub_ok[uid] = time.time()
         await credit_ref(uid)
     return miss
+
+def _jr_key(ch):
+    return str(ch or "").strip().lower()
+
+def has_join_req(channel, uid):
+    """Foydalanuvchi shu kanalga zayavka (qo'shilish so'rovi) yuborganmi"""
+    return bool(q1("SELECT 1 FROM join_reqs WHERE chat=? AND user_id=?", _jr_key(channel), uid))
+
+def save_join_req(chat, uid):
+    keys = {_jr_key(chat.id)}
+    if getattr(chat, "username", None):
+        keys.add(_jr_key("@" + chat.username))
+    for k in keys:
+        db.execute("INSERT OR IGNORE INTO join_reqs(chat,user_id,ts) VALUES(?,?,?)", (k, uid, time.time()))
+    db.commit()
+    _sub_ok.pop(uid, None)
 
 def channel_link(ch):
     return ch.get("url") or f"https://t.me/{str(ch['channel']).lstrip('@')}"
@@ -3239,7 +3257,7 @@ def make_app():
                     ("/api/admin/config", api_admin_save), ("/api/admin/upload", api_admin_upload),
                     ("/api/admin/item", api_admin_item), ("/api/admin/nft", api_admin_nft), ("/api/admin/auction", api_admin_auction),
                     ("/api/admin/request", api_admin_request), ("/api/admin/check-channel", api_admin_check_channel),
-                    ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post), ("/api/help", api_help_send), ("/api/admin/help", api_admin_help), ("/api/case/open", api_case_open), ("/api/crash/bet", api_crash_bet), ("/api/admin/announce", api_admin_announce), ("/api/admin/emoji_set", api_admin_emoji_set), ("/api/crash/cash", api_crash_cash), ("/api/crash/cancel", api_crash_cancel), ("/api/admin/notes", api_admin_notes), ("/api/case/buy", api_case_buy), ("/api/case/last", api_case_last)):
+                    ("/api/admin/user", api_admin_user), ("/api/admin/post", api_admin_post), ("/api/help", api_help_send), ("/api/admin/help", api_admin_help), ("/api/case/open", api_case_open), ("/api/crash/bet", api_crash_bet), ("/api/admin/announce", api_admin_announce), ("/api/admin/emoji_set", api_admin_emoji_set), ("/api/crash/cash", api_crash_cash), ("/api/crash/cancel", api_crash_cancel), ("/api/admin/notes", api_admin_notes), ("/api/case/buy", api_case_buy), ("/api/case/last", api_case_last), ("/api/admin/sendgift", api_admin_sendgift)):
         r.add_post(path, h)
     for path, h in (("/api/top", api_top), ("/api/inventory", api_inventory), ("/api/auctions", api_auctions),
                     ("/api/admin", api_admin_get), ("/api/bigwins", api_bigwins), ("/api/admin/users", api_admin_users), ("/api/admin/refs", api_admin_refs), ("/api/crash/state", api_crash_state), ("/api/admin/notes", api_admin_notes), ("/api/help", api_help_get), ("/api/admin/help", api_admin_help), ("/api/admin/winners", api_admin_winners)):
@@ -3362,6 +3380,17 @@ async def cmd_start(m: Message, command: CommandObject):
         if key == "promo_ok":
             return
     await send_welcome(uid)
+
+@router.chat_join_request()
+async def on_join_request(req: ChatJoinRequest):
+    """Majburiy kanalga zayavka yuborilsa — bazaga yoziladi, obuna tekshiruvidan o'tadi (zayavka tasdiqlanishi shart emas)"""
+    try:
+        save_join_req(req.chat, req.from_user.id)
+        log.info("Zayavka keldi: kanal=%s (@%s) user=%s", req.chat.id, req.chat.username, req.from_user.id)
+        if get_user(req.from_user.id):
+            await missing_channels(req.from_user.id)       # hamma kanal bajarilgan bo'lsa — taklif qilganga bonus hisoblanadi
+    except Exception:
+        log.exception("Zayavkani saqlab bo'lmadi")
 
 @router.callback_query(F.data == "subs_check")
 async def cb_subs(cq: CallbackQuery):
@@ -3768,6 +3797,136 @@ async def emoji_ids(m: Message):
         lines.append(f"{ch} <code>{e.custom_emoji_id}</code>\n<code>&lt;tg-emoji emoji-id=\"{e.custom_emoji_id}\"&gt;{ch}&lt;/tg-emoji&gt;</code>")
     await m.answer("🆔 <b>Emoji ID lar</b>\n\n" + "\n\n".join(lines[:20]) +
                    "\n\nPostda: pastdagi <code>&lt;tg-emoji …&gt;</code> qatorini matnga qo'ying.\nTugma ikonkasi uchun: ID ni Admin → 👋 /start → «Tugma emoji ID» ga yozing.")
+
+# ---------- Bot balansidan (Stars) Telegram sovg'asi yuborish (faqat asosiy egalar) ----------
+async def api_admin_sendgift(request):
+    """Mini App: bot o'z Stars balansidan foydalanuvchiga Telegram sovg'asi yuboradi (faqat asosiy egalar)"""
+    me = await admin_auth(request)
+    if me not in ADMIN_IDS:
+        raise ApiError("Faqat asosiy ega (.env dagi) yubora oladi", 403)
+    b = await body(request)
+    gifts = (await bot.get_available_gifts()).gifts
+    bal = await _bot_stars()
+    if b.get("list"):
+        return J(balance=bal, gifts=[{"id": g.id, "emoji": g.sticker.emoji or "🎁", "stars": g.star_count,
+                                      "sticker": g.sticker.file_id} for g in sorted(gifts, key=lambda g: g.star_count)])
+    u = _find_user(b.get("user"))
+    if not u:
+        raise ApiError("Foydalanuvchi topilmadi (avval botga /start bosgan bo'lishi kerak)")
+    g = next((x for x in gifts if x.id == str(b.get("gift_id") or "")), None)
+    if not g:
+        raise ApiError("Bu sovg'a endi mavjud emas")
+    if bal is not None and g.star_count > bal:
+        raise ApiError(f"Bot balansida Stars yetarli emas: kerak {g.star_count}⭐, bor {bal}⭐")
+    text = str(b.get("text") or "").strip()[:128]
+    try:
+        await bot.send_gift(gift_id=g.id, user_id=u["id"], text=text or None, text_parse_mode=None)
+    except Exception as e:
+        raise ApiError(f"Yuborilmadi: {str(e)[:150]}")
+    log.info("Admin %s Mini App orqali sovg'a yubordi: %s (%s⭐) -> %s", me, g.id, g.star_count, u["id"])
+    return J(ok=True, balance=await _bot_stars(), to={"id": u["id"], "name": u["name"], "username": u["username"]}, stars=g.star_count)
+
+_gift_pending: dict[int, dict] = {}
+
+async def _bot_stars():
+    try:
+        return (await bot.get_my_star_balance()).amount
+    except Exception:
+        return None
+
+def _find_user(arg):
+    a = str(arg or "").strip().lstrip("@")
+    if a.isdigit():
+        return get_user(int(a))
+    return q1("SELECT * FROM users WHERE username=? COLLATE NOCASE", a) if a else None
+
+@router.message(Command("sovga"))
+async def cmd_sovga(m: Message, command: CommandObject):
+    """/sovga ID yoki @username [tabrik matni] — bot o'z Stars balansidan Telegram sovg'asi yuboradi"""
+    if m.from_user.id not in ADMIN_IDS:
+        return
+    parts = (command.args or "").split(maxsplit=1)
+    if not parts:
+        bal = await _bot_stars()
+        return await m.answer("🎁 <b>Bot balansidan sovg'a yuborish</b>\n\n"
+                              "<code>/sovga 123456789</code> yoki <code>/sovga @username</code>\n"
+                              "Tabrik bilan: <code>/sovga @username Tabriklaymiz!</code>\n\n"
+                              f"⭐ Bot balansi: <b>{bal if bal is not None else '?'}</b> Stars")
+    u = _find_user(parts[0])
+    if not u:
+        return await m.answer("❌ Foydalanuvchi topilmadi. U avval botga /start bosgan bo'lishi kerak.")
+    try:
+        gifts = (await bot.get_available_gifts()).gifts
+    except Exception as e:
+        return await m.answer(f"❌ Sovg'alar ro'yxatini olib bo'lmadi: {html.escape(str(e)[:120])}")
+    bal = await _bot_stars()
+    _gift_pending[m.from_user.id] = {"uid": u["id"], "text": (parts[1] if len(parts) > 1 else "")[:128]}
+    gifts = sorted(gifts, key=lambda g: g.star_count)[:40]
+    rows, row = [], []
+    for g in gifts:
+        ok = bal is None or g.star_count <= bal
+        row.append(InlineKeyboardButton(text=f"{g.sticker.emoji or '🎁'} {g.star_count}⭐" + ("" if ok else " 🚫"), callback_data=f"gpick:{g.id}"))
+        if len(row) == 3:
+            rows.append(row); row = []
+    if row:
+        rows.append(row)
+    rows.append([InlineKeyboardButton(text="✖️ Bekor qilish", callback_data="gcancel")])
+    who = f"@{u['username']}" if u["username"] else html.escape(u["name"] or str(u["id"]))
+    await m.answer(f"🎁 <b>{who}</b> (<code>{u['id']}</code>) ga qaysi sovg'ani yuboramiz?\n⭐ Bot balansi: <b>{bal if bal is not None else '?'}</b> Stars",
+                   reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+
+@router.callback_query(F.data.startswith("gpick:"))
+async def cb_gpick(cq: CallbackQuery):
+    if cq.from_user.id not in ADMIN_IDS or cq.from_user.id not in _gift_pending:
+        return await cq.answer("Eskirgan. /sovga ni qayta yozing", show_alert=True)
+    gid = cq.data.split(":", 1)[1]
+    g = next((x for x in (await bot.get_available_gifts()).gifts if x.id == gid), None)
+    if not g:
+        return await cq.answer("Bu sovg'a endi mavjud emas", show_alert=True)
+    p = _gift_pending[cq.from_user.id]; p["gid"] = gid
+    u = get_user(p["uid"])
+    who = f"@{u['username']}" if u["username"] else html.escape(u["name"] or str(u["id"]))
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=f"✅ Yuborish ({g.star_count}⭐)", callback_data="gsend", style="success"),
+                                                InlineKeyboardButton(text="✖️ Bekor", callback_data="gcancel")]])
+    await cq.message.edit_text(f"Tasdiqlang: {g.sticker.emoji or '🎁'} sovg'a (<b>{g.star_count}⭐</b>) → <b>{who}</b>"
+                               + (f"\n💬 {html.escape(p['text'])}" if p["text"] else "") + "\n\nStars bot balansidan yechiladi.", reply_markup=kb)
+    await cq.answer()
+
+@router.callback_query(F.data == "gsend")
+async def cb_gsend(cq: CallbackQuery):
+    p = _gift_pending.pop(cq.from_user.id, None)
+    if cq.from_user.id not in ADMIN_IDS or not p or not p.get("gid"):
+        return await cq.answer("Eskirgan. /sovga ni qayta yozing", show_alert=True)
+    try:
+        await bot.send_gift(gift_id=p["gid"], user_id=p["uid"], text=p["text"] or None, text_parse_mode=None)
+    except Exception as e:
+        await cq.message.edit_text(f"❌ Yuborilmadi: {html.escape(str(e)[:200])}\n(Bot balansida Stars yetarlimi?)")
+        return await cq.answer()
+    bal = await _bot_stars()
+    log.info("Admin %s bot balansidan sovg'a yubordi: %s -> %s", cq.from_user.id, p["gid"], p["uid"])
+    await cq.message.edit_text(f"✅ Sovg'a yuborildi → <code>{p['uid']}</code>\n⭐ Bot balansida qoldi: <b>{bal if bal is not None else '?'}</b> Stars")
+    await cq.answer("Yuborildi ✅")
+
+@router.callback_query(F.data == "gcancel")
+async def cb_gcancel(cq: CallbackQuery):
+    _gift_pending.pop(cq.from_user.id, None)
+    await cq.message.edit_text("✖️ Bekor qilindi")
+    await cq.answer()
+
+@router.message(Command("zayavka"))
+async def cmd_zayavka(m: Message):
+    """/zayavka — bot qabul qilgan zayavkalar soni (kanallar bo'yicha) va oxirgilari"""
+    if not is_admin(m.from_user.id):
+        return
+    rows = qa("SELECT chat, COUNT(*) c, MAX(ts) t FROM join_reqs GROUP BY chat ORDER BY t DESC LIMIT 10")
+    req = {_jr_key(ch["channel"]): ch.get("title") or ch["channel"] for ch in cfg().get("required", [])}
+    if not rows:
+        return await m.answer("📭 Bot hali birorta ham zayavka qabul qilmagan.\n\nSabab: bot kanalda «Foydalanuvchilarni qo'shish» huquqiga ega admin emas, "
+                              "yoki zayavka yangilanishdan oldin yuborilgan (rad etib, qayta yuboring).")
+    lines = [f"• <code>{html.escape(r['chat'])}</code> {html.escape(str(req.get(r['chat'], '')))} — <b>{r['c']}</b> ta, oxirgisi "
+             f"{datetime.fromtimestamp(r['t'], TZ).strftime('%d.%m %H:%M')}" for r in rows]
+    await m.answer("📥 <b>Qabul qilingan zayavkalar</b>\n\n" + "\n".join(lines) +
+                   "\n\nMajburiy kanallar: " + ", ".join(f"<code>{html.escape(k)}</code>" for k in req))
 
 @router.message(Command("update"))
 async def cmd_update(m: Message):
