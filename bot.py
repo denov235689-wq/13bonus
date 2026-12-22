@@ -130,6 +130,9 @@ DEFAULT_CONFIG = {
     "first_bonus_pct": 100,  # birinchi to'lovga qo'shimcha % tanga (100 = ×2); 0 — o'chiq
     "ref_deposit_pct": 5,    # do'sti tanga sotib olsa, taklif qilgan odamga shu % tanga beriladi; 0 — o'chiq
     "crash": {"public": False, "edge": 10, "min_bet": 5, "max_bet": 5000, "bet_secs": 8},   # Crash o'yini (public=False — faqat adminlar); edge = uy ustunligi %
+    "offers_extra": [   # asosiy taklif (99⭐) yoniga 2 ta qo'shimcha paket
+        {"on": True, "title": "🎁 Katta to'plam", "stars": 199, "coins": 5000, "fs": 20, "old": 2800, "ends": "2026-12-31"},
+        {"on": True, "title": "👑 Premium to'plam", "stars": 499, "coins": 14000, "fs": 50, "old": 8000, "ends": "2026-12-31"}],
     "gift_loss_ok": 0,      # bot bitta sovg'ada Stars yo'qotishi mumkin bo'lgan miqdor (0 — hech qachon zarar ko'rmaydi: sovg'a narxi to'langan Stars dan oshsa avto yuborilmaydi)
     "gift_auto": True,      # sovg'a yechish to'langanda bot Telegram sovg'asini o'z Stars balansidan avtomatik yuboradi (sovg'aga gift_id biriktirilgan bo'lsa)
     "gift_text": "🎁 UltraCoin dan sovg'a! Vazifa bajaring, sovg'a yuting: t.me/{bot}",
@@ -776,7 +779,7 @@ def state(uid, missing=None):
                 "left": max(0, c.get("adsgram_daily", 0) - ad_today(uid))} if c.get("adsgram_task") else None,
         "cases": cases_info(uid), "crash": {"on": True} if crash_visible(uid) else None, "first_bonus": first_bonus_for(uid), "help_unread": q1("SELECT COUNT(*) c FROM help_msgs WHERE user_id=? AND admin=1 AND seen=0", uid)["c"], "econ_notice": econ_notice(uid, u), "ton_bonus": dict(zip(("pct", "ends"), ton_bonus_pct())), "news": news_for(u), "contest": contest_info(uid),
         "tads_app": c.get("tads_app", ""), "som_rate": c.get("som_rate", 1), "auc_cb": c.get("auction_cashback", 0), "auc_rf": c.get("auction_refund", 100), "ton_on": bool(c.get("ton_wallet")), "theme": c.get("theme", "aurora"),
-        "spin": spin_info(u), "road": road_info(uid), "advent": advent_info(uid), "goals": goals_info(u), "offer": offer_info(uid), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
+        "spin": spin_info(u), "road": road_info(uid), "advent": advent_info(uid), "goals": goals_info(u), "offer": offer_info(uid), "offers_x": offer_extras(uid), "game_ui": {"banner": c.get("game_banner", ""), "bg": c.get("game_bg", "")},
         "refs2": u["refs2"] or 0, "ref_cash": int(u["ref_cash"] or 0),
         "ref2_bonus": c.get("ref2_bonus", 0), "ref_percent": c.get("ref_percent", 0),
         "monetag": {**ad_net(c), "reward": c.get("monetag_reward", 0),
@@ -1312,8 +1315,16 @@ async def api_refgoal(request):
     return J(kind=g[1], amount=g[2], state=state(uid))
 
 # ---------- Maxsus Stars taklifi ----------
-def offer_info(uid):
-    o = cfg().get("offer") or {}
+def offer_extras(uid):
+    out = []
+    for i, o in enumerate(cfg().get("offers_extra") or [], 1):
+        v = offer_info(uid, o)
+        if v:
+            out.append({**v, "i": i})
+    return out
+
+def offer_info(uid, o=None):
+    o = o if o is not None else (cfg().get("offer") or {})
     e = _ord(o.get("ends"))
     if not o.get("on") or not e or day_id() > e or not o.get("stars"):
         return None
@@ -1325,7 +1336,8 @@ def offer_info(uid):
 
 async def api_offer(request):
     uid = await auth(request)
-    o = offer_info(uid)
+    i = _int((await body(request)).get("i") or 0, 0, 10)
+    o = offer_info(uid) if i == 0 else (offer_extras(uid) and next((x for x in offer_extras(uid) if x["i"] == i), None))
     if not o:
         raise ApiError("Taklif tugagan")
     extra = f" + {o['fs']} free spin" if o["fs"] else ""
@@ -2709,6 +2721,10 @@ async def api_admin_save(request):
         c["offer"] = {"on": bool(o.get("on")), "title": str(o.get("title", ""))[:60], "stars": _int(o.get("stars"), 1, 100000),
                       "coins": _int(o.get("coins"), 0), "fs": _int(o.get("fs"), 0, 1000), "old": _int(o.get("old"), 0),
                       "ends": str(o.get("ends", ""))[:10] if _ord(o.get("ends")) else c.get("offer", {}).get("ends", "")}
+    if "offers_extra" in b and isinstance(b["offers_extra"], list):
+        c["offers_extra"] = [{"on": bool(o.get("on")), "title": str(o.get("title", ""))[:60], "stars": _int(o.get("stars") or 1, 1, 100000), "coins": _int(o.get("coins") or 0, 0),
+                              "fs": _int(o.get("fs") or 0, 0, 1000), "old": _int(o.get("old") or 0, 0), "ends": str(o.get("ends", ""))[:10] if _ord(o.get("ends")) else ""}
+                             for o in b["offers_extra"][:4]]
     if "advent_on" in b:
         c["advent_on"] = bool(b["advent_on"])
     for k in ("advent_start", "advent_end"):
