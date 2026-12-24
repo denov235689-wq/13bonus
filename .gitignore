@@ -1,0 +1,8 @@
+.env
+*.db
+*.db-*
+__pycache__/
+*.zip
+.deploy_sha
+*.new
+*.mp4
